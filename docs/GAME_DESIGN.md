@@ -198,6 +198,8 @@ Legenda ruoli: 🛡️ Tank · ⚔️ Assalto · 🎯 Tiratore · 🗡️ Assass
 - **Super — Divora-Cuori:** scatta in avanti a bocca aperta. Se sconfigge un nemico con la super si cura
   completamente e diventa più grande per 5 secondi.
 - **Animazione speciale:** fa un rutto enorme dopo aver mangiato un cuore di cartone, poi si batte la pancia.
+- *Bilanciamento (dicembre 2026, richiesta del cugino):* un po' meno forte: i morsi fanno il 10% di danno in meno
+  e la super ci mette un po' di più a caricarsi.
 
 **7. Amon** — il dio nascosto, pelle blu, corona con due piume alte.
 - **Arma — Piume del Vento:** lancia 2 piume che curvano verso il nemico più vicino.
@@ -314,7 +316,15 @@ Comportamento base, in ordine di priorità:
   di musica, così si sentono bene gli effetti.
 - **Vibrazione** quando vieni colpito, lanci la super, la super è carica, vinci, vieni sconfitto, fai gol, apri un sarcofago
   (solo Android: il browser di iPhone non permette la vibrazione).
-- **Impostazioni** (Lobby): interruttori Suoni, Musica, Vibrazione, salvati sul telefono.
+- **Impostazioni** (Lobby): interruttori Suoni, Musica, Vibrazione e **Gira schermo**, salvati sul telefono.
+
+### Gira schermo (telefono bloccato in verticale)
+Il gioco si gioca in orizzontale. Se il telefono è in verticale appare l'avviso "Gira il telefono" con sotto il
+pulsante **"Gira schermo"**: serve quando il blocco della rotazione (frequente su iPhone) impedisce di girarlo.
+Premendolo il gioco si ruota da solo di 90°: si tiene il telefono di traverso e si gioca in orizzontale anche
+con lo schermo bloccato. Joystick, mira, pulsanti e tocchi funzionano come sempre. La scelta resta salvata
+(interruttore "Gira schermo" nelle Impostazioni); se poi il telefono viene girato davvero in orizzontale,
+il gioco smette di ruotarsi da solo.
 
 ## 13. Multiplayer con gli amici
 Si gioca con amici **lontani** (ognuno a casa sua), fino a **4 giocatori**, solo tramite codice: niente partite
@@ -352,3 +362,25 @@ con sconosciuti, niente chat, niente account.
 - **Se qualcuno esce:** sparisce per gli altri; se esce il capo stanza, la stanza si chiude e si torna alla Lobby.
 - **Progressi:** coppe e premi restano sul telefono di ognuno, come nelle partite contro i bot.
 - Numeri (giocatori, codice, invii al secondo, ritardo) in `src/data/net.ts`.
+
+## 14. Evento di Natale (dal 1° dicembre al 6 gennaio)
+Si accende da solo in base alla **data del telefono**; il 7 gennaio tutto torna normale, ma i dèi sbloccati
+restano per sempre. Per provarlo in un altro periodo si aggiunge `?natale=1` all'indirizzo.
+Numeri (date, quante palle di neve, premi) in `src/data/natale.ts`.
+- **Lobby natalizia:** un albero di Natale decorato con lucine che lampeggiano, la neve che cade nella sala del
+  trono, e il dio sul piedistallo con una decorazione scelta per lui: **cappellino di Babbo Natale**,
+  **sciarpa** (per chi ha già una corona o un copricapo alto) o **corna da renna**.
+- **Mappa "Valle Innevata":** la Valle dei Due Egitti sotto la neve: terreno innevato, piramidi con la cima
+  bianca, palme con le lucine colorate, **pupazzi di neve** come ostacoli e **regali** al posto dei bauli
+  (dentro ci sono i soliti gioielli). Nella Lobby, sotto l'evento, c'è l'interruttore "Valle Innevata":
+  se è acceso, le partite Solo e Duo contro i bot si giocano lì (Calcio, Allenamento e partite con gli
+  amici restano come sempre).
+- **Palle di neve:** nella Valle Innevata ci sono palle di neve sparse per terra e ogni regalo rotto ne fa
+  uscire una. Le raccoglie solo il giocatore passandoci sopra (i bot no); un contatore in alto le mostra.
+  A fine partita si aggiungono al totale dell'evento (anche se si perde) e chi vince ne prende qualcuna in più.
+- **Premi:** a certi traguardi di palle di neve si sblocca **un dio ancora bloccato, scelto a sorpresa**
+  (tra quelli dei sarcofagi, non Rà). Se si hanno già tutti, al posto del dio arrivano scarabei d'oro.
+  Il dio sbloccato si vede nei Risultati.
+- **Nella Lobby:** un pulsante con il fiocco di neve e il contatore delle palle di neve; toccandolo si apre
+  la schermata **"Evento di Natale"** con i premi, quelli già presi, e quante palle di neve mancano al prossimo.
+- Le palle di neve valgono per un solo Natale: l'anno dopo si riparte da zero (i dèi sbloccati restano).
