@@ -109,6 +109,10 @@ Per ogni gruppo usate: `/nuovo-personaggio Nome`
   da caricare (3600 → 4000 danni).
 - [x] **Pulsante "Gira schermo"** (richiesta del cugino): col telefono bloccato in verticale il gioco si ruota da
   solo di 90°; tocchi, joystick e mira funzionano uguale. Anche nelle Impostazioni, scelta salvata.
+- [x] **Evento di Natale** (richiesta del cugino, dal 1° dicembre al 6 gennaio; per provarlo `?natale=1`):
+  Lobby con albero, lucine, neve e dèi con cappellino/sciarpa/corna; mappa "Valle Innevata" (piramidi con la
+  neve, palme con le lucine, pupazzi di neve, regali al posto dei bauli) scelta dalla Lobby; palle di neve
+  da raccogliere che sbloccano dèi a sorpresa, con contatore e schermata "Evento di Natale".
 
 ## Fase 6 — Multiplayer con gli amici (ognuno a casa sua)
 

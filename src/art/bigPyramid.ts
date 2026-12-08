@@ -33,8 +33,11 @@ export function bigPyramidRoofSize() {
   return { width: W + 4, height: 8 + H + D / 2 + 4 };
 }
 
-/** Le facce della piramide grande, con la porta davanti e un disco solare alato sopra la porta. */
-export function bigPyramidRoofSvg() {
+/**
+ * Le facce della piramide grande, con la porta davanti e un disco solare alato sopra la porta.
+ * Con `snowy` (Valle Innevata, Natale) la cima è coperta di neve.
+ */
+export function bigPyramidRoofSvg(snowy = false) {
   const { W, D, H, doorW } = BIG_PYRAMID;
   const { width, height } = bigPyramidRoofSize();
   const mid = 8 + H;
@@ -83,9 +86,24 @@ export function bigPyramidRoofSvg() {
   <polyline points="${pt(lerp(A, FL, 0.04))} ${pt(lerp(A, FL, 0.1))}" stroke="#FFF1C1" stroke-width="4" stroke-linecap="round"/>
   <line x1="${A.x}" y1="${A.y}" x2="${FL.x}" y2="${FL.y}" stroke="${LINE}" stroke-width="3"/>
   <line x1="${A.x}" y1="${A.y}" x2="${FR.x}" y2="${FR.y}" stroke="${LINE}" stroke-width="3"/>
+  ${snowy ? snowCap(A, BL, FL, FR, BR) : ''}
   ${door}
   <polygon points="${pt(A)} ${pt(BL)} ${pt(FL)} ${pt(FR)} ${pt(BR)}" fill="none" stroke="${LINE}" stroke-width="4" stroke-linejoin="round"/>`;
   return { width, height, body };
+}
+
+/** Neve sulla cima della piramide grande: bianca davanti, azzurrina sui fianchi in ombra, con il bordo ondulato. */
+function snowCap(A: P, BL: P, FL: P, FR: P, BR: P): string {
+  const t = 0.3;
+  const wave = (from: P, to: P, dips: number[]) =>
+    dips.map((d, i) => pt(lerp(lerp(A, from, t + d), lerp(A, to, t + d), (i + 1) / (dips.length + 1)))).join(' ');
+  const side = (a: P, b: P, color: string, dips: number[]) =>
+    `<polygon points="${pt(A)} ${pt(lerp(A, a, t))} ${wave(a, b, dips)} ${pt(lerp(A, b, t))}" fill="${color}" stroke="${LINE}" stroke-width="3" stroke-linejoin="round"/>`;
+  return `
+  ${side(BL, FL, '#DCE8F5', [0.04, -0.02])}
+  ${side(FR, BR, '#C9DCEF', [0.03, -0.01])}
+  ${side(FL, FR, '#F7FBFF', [0.05, -0.01, 0.07, 0.0, 0.04])}
+  <path d="M${A.x - 20} ${A.y + 50} L${A.x - 60} ${A.y + 110}" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>`;
 }
 
 /**

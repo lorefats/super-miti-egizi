@@ -6,6 +6,7 @@
 
 import { ROSTER, isPlayable } from '../data/characters';
 import { SOCCER } from '../data/soccer';
+import { CHRISTMAS_REWARDS, CHRISTMAS_SCARABS_IF_NONE, christmasSeason } from '../data/natale';
 import {
   MAX_LEVEL,
   PRESTIGE_TROPHIES,
@@ -22,7 +23,7 @@ import {
 } from '../data/progression';
 
 const STORAGE_KEY = 'super-miti-egizi:salvataggio';
-const CURRENT_VERSION = 5;
+const CURRENT_VERSION = 6;
 /** Il personaggio che hanno tutti fin dall'inizio. */
 const STARTER = 'anubi';
 /**
@@ -63,7 +64,23 @@ export interface SaveData {
   settings: Settings;
   /** nome scelto dal giocatore (vuoto = non l'ha ancora scelto) */
   playerName: string;
+  /** Evento di Natale */
+  christmas: ChristmasProgress;
 }
+
+export interface ChristmasProgress {
+  /** di quale Natale sono questi dati (anno in cui comincia): l'anno dopo si riparte da zero */
+  season: number;
+  /** palle di neve raccolte in questo Natale */
+  snowballs: number;
+  /** premi già presi (palle di neve del traguardo) */
+  claimed: number[];
+  /** interruttore "Valle Innevata" nella Lobby */
+  snowMap: boolean;
+}
+
+/** Un premio dell'evento di Natale appena preso: un dio sbloccato oppure scarabei (se si avevano già tutti). */
+export type ChristmasPrize = { snowballs: number; characterId?: string; scarabs?: number };
 
 export interface Settings {
   sound: boolean;
@@ -106,6 +123,7 @@ function emptySave(): SaveData {
     sarcophagusQueue: [],
     settings: { sound: true, music: true, vibration: true, rotateScreen: false },
     playerName: '',
+    christmas: { season: christmasSeason(), snowballs: 0, claimed: [], snowMap: true },
   };
 }
 
@@ -154,6 +172,14 @@ function migrate(raw: unknown): SaveData {
   }
   // Versione 3 → 4: arriva il nome del giocatore (se manca: nessun nome, si mostra "Giocatore")
   if (typeof r.playerName === 'string') data.playerName = cleanName(r.playerName);
+  // Versione 5 → 6: arriva l'evento di Natale (se manca: zero palle di neve, Valle Innevata accesa)
+  const xm = r.christmas;
+  if (xm && typeof xm === 'object' && Number(xm.season) === data.christmas.season) {
+    const steps = new Set(CHRISTMAS_REWARDS.map((p) => p.snowballs));
+    data.christmas.snowballs = count(xm.snowballs);
+    if (Array.isArray(xm.claimed)) data.christmas.claimed = [...new Set(xm.claimed.map(Number).filter((n) => steps.has(n)))];
+  }
+  if (xm && typeof xm === 'object' && typeof xm.snowMap === 'boolean') data.christmas.snowMap = xm.snowMap;
   if (r.mode === 'duo' || r.mode === 'calcio' || r.mode === 'allenamento') data.mode = r.mode;
   const sel = r.selectedCharacter;
   if (typeof sel === 'string' && data.unlocked.includes(sel) && isPlayable(sel)) data.selectedCharacter = sel;
@@ -335,6 +361,59 @@ class SaveManagerImpl {
 
   private unlock(id: string): void {
     if (!this.isUnlocked(id)) this.data.unlocked.push(id);
+  }
+
+  // ------------------------------------------------------------ evento di Natale
+
+  /** I dati di questo Natale (se sono di un Natale vecchio si riparte da zero, i dèi sbloccati restano). */
+  private christmasNow(): ChristmasProgress {
+    const season = christmasSeason();
+    const xm = this.data.christmas;
+    if (xm.season !== season) this.data.christmas = { season, snowballs: 0, claimed: [], snowMap: xm.snowMap };
+    return this.data.christmas;
+  }
+
+  getSnowballs(): number {
+    return this.christmasNow().snowballs;
+  }
+
+  isChristmasPrizeClaimed(snowballs: number): boolean {
+    return this.christmasNow().claimed.includes(snowballs);
+  }
+
+  /** Interruttore "Valle Innevata": le partite Solo e Duo contro i bot si giocano sulla mappa di Natale. */
+  isSnowMapOn(): boolean {
+    return this.christmasNow().snowMap;
+  }
+
+  setSnowMap(on: boolean): void {
+    this.christmasNow().snowMap = on;
+    this.save();
+  }
+
+  /**
+   * Aggiunge le palle di neve di una partita e dà subito i premi dei traguardi raggiunti
+   * (un dio bloccato a sorpresa, o scarabei se si hanno già tutti). Restituisce i premi appena presi.
+   */
+  addSnowballs(n: number): ChristmasPrize[] {
+    const xm = this.christmasNow();
+    xm.snowballs += Math.max(0, Math.floor(n));
+    const prizes: ChristmasPrize[] = [];
+    for (const step of CHRISTMAS_REWARDS) {
+      if (step.snowballs > xm.snowballs || xm.claimed.includes(step.snowballs)) continue;
+      xm.claimed.push(step.snowballs);
+      const findable = this.getFindableCharacters().filter((id) => !this.data.unlocked.includes(id));
+      if (findable.length > 0) {
+        const id = findable[Math.floor(Math.random() * findable.length)];
+        this.unlock(id);
+        prizes.push({ snowballs: step.snowballs, characterId: id });
+      } else {
+        this.data.scarabs += CHRISTMAS_SCARABS_IF_NONE;
+        prizes.push({ snowballs: step.snowballs, scarabs: CHRISTMAS_SCARABS_IF_NONE });
+      }
+    }
+    this.save();
+    return prizes;
   }
 
   // ------------------------------------------------------------ cammino delle coppe

@@ -2,7 +2,7 @@
 import type { ObstacleKind } from '../entities/Obstacle';
 
 /** Tipi di terreno delle zone. */
-export type GroundKind = 'sabbia' | 'roccia' | 'lastre' | 'asfalto' | 'bazar' | 'erba' | 'oasi';
+export type GroundKind = 'sabbia' | 'roccia' | 'lastre' | 'asfalto' | 'bazar' | 'erba' | 'oasi' | 'neve';
 
 /** Una zona della mappa (rettangolo con nome, terreno e colore per la minimappa). */
 export interface ZoneData {
@@ -14,6 +14,8 @@ export interface ZoneData {
   ground: GroundKind;
   /** colore nella minimappa */
   color: number;
+  /** colore con cui tingere il terreno (es. un velo di gelo nella Valle Innevata) */
+  tint?: number;
 }
 
 export interface Rect {
@@ -59,6 +61,10 @@ export interface MapData {
   bushes?: { kind: 'papiro' | 'tenda'; spots: { x: number; y: number }[] }[];
   /** Cammelli che camminano piano avanti e indietro tra due punti. */
   camels?: { x1: number; y1: number; x2: number; y2: number }[];
+  /** Evento di Natale (Valle Innevata): regali al posto dei bauli, neve sulla piramide grande. */
+  christmas?: boolean;
+  /** Evento di Natale: palle di neve da raccogliere (x, y = a terra). */
+  snowballs?: { x: number; y: number }[];
   /** Tempesta di questa mappa (se manca si usano i valori di STORM). */
   storm?: { startRadius: number; endRadius: number; shrinkSeconds: number };
 }

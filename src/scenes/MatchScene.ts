@@ -3,7 +3,9 @@ import { stopMenuMusic } from '../audio/Music';
 import { COLOR_VARIANTS } from '../art/palette';
 import { CAMERA_LERP } from '../config';
 import type { MapData, ZoneData } from '../data/maps';
-import { MAPPA_VALLE } from '../data/valle';
+import { MAPPA_VALLE, MAPPA_VALLE_NEVE } from '../data/valle';
+import { SNOWBALLS, isChristmasTime } from '../data/natale';
+import { Snowball } from '../entities/Snowball';
 import { MAPPA_NILO } from '../data/nilo';
 import { BOT_NAMES, DUO_SETUP, SOLO_SETUP } from '../data/bots';
 import { trophiesForPlace, type GameMode } from '../data/progression';
@@ -37,8 +39,11 @@ import { goTo, outlinedText } from '../ui/MenuKit';
 import { MapView } from './MapView';
 import type { ResultsData } from './ResultsScene';
 
-/** Le mappe della battaglia (il nome serve per dirla agli amici). */
+/** Le mappe della battaglia (il nome serve per dirla agli amici). A ogni partita se ne sceglie una a caso. */
 const MAPS: Record<string, MapData> = { valle: MAPPA_VALLE, nilo: MAPPA_NILO };
+/** Evento di Natale: la Valle Innevata (si sceglie dalla Lobby, non esce a caso). */
+const SNOW_MAP = 'neve';
+const ALL_MAPS: Record<string, MapData> = { ...MAPS, [SNOW_MAP]: MAPPA_VALLE_NEVE };
 
 /** Numero del primo bot (0-3 sono i posti degli amici). */
 const FIRST_BOT_ID = 10;
@@ -92,6 +97,9 @@ export class MatchScene extends Phaser.Scene {
   private waitText: Phaser.GameObjects.Text | null = null;
   private resultData: ResultsData | null = null;
   private camels: Camel[] = [];
+  /** Evento di Natale: palle di neve a terra e quante ne ho raccolte */
+  private snowballs: Snowball[] = [];
+  private snowCollected = 0;
   private targets: Target[] = [];
 
   constructor() {
@@ -122,6 +130,8 @@ export class MatchScene extends Phaser.Scene {
     this.worldTimer = 0;
     this.placed.clear();
     this.netFighters = null;
+    this.snowballs = [];
+    this.snowCollected = 0;
     this.unsubscribe = [];
     this.waitText = null;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -168,26 +178,31 @@ export class MatchScene extends Phaser.Scene {
 
   /** La mappa con tutto quello che c'è sopra: ostacoli, piramidi, bauli, cammelli, tempesta. */
   private buildWorld(mapKey: string, mode: 'solo' | 'duo'): void {
-    const map = MAPS[mapKey] ?? MAPPA_VALLE;
+    const map = ALL_MAPS[mapKey] ?? MAPPA_VALLE;
     this.map = map;
     this.mode = mode;
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
     this.view = new MapView(this, map, this.combat);
     const walls = this.view.walls;
     this.camels = (map.camels ?? []).map((c) => new Camel(this, { x: c.x1, y: c.y1 }, { x: c.x2, y: c.y2 }));
-    this.pyramids = (map.bigPyramids ?? []).map((p) => new BigPyramid(this, walls, p.x, p.y));
+    this.pyramids = (map.bigPyramids ?? []).map((p) => new BigPyramid(this, walls, p.x, p.y, !!map.christmas));
     this.targets = map.targets.map((t) => new Target(this, t.x, t.y, this.combat));
     this.gems = [];
     const authority = !this.net || this.net.isHost;
     this.chests = (map.chests ?? []).map((c, i) => {
-      const chest = new Chest(this, c.x, c.y, this.combat);
+      const chest = new Chest(this, c.x, c.y, this.combat, !!map.christmas);
       chest.hideout = this.pyramids.find((p) => p.contains(c.x, c.y)) ?? null;
       // con gli amici i gioielli dei bauli li fa uscire il capo stanza (e li manda agli altri)
-      chest.on(CHEST_BROKEN_EVENT, (x: number, y: number, n: number) => authority && this.spawnGems(x, y, n));
+      chest.on(CHEST_BROKEN_EVENT, (x: number, y: number, n: number) => {
+        if (authority) this.spawnGems(x, y, n);
+        // Natale: dal regalo esce anche una palla di neve (ognuno raccoglie le sue)
+        if (map.christmas) for (let k = 0; k < SNOWBALLS.perGift; k++) this.addSnowball(x + Phaser.Math.Between(-70, 70), y + Phaser.Math.Between(20, 60), { x, y });
+      });
       if (this.net) chest.net = { authority, onHit: authority ? (hp) => this.outChests.set(i, Math.round(hp)) : undefined };
       this.view.culler.addCustom(new Phaser.Geom.Rectangle(c.x - 60, c.y - 130, 120, 140), (on) => chest.setInView(on));
       return chest;
     });
+    for (const b of map.snowballs ?? []) this.addSnowball(b.x, b.y);
     this.storm = new Storm(
       this,
       map.width,
@@ -323,6 +338,7 @@ export class MatchScene extends Phaser.Scene {
     this.controls = new PlayerControls(this, this.player);
     this.hud = new MatchHud(this);
     this.updateRemaining();
+    if (map.snowballs?.length) this.hud.setSnowballs(0);
     this.minimap = new Minimap(this, map);
     // all'inizio il nome della mappa, poi quello delle zone
     this.zoneCheck = 0;
@@ -473,7 +489,9 @@ export class MatchScene extends Phaser.Scene {
   /** Una mappa a caso tra le due ("?mappa=nilo" o "?mappa=valle" nell'indirizzo la sceglie, per le prove). */
   private chooseMapKey(): string {
     const forced = new URLSearchParams(location.search).get('mappa');
-    if (forced && MAPS[forced]) return forced;
+    if (forced && ALL_MAPS[forced]) return forced;
+    // Natale: contro i bot si gioca nella Valle Innevata se nella Lobby è accesa
+    if (!this.net && isChristmasTime() && SaveManager.isSnowMapOn()) return SNOW_MAP;
     return Phaser.Utils.Array.GetRandom(Object.keys(MAPS));
   }
 
@@ -547,6 +565,12 @@ export class MatchScene extends Phaser.Scene {
     const characterId = this.player.stats.id;
     const reward = SaveManager.recordMatch(characterId, place, trophiesForPlace(place, this.mode));
     const victory = place === 1;
+    // Natale: le palle di neve raccolte (più il premio della vittoria) vanno nel totale dell'evento
+    let snow: Pick<ResultsData, 'snowballs' | 'christmasPrizes'> = {};
+    if (this.map.snowballs?.length) {
+      const n = this.snowCollected + (victory ? SNOWBALLS.victoryBonus : 0);
+      snow = { snowballs: n, christmasPrizes: SaveManager.addSnowballs(n) };
+    }
     const title = victory ? 'VITTORIA!' : this.mode === 'duo' ? `Squadra sconfitta — ${place}° posto` : `Sconfitto — ${place}° posto`;
     this.time.delayedCall(1100, () => showEndOverlay(this, title, victory));
     this.resultData = {
@@ -554,6 +578,7 @@ export class MatchScene extends Phaser.Scene {
       mode: this.mode,
       playerCount: this.mode === 'duo' ? new Set(this.fighters.map((f) => f.team)).size : this.fighters.length,
       net: !!this.net,
+      ...snow,
     };
     if (this.net?.isHost && this.placed.size < this.humanIds.length) {
       this.time.delayedCall(3000, () => {
@@ -610,6 +635,30 @@ export class MatchScene extends Phaser.Scene {
       }
     }
     this.gems = this.gems.filter((g) => !g.isTaken);
+  }
+
+  /** Natale: una palla di neve a terra (con `from` salta fuori da un regalo). */
+  private addSnowball(x: number, y: number, from?: { x: number; y: number }): void {
+    const b = new Snowball(this, x, y, from);
+    this.snowballs.push(b);
+    this.view.culler.addCustom(new Phaser.Geom.Rectangle(x - 30, y - 60, 60, 70), (on) => b.active && b.setVisible(on));
+  }
+
+  /** Natale: il giocatore raccoglie le palle di neve passandoci sopra (i bot no). */
+  private pickUpSnowballs(): void {
+    const me = this.player;
+    if (!this.snowballs.length || !me.canAct()) return;
+    let picked = false;
+    for (const b of this.snowballs) {
+      if (Phaser.Math.Distance.Between(me.x, me.y, b.x, b.y) < SNOWBALLS.pickupRadius) {
+        b.pick(me.x, me.y);
+        this.snowCollected++;
+        picked = true;
+      }
+    }
+    if (!picked) return;
+    this.snowballs = this.snowballs.filter((b) => !b.isTaken);
+    this.hud.setSnowballs(this.snowCollected);
   }
 
   /** La tempesta si stringe; ogni secondo toglie vita a chi è fuori dal cerchio. */
@@ -684,6 +733,7 @@ export class MatchScene extends Phaser.Scene {
     this.updateStorm(this.intro ? 0 : dt);
     // i gioielli li raccoglie chi decide (da soli o il capo stanza)
     if (!this.net || this.net.isHost) this.pickUpGems();
+    this.pickUpSnowballs();
     this.sendWorld(dt);
     if (this.over) return;
     this.controls.update(dt);

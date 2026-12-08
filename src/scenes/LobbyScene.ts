@@ -15,6 +15,10 @@ import { createCharacterPose, type CharacterPose } from '../ui/CharacterPose';
 import { fullscreenOnFirstTap } from '../ui/fullscreen';
 import { showToast } from '../ui/Toast';
 import { showSettingsPanel } from '../ui/SettingsPanel';
+import { isChristmasTime } from '../data/natale';
+import { LIGHT_COLORS } from '../art/christmas';
+import { addChristmasLook } from '../ui/ChristmasLook';
+import { showChristmasPanel } from '../ui/ChristmasPanel';
 
 const TIMES: TimeOfDay[] = ['alba', 'giorno', 'tramonto', 'notte'];
 /** Metà larghezza dell'apertura del tempio da cui si vedono le piramidi. */
@@ -27,6 +31,7 @@ const BAR_H = 96;
  * il personaggio scelto sul piedistallo, le valute in alto, GIOCA a destra,
  * sarcofagi e Cammino delle Coppe a sinistra, barra delle schermate in basso.
  * Lo sfondo cambia con l'ora vera (alba, giorno, tramonto, notte). Per provarlo: "?ora=notte".
+ * Dal 1° dicembre al 6 gennaio è natalizia (albero, neve, decorazioni, Evento di Natale). Per provarla: "?natale=1".
  */
 export class LobbyScene extends Phaser.Scene {
   private hero!: CharacterPose;
@@ -34,6 +39,8 @@ export class LobbyScene extends Phaser.Scene {
   private leaving = false;
   private pile!: Phaser.GameObjects.Container;
   private newSarcophagi = 0;
+  /** C'è l'Evento di Natale? */
+  private christmas = false;
 
   constructor() {
     super('Lobby');
@@ -52,7 +59,9 @@ export class LobbyScene extends Phaser.Scene {
 
     const time = this.pickTime();
     const floorY = H * 0.66;
+    this.christmas = isChristmasTime();
     this.drawHall(W, H, floorY, time);
+    if (this.christmas) this.drawChristmasHall(W, H);
     this.drawHero(W, H);
     this.drawTopBar();
     this.drawLeftSide(H);
@@ -171,6 +180,7 @@ export class LobbyScene extends Phaser.Scene {
     if (prestige) this.drawPrestigeAura(W / 2, feetY);
 
     this.hero = createCharacterPose(this, id, W / 2, feetY);
+    if (this.christmas) addChristmasLook(this, this.hero.container, id);
     const c = this.hero.container.setScale(this.heroScale);
     // respiro
     this.tweens.add({ targets: c, scaleY: this.heroScale * 1.02, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -426,6 +436,113 @@ export class LobbyScene extends Phaser.Scene {
     );
     this.tweens.add({ targets: play, scale: 1.04, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.makeButton(play, 360, 140, () => this.startMatch());
+
+    if (this.christmas) this.drawChristmasButtons(x, training.c.y);
+  }
+
+  // ------------------------------------------------------------ Natale
+
+  /** Lobby natalizia: albero di Natale con le lucine che lampeggiano e neve che cade nella sala. */
+  private drawChristmasHall(W: number, H: number): void {
+    const treeX = W / 2 - 270;
+    const treeY = H - BAR_H - 46;
+    const scale = Math.min(1, (treeY - 150) / 366);
+    const tree = this.add.image(treeX, treeY, TEX.alberoNatale).setOrigin(0.5, 1).setScale(scale);
+    // la stella in cima brilla
+    const star = this.add
+      .image(treeX, treeY - (366 - 38) * scale, TEX.bagliore)
+      .setTint(0xffe27a)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setScale(1.1);
+    this.tweens.add({ targets: star, scale: 1.5, alpha: 0.6, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    // lucine lungo i rami: si accendono e spengono a turno, ognuna con il suo colore
+    const rows: [number, number, number][] = [
+      // y nel disegno, mezza larghezza, quante
+      [118, 34, 4],
+      [180, 60, 5],
+      [250, 84, 6],
+      [300, 104, 7],
+    ];
+    let i = 0;
+    for (const [y, half, n] of rows) {
+      for (let k = 0; k < n; k++) {
+        const t = n === 1 ? 0.5 : k / (n - 1);
+        const bx = treeX + (-half + 2 * half * t) * scale;
+        const by = treeY - (366 - y - 10 * Math.sin(t * Math.PI)) * scale;
+        const color = LIGHT_COLORS[i % LIGHT_COLORS.length];
+        const bulb = this.add.image(bx, by, TEX.lucina).setTint(color).setScale(0.9);
+        const glow = this.add.image(bx, by, TEX.bagliore).setTint(color).setBlendMode(Phaser.BlendModes.ADD).setScale(0.32);
+        const blink = { targets: [bulb, glow], alpha: 0.25, duration: 450, yoyo: true, repeat: -1, delay: (i % 3) * 450, hold: 300, repeatDelay: 300 };
+        this.tweens.add(blink);
+        i++;
+      }
+    }
+    tree.setDepth(0);
+    // neve che cade in tutta la sala
+    this.add.particles(0, 0, TEX.fiocco, {
+      x: { min: 0, max: W },
+      y: -10,
+      speedY: { min: 35, max: 85 },
+      speedX: { min: -20, max: 20 },
+      scale: { min: 0.35, max: 1 },
+      alpha: { start: 0.95, end: 0.5 },
+      lifespan: ((H + 20) / 35) * 1000,
+      frequency: 70,
+    });
+    // un po' di neve posata sul pavimento
+    const drift = this.add.graphics();
+    drift.fillStyle(0xf7fbff, 0.9);
+    for (let x = -20; x < W + 40; x += 70) drift.fillEllipse(x, H - BAR_H + 2, 110, 26);
+  }
+
+  /** Lobby natalizia: pulsante dell'evento (con il contatore delle palle di neve) e interruttore "Valle Innevata". */
+  private drawChristmasButtons(x: number, trainingY: number): void {
+    const top = 90;
+    const gap = Math.max(0, trainingY - 26 - top);
+    const eventY = top + Math.min(40, gap * 0.28);
+    const mapY = eventY + Math.min(84, Math.max(70, gap * 0.62));
+
+    // Evento di Natale
+    const ev = this.add.container(x, eventY);
+    const g = this.add.graphics();
+    g.fillStyle(0x1b5e3a, 1).fillRoundedRect(-146, -32, 292, 64, 18);
+    g.lineStyle(4, PALETTE.oro, 1).strokeRoundedRect(-146, -32, 292, 64, 18);
+    ev.add(g);
+    const flake = this.add.image(-112, 0, TEX.fioccoIcona).setScale(0.62);
+    ev.add(flake);
+    this.tweens.add({ targets: flake, angle: 360, duration: 6000, repeat: -1 });
+    ev.add(this.add.text(-72, -13, 'Evento di Natale', { fontFamily: FONT_FAMILY, fontSize: '24px', color: css(PALETTE.oro) }).setOrigin(0, 0.5));
+    ev.add(this.add.image(-60, 15, TEX.pallaNeve).setScale(0.62));
+    ev.add(
+      this.add
+        .text(-44, 15, `${SaveManager.getSnowballs()} palle di neve`, { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#FFFFFF' })
+        .setOrigin(0, 0.5),
+    );
+    this.makeButton(ev, 292, 64, () => showChristmasPanel(this));
+
+    // Valle Innevata sì / no
+    const mp = this.add.container(x, mapY);
+    const mg = this.add.graphics();
+    const label = this.add.text(-70, -1, 'Valle Innevata', { fontFamily: FONT_FAMILY, fontSize: '24px' }).setOrigin(0, 0.5);
+    const pill = this.add.text(112, -1, '', { fontFamily: FONT_FAMILY, fontSize: '20px' }).setOrigin(0.5);
+    mp.add([mg, this.add.image(-112, -2, TEX.pupazzo).setScale(0.3), label, pill]);
+    const paint = () => {
+      const on = SaveManager.isSnowMapOn();
+      mg.clear();
+      mg.fillStyle(on ? 0xbfeaff : 0x4a5578, 1).fillRoundedRect(-146, -26, 292, 52, 16);
+      mg.lineStyle(4, on ? 0xffffff : PALETTE.bluNotte, 1).strokeRoundedRect(-146, -26, 292, 52, 16);
+      mg.fillStyle(on ? PALETTE.verdeNilo : 0x6b7280, 1).fillRoundedRect(86, -15, 52, 28, 14);
+      label.setColor(on ? css(PALETTE.bluNotte) : '#AEB6CF');
+      pill.setText(on ? 'SÌ' : 'NO').setColor('#FFFFFF');
+    };
+    paint();
+    this.makeButton(mp, 292, 52, () => {
+      const on = !SaveManager.isSnowMapOn();
+      SaveManager.setSnowMap(on);
+      paint();
+      this.tweens.add({ targets: mp, scale: { from: 1.12, to: 1 }, duration: 200, ease: 'Back.out' });
+      showToast(this, on ? 'Solo e Duo nella Valle Innevata:\nraccogli le palle di neve!' : 'Solo e Duo sulle mappe di sempre');
+    });
   }
 
   /** In basso: Personaggi, Sarcofagi, Coppe, Amici, Impostazioni. */

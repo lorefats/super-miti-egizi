@@ -378,6 +378,7 @@ Numeri (date, quante palle di neve, premi) in `src/data/natale.ts`.
 - **Palle di neve:** nella Valle Innevata ci sono palle di neve sparse per terra e ogni regalo rotto ne fa
   uscire una. Le raccoglie solo il giocatore passandoci sopra (i bot no); un contatore in alto le mostra.
   A fine partita si aggiungono al totale dell'evento (anche se si perde) e chi vince ne prende qualcuna in più.
+- **Quante:** 50 sparse per la mappa, 1 in ogni regalo, +5 a chi vince. Traguardi: 20, 50, 90, 140 e 200.
 - **Premi:** a certi traguardi di palle di neve si sblocca **un dio ancora bloccato, scelto a sorpresa**
   (tra quelli dei sarcofagi, non Rà). Se si hanno già tutti, al posto del dio arrivano scarabei d'oro.
   Il dio sbloccato si vede nei Risultati.

@@ -3,6 +3,7 @@
 // "a caso ma sempre uguali" (stesso seme = stessa mappa ogni volta), controllando che non si sovrappongano.
 import type { ObstacleKind } from '../entities/Obstacle';
 import type { MapData, Rect, ZoneData } from './maps';
+import { SNOWBALLS } from './natale';
 
 const M = 5600;
 const T = M / 3; // un terzo della mappa
@@ -26,6 +27,7 @@ const SPACE: Partial<Record<ObstacleKind | 'baule' | 'cespuglio', number>> = {
   tappeto1: 95,
   tappeto2: 95,
   duna: 150,
+  pupazzo: 60,
   baule: 65,
   cespuglio: 80,
 };
@@ -44,7 +46,11 @@ const ZONES: ZoneData[] = [
 const NILE: Rect = { x: 0, y: 4300, w: M, h: 500 };
 const POND: Rect = { x: 4400, y: 650, w: 600, h: 380 };
 
-function buildValley(): MapData {
+/**
+ * Costruisce la Valle. Con `snowy` è la "Valle Innevata" dell'Evento di Natale: stessa disposizione,
+ * ma terreno innevato, piramidi con la neve, palme con le lucine, pupazzi di neve, regali e palle di neve.
+ */
+function buildValley(snowy = false): MapData {
   let seed = 2024;
   const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
   const between = (a: number, b: number) => a + rnd() * (b - a);
@@ -210,8 +216,39 @@ function buildValley(): MapData {
   scatterChests({ x: 0, y: 3780, w: M, h: 480 }, 4);
   scatterChests({ x: 0, y: 4840, w: M, h: 700 }, 5);
 
+  // ------------------------------------------------ Valle Innevata (dopo tutto il resto: la Valle normale resta uguale)
+  let zones = ZONES;
+  const snowballs: { x: number; y: number }[] = [];
+  if (snowy) {
+    const SNOWY_KIND: Partial<Record<ObstacleKind, ObstacleKind>> = {
+      piramide: 'piramideNeve',
+      piramideAlta: 'piramideAltaNeve',
+      palma: 'palmaLuci',
+    };
+    for (const o of obstacles) o.kind = SNOWY_KIND[o.kind] ?? o.kind;
+    // sabbia, roccia, oasi ed erba diventano neve; strade, lastre e bazar prendono un velo di gelo
+    zones = ZONES.map((z) =>
+      z.ground === 'lastre' || z.ground === 'asfalto' || z.ground === 'bazar'
+        ? { ...z, tint: 0xdde9f7 }
+        : { ...z, ground: 'neve' as const, color: 0xeef4fb },
+    );
+    for (const z of ZONES.slice(0, 6)) scatter('pupazzo', z, 4);
+    scatter('pupazzo', { x: 60, y: 3780, w: M - 120, h: 480 }, 3);
+    scatter('pupazzo', { x: 60, y: 4840, w: M - 120, h: 700 }, 4);
+    for (let i = 0, tries = 0; i < SNOWBALLS.onMap && tries < SNOWBALLS.onMap * 40; tries++) {
+      const x = between(150, M - 150);
+      const y = between(150, M - 150);
+      if (!free(x, y, 40)) continue;
+      snowballs.push({ x, y });
+      taken.push({ x, y, r: 30 });
+      i++;
+    }
+  }
+
   return {
-    name: 'Valle dei Due Egitti',
+    name: snowy ? 'Valle Innevata' : 'Valle dei Due Egitti',
+    christmas: snowy,
+    snowballs,
     width: M,
     height: M,
     spawn: { x: 2800, y: 5300 },
@@ -232,7 +269,7 @@ function buildValley(): MapData {
     chests,
     stormCenter: { x: 2800, y: 2800 },
     storm: { startRadius: 4100, endRadius: 320, shrinkSeconds: 150 },
-    zones: ZONES,
+    zones,
     water: [NILE, POND],
     bushes,
     camels: [
@@ -246,3 +283,6 @@ function buildValley(): MapData {
 
 /** La mappa grande, uguale a ogni partita. */
 export const MAPPA_VALLE: MapData = buildValley();
+
+/** Evento di Natale: la Valle dei Due Egitti sotto la neve. */
+export const MAPPA_VALLE_NEVE: MapData = buildValley(true);

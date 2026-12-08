@@ -18,6 +18,7 @@ const GROUND_TEXTURE: Record<GroundKind, string> = {
   bazar: TEX.terrenoBazar,
   erba: TEX.terrenoErba,
   oasi: TEX.terrenoOasi,
+  neve: TEX.terrenoNeve,
 };
 
 /**
@@ -41,10 +42,11 @@ export class MapView {
     const zones = map.zones ?? [];
     if (zones.length === 0) scene.add.tileSprite(0, 0, map.width, map.height, TEX.sabbia).setOrigin(0).setDepth(DEPTH.ground);
     for (const z of zones) {
-      scene.add
+      const ground = scene.add
         .tileSprite(Math.floor(z.x), Math.floor(z.y), Math.ceil(z.w) + 1, Math.ceil(z.h) + 1, GROUND_TEXTURE[z.ground])
         .setOrigin(0)
         .setDepth(DEPTH.ground);
+      if (z.tint !== undefined) ground.setTint(z.tint);
     }
     this.waterTiles = (map.water ?? []).map((w) => {
       const edge = scene.add.graphics().setDepth(DEPTH.ground + 3);

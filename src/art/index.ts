@@ -70,6 +70,7 @@ import * as L from './lobby';
 import { logoCaseSvg, logoLidSvg, logoWinkSvg, logoRaysSvg } from './logo';
 import { prizeCaseSvg, prizeLidSvg, lightBeamSvg } from './sarcophagi';
 import { godSilhouetteSvg, prestigeBadgeSvg, roadStopSvg } from './menus';
+import * as XM from './christmas';
 
 /**
  * UNICO punto da cui passano tutte le immagini del gioco.
@@ -228,6 +229,22 @@ export const TEX = {
   // Rà
   discoSolare: 'disco-solare',
   barcaSole: 'barca-sole',
+  // Evento di Natale
+  alberoNatale: 'albero-natale',
+  lucina: 'lucina',
+  fiocco: 'fiocco-neve',
+  fioccoIcona: 'fiocco-icona',
+  cappelloNatale: 'cappello-natale',
+  corneRenna: 'corna-renna',
+  sciarpa: 'sciarpa',
+  terrenoNeve: 'terreno-neve',
+  piramideNeve: 'piramide-neve',
+  piramideGrandeTettoNeve: 'piramide-grande-tetto-neve',
+  palmaLuci: 'palma-luci',
+  pupazzo: 'pupazzo-neve',
+  regalo: 'regalo',
+  nastro: 'nastro',
+  pallaNeve: 'palla-neve',
 } as const;
 
 const suffix = (v: ColorVariant) => (v === 'base' ? '' : `-${v}`);
@@ -482,6 +499,21 @@ export async function createAllTextures(scene: Phaser.Scene): Promise<void> {
     { key: TEX.bilancia, ...GO.bigScaleSvg() },
     { key: TEX.discoSolare, ...LZ.sunOrbSvg() },
     { key: TEX.barcaSole, ...LZ.sunBoatSvg() },
+    { key: TEX.alberoNatale, ...XM.christmasTreeSvg() },
+    { key: TEX.lucina, ...XM.bulbSvg() },
+    { key: TEX.fiocco, ...XM.snowflakeSvg() },
+    { key: TEX.fioccoIcona, ...XM.snowflakeIconSvg() },
+    { key: TEX.cappelloNatale, ...XM.santaHatSvg() },
+    { key: TEX.corneRenna, ...XM.antlersSvg() },
+    { key: TEX.sciarpa, ...XM.scarfSvg() },
+    { key: TEX.terrenoNeve, ...XM.snowGroundSvg() },
+    { key: TEX.piramideNeve, ...XM.snowPyramidSvg() },
+    { key: TEX.piramideGrandeTettoNeve, ...bigPyramidRoofSvg(true) },
+    { key: TEX.palmaLuci, ...XM.lightPalmSvg() },
+    { key: TEX.pupazzo, ...XM.snowmanSvg() },
+    { key: TEX.regalo, ...XM.giftSvg() },
+    { key: TEX.nastro, ...XM.ribbonBitSvg() },
+    { key: TEX.pallaNeve, ...XM.snowballSvg() },
   ];
   await loadSvgTextures(scene, arts);
 }

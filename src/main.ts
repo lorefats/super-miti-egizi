@@ -24,6 +24,7 @@ import { FriendsScene } from './scenes/FriendsScene';
 // "?prova" fa scegliere tutti i personaggi giocabili (senza sbloccarli davvero), per provarli.
 // "?partita&eroe=horus" parte subito con una partita usando quel personaggio.
 // "?allenamento&eroe=horus" parte subito nell'Allenamento con quel personaggio.
+// "?natale=1" accende l'Evento di Natale in qualsiasi giorno (Lobby natalizia, Valle Innevata, palle di neve).
 const params = new URLSearchParams(location.search);
 const debug = params.has('debug');
 const showPhysics = params.has('fisica');

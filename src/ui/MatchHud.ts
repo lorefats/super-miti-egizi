@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, FONT_FAMILY } from '../config';
 import { PALETTE, css } from '../art/palette';
+import { TEX } from '../art';
 
 /** In alto al centro: quanti personaggi sono ancora in gioco. */
 export class MatchHud {
@@ -9,6 +10,8 @@ export class MatchHud {
   private readonly stormText: Phaser.GameObjects.Text;
   private stormMsg = '';
   private readonly zoneText: Phaser.GameObjects.Text;
+  /** Evento di Natale: contatore delle palle di neve raccolte (c'è solo nella Valle Innevata) */
+  private snow: { box: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; text: Phaser.GameObjects.Text } | null = null;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.box = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.ui);
@@ -72,6 +75,24 @@ export class MatchHud {
     this.stormText.setScale(danger ? 1 + 0.08 * Math.sin(this.scene.time.now / 90) : 1);
   }
 
+  /** Natale: quante palle di neve ho raccolto in questa partita (la prima volta crea il contatore). */
+  setSnowballs(n: number): void {
+    const sc = this.scene;
+    if (!this.snow) {
+      const box = sc.add.graphics().setScrollFactor(0).setDepth(DEPTH.ui);
+      const icon = sc.add.image(0, 0, TEX.pallaNeve).setScrollFactor(0).setDepth(DEPTH.ui + 1);
+      const text = sc.add
+        .text(0, 0, '', { fontFamily: FONT_FAMILY, fontSize: '30px', color: '#FFFFFF', stroke: css(PALETTE.bluNotte), strokeThickness: 6 })
+        .setOrigin(0, 0.5)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.ui + 1);
+      this.snow = { box, icon, text };
+      this.layout();
+    }
+    this.snow.text.setText(String(n));
+    if (n > 0) sc.tweens.add({ targets: [this.snow.icon], scale: { from: 1.5, to: 1 }, duration: 250, ease: 'Back.out' });
+  }
+
   /** Mostra per un paio di secondi il nome della zona in cui si entra. */
   showZone(name: string): void {
     this.zoneText.setText(name);
@@ -91,5 +112,14 @@ export class MatchHud {
     const w = this.text.width + 40;
     this.box.clear();
     this.box.fillStyle(PALETTE.bluNotte, 0.55).fillRoundedRect(x - w / 2, y - 26, w, 52, 14);
+    // palle di neve: in alto a destra
+    if (this.snow) {
+      const sx = this.scene.scale.width - 150;
+      this.snow.box.clear();
+      this.snow.box.fillStyle(PALETTE.bluNotte, 0.6).fillRoundedRect(sx, y - 26, 130, 52, 26);
+      this.snow.box.lineStyle(3, 0xbfeaff, 1).strokeRoundedRect(sx, y - 26, 130, 52, 26);
+      this.snow.icon.setPosition(sx + 30, y);
+      this.snow.text.setPosition(sx + 58, y);
+    }
   }
 }

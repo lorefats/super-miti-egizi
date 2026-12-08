@@ -36,9 +36,11 @@ export class Chest extends Phaser.GameObjects.Container implements Damageable {
     x: number,
     y: number,
     private readonly combat: Combat,
+    /** Evento di Natale: un regalo al posto del baule (stessa vita, stessi gioielli). */
+    private readonly gift = false,
   ) {
     super(scene, x, y);
-    this.sprite = scene.add.image(0, 2, TEX.baule).setOrigin(0.5, 1);
+    this.sprite = scene.add.image(0, 2, gift ? TEX.regalo : TEX.baule).setOrigin(0.5, 1);
     this.add(this.sprite);
     this.setDepth(y);
     this.bar = new HealthBar(scene, 0xc98b4a, false);
@@ -101,14 +103,15 @@ export class Chest extends Phaser.GameObjects.Container implements Damageable {
     if (this.health <= 0) this.breakOpen();
   }
 
-  /** Si rompe: assi di legno che volano, un lampo, e i gioielli escono (li crea la partita). */
+  /** Si rompe: assi di legno (o nastri del regalo) che volano, un lampo, e i gioielli escono (li crea la partita). */
   private breakOpen(): void {
     const scene = this.scene;
     this.combat.remove(this);
     this.body.enable = false;
     this.bar.destroy();
     hitSpark(scene, this.x, this.y - 40, this.y + 2);
-    const planks = scene.add.particles(this.x, this.y - 30, TEX.asse, {
+    const planks = scene.add.particles(this.x, this.y - 30, this.gift ? TEX.nastro : TEX.asse, {
+      tint: this.gift ? [0xd62f3a, 0xf2b632, 0x2e8b57, 0xffffff] : 0xffffff,
       speed: { min: 120, max: 280 },
       angle: { min: 200, max: 340 },
       gravityY: 600,

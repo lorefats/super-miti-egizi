@@ -26,6 +26,8 @@ export class BigPyramid {
     walls: Phaser.Physics.Arcade.StaticGroup,
     readonly x: number,
     frontY: number,
+    /** Valle Innevata (Natale): la cima è coperta di neve */
+    snowy = false,
   ) {
     const { W, D, H, inset, wall, doorW, torches } = BIG_PYRAMID;
     this.x0 = x - W / 2;
@@ -64,7 +66,7 @@ export class BigPyramid {
     scene.add.image(x, this.y1, TEX.piramideGrandeMuro).setOrigin(0.5, 1).setDepth(this.y1 + 1);
 
     // tetto: le facce della piramide, sopra a tutto ciò che sta dentro
-    this.roof = scene.add.image(x, this.y1 + 4, TEX.piramideGrandeTetto).setOrigin(0.5, 1).setDepth(this.y1 + 2);
+    this.roof = scene.add.image(x, this.y1 + 4, snowy ? TEX.piramideGrandeTettoNeve : TEX.piramideGrandeTetto).setOrigin(0.5, 1).setDepth(this.y1 + 2);
 
     // muri solidi: dietro, sinistra, destra, e davanti in due pezzi (la porta in mezzo resta libera)
     const t = inset + wall;

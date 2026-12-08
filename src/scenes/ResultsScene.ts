@@ -5,12 +5,22 @@ import { PALETTE, css } from '../art/palette';
 import { FONT_FAMILY } from '../config';
 import { getCharacter } from '../data/characters';
 import { trophyTable, type GameMode } from '../data/progression';
-import type { MatchReward } from '../save/SaveManager';
+import type { ChristmasPrize, MatchReward } from '../save/SaveManager';
 import { createGoldButton } from '../ui/GoldButton';
 import { createCharacterPose } from '../ui/CharacterPose';
+import { addChristmasLook } from '../ui/ChristmasLook';
+import { SaveManager } from '../save/SaveManager';
 
 /** `playerCount` = giocatori (Solo) o squadre (Duo). `score` = gol (tuoi, loro) nel Calcio. */
-export type ResultsData = MatchReward & { playerCount: number; mode?: GameMode; score?: [number, number]; net?: boolean };
+export type ResultsData = MatchReward & {
+  playerCount: number;
+  mode?: GameMode;
+  score?: [number, number];
+  net?: boolean;
+  /** Evento di Natale: palle di neve guadagnate in questa partita e premi appena presi */
+  snowballs?: number;
+  christmasPrizes?: ChristmasPrize[];
+};
 
 /** Nel Calcio il "posto" è il risultato: 1 = vinta, 2 = pareggio, 3 = persa. */
 const CALCIO_RESULTS = ['Vinta', 'Pari', 'Persa'];
@@ -177,6 +187,102 @@ export class ResultsScene extends Phaser.Scene {
     );
     // per sicurezza il pulsante compare comunque
     this.time.delayedCall(4500, showButton);
+
+    // Evento di Natale: palle di neve prese e (se si è arrivati a un traguardo) il regalo
+    if (d.snowballs !== undefined) {
+      this.drawSnowballs(d.snowballs);
+      const prizes = d.christmasPrizes ?? [];
+      if (prizes.length) this.time.delayedCall(1900, () => this.showChristmasPrizes(prizes));
+    }
+  }
+
+  /** Natale: in alto a sinistra quante palle di neve si sono prese in questa partita e il totale. */
+  private drawSnowballs(n: number): void {
+    const c = this.add.container(24, 24);
+    const g = this.add.graphics();
+    g.fillStyle(PALETTE.bluNotte, 0.85).fillRoundedRect(0, 0, 300, 86, 22);
+    g.lineStyle(4, 0xbfeaff, 1).strokeRoundedRect(0, 0, 300, 86, 22);
+    c.add(g);
+    c.add(this.add.image(44, 43, TEX.pallaNeve).setScale(1.5));
+    c.add(this.add.text(82, 28, `+${n} palle di neve`, { fontFamily: FONT_FAMILY, fontSize: '28px', color: '#FFFFFF' }).setOrigin(0, 0.5));
+    c.add(
+      this.add
+        .text(82, 62, `Totale di Natale: ${SaveManager.getSnowballs()}`, { fontFamily: FONT_FAMILY, fontSize: '20px', color: '#BFEAFF' })
+        .setOrigin(0, 0.5),
+    );
+    c.setScale(0);
+    this.tweens.add({ targets: c, scale: 1, duration: 380, delay: 900, ease: 'Back.out' });
+  }
+
+  /** Natale: finestra "Regalo di Natale!" per ogni premio preso (un dio sbloccato o scarabei). */
+  private showChristmasPrizes(prizes: ChristmasPrize[]): void {
+    const prize = prizes[0];
+    if (!prize) return;
+    const { width: W, height: H } = this.scale;
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    const dim = this.add.rectangle(0, 0, W, H, PALETTE.bluNotte, 0.75).setOrigin(0).setDepth(9000).setInteractive();
+    parts.push(dim);
+    const box = this.add.container(W / 2, H / 2).setDepth(9001);
+    parts.push(box);
+    const g = this.add.graphics();
+    g.fillStyle(0x1b5e3a, 1).fillRoundedRect(-300, -250, 600, 500, 30);
+    g.lineStyle(7, PALETTE.oro, 1).strokeRoundedRect(-300, -250, 600, 500, 30);
+    g.lineStyle(3, 0xd62f3a, 1).strokeRoundedRect(-286, -236, 572, 472, 24);
+    box.add(g);
+    box.add(
+      this.add
+        .text(0, -200, 'Regalo di Natale!', {
+          fontFamily: FONT_FAMILY,
+          fontSize: '50px',
+          color: css(PALETTE.oro),
+          stroke: css(PALETTE.bluNotte),
+          strokeThickness: 9,
+        })
+        .setOrigin(0.5),
+    );
+    box.add(
+      this.add
+        .text(0, -148, `${prize.snowballs} palle di neve raccolte`, { fontFamily: FONT_FAMILY, fontSize: '24px', color: '#BFEAFF' })
+        .setOrigin(0.5),
+    );
+    const halo = this.add.image(0, -10, TEX.bagliore).setTint(PALETTE.oro).setBlendMode(Phaser.BlendModes.ADD).setScale(3.4).setAlpha(0.7);
+    box.add(halo);
+    this.tweens.add({ targets: halo, scale: 4, alpha: 0.4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    let line: string;
+    if (prize.characterId) {
+      const pose = createCharacterPose(this, prize.characterId, 0, 110).container.setScale(1.5);
+      addChristmasLook(this, pose, prize.characterId);
+      box.add(pose);
+      line = `Hai sbloccato ${getCharacter(prize.characterId).name}!`;
+    } else {
+      box.add(this.add.image(0, -10, TEX.scarabeo).setScale(2.2));
+      line = `+${prize.scarabs} scarabei d'oro!`;
+    }
+    box.add(
+      this.add
+        .text(0, 150, line, { fontFamily: FONT_FAMILY, fontSize: '36px', color: '#FFFFFF', stroke: css(PALETTE.bluNotte), strokeThickness: 7 })
+        .setOrigin(0.5),
+    );
+    const snow = this.add.particles(0, 0, TEX.fiocco, {
+      x: { min: W / 2 - 290, max: W / 2 + 290 },
+      y: H / 2 - 250,
+      speedY: { min: 40, max: 90 },
+      speedX: { min: -15, max: 15 },
+      scale: { min: 0.4, max: 1 },
+      lifespan: 5500,
+      frequency: 90,
+    });
+    snow.setDepth(9002);
+    parts.push(snow);
+    this.cameras.main.flash(300, 255, 255, 255);
+    const ok = createGoldButton(this, W / 2, H / 2 + 208, 'Evviva!', () => {
+      for (const p of parts) p.destroy();
+      this.showChristmasPrizes(prizes.slice(1));
+    }, 220, 70, 34);
+    ok.setDepth(9003);
+    parts.push(ok);
+    box.setScale(0.5).setAlpha(0);
+    this.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 350, ease: 'Back.out' });
   }
 
   /** Il personaggio ha appena raggiunto 1000 coppe: Prestigio 1 con il suo titolo. */

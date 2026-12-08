@@ -56,6 +56,11 @@ const OBSTACLE_TYPES = {
   casa1: { texture: TEX.casa1, footW: 200, footH: 70, bottomPad: 10, tall: true },
   casa2: { texture: TEX.casa2, footW: 200, footH: 70, bottomPad: 10, tall: true },
   duna: { texture: TEX.duna, footW: 0, footH: 0, bottomPad: 0, flat: true },
+  // Valle Innevata (Evento di Natale)
+  piramideNeve: { texture: TEX.piramideNeve, footW: 360, footH: 70, bottomPad: 22, tall: true },
+  piramideAltaNeve: { texture: TEX.piramideNeve, footW: 486, footH: 95, bottomPad: 30, tall: true, scale: 1.35 },
+  palmaLuci: { texture: TEX.palmaLuci, footW: 30, footH: 22, bottomPad: 8, tall: true },
+  pupazzo: { texture: TEX.pupazzo, footW: 70, footH: 34, bottomPad: 8 },
 } satisfies Record<string, ObstacleType>;
 
 export type ObstacleKind = keyof typeof OBSTACLE_TYPES;
