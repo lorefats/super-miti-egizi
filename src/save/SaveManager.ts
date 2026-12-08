@@ -22,7 +22,7 @@ import {
 } from '../data/progression';
 
 const STORAGE_KEY = 'super-miti-egizi:salvataggio';
-const CURRENT_VERSION = 4;
+const CURRENT_VERSION = 5;
 /** Il personaggio che hanno tutti fin dall'inizio. */
 const STARTER = 'anubi';
 /**
@@ -59,7 +59,7 @@ export interface SaveData {
   roadClaimed: number[];
   /** sarcofagi di tipo deciso (dal Cammino), da aprire prima di quelli a sorpresa */
   sarcophagusQueue: SarcophagusTier[];
-  /** Impostazioni: suoni, musica e vibrazione accesi o spenti */
+  /** Impostazioni: suoni, musica, vibrazione e "Gira schermo" accesi o spenti */
   settings: Settings;
   /** nome scelto dal giocatore (vuoto = non l'ha ancora scelto) */
   playerName: string;
@@ -69,6 +69,8 @@ export interface Settings {
   sound: boolean;
   music: boolean;
   vibration: boolean;
+  /** "Gira schermo": col telefono in verticale il gioco si ruota da solo in orizzontale */
+  rotateScreen: boolean;
 }
 
 /** Risultato di una partita, per la schermata Risultati. */
@@ -102,7 +104,7 @@ function emptySave(): SaveData {
     unlocked: [STARTER],
     roadClaimed: [],
     sarcophagusQueue: [],
-    settings: { sound: true, music: true, vibration: true },
+    settings: { sound: true, music: true, vibration: true, rotateScreen: false },
     playerName: '',
   };
 }
@@ -144,8 +146,9 @@ function migrate(raw: unknown): SaveData {
     data.sarcophagusQueue = r.sarcophagusQueue.filter((t): t is SarcophagusTier => tiers.has(t));
   }
   // Versione 2 → 3: arrivano le impostazioni (se mancano: tutto acceso)
+  // Versione 4 → 5: arriva "Gira schermo" (se manca: spento)
   if (r.settings && typeof r.settings === 'object') {
-    for (const k of ['sound', 'music', 'vibration'] as const) {
+    for (const k of ['sound', 'music', 'vibration', 'rotateScreen'] as const) {
       if (typeof r.settings[k] === 'boolean') data.settings[k] = r.settings[k];
     }
   }

@@ -21,6 +21,12 @@
         align-items: center; justify-content: center; flex-direction: column; gap: 16px; padding: 24px; box-sizing: border-box; }
       #ruota .icona { font-size: 64px; }
       @media (orientation: portrait) and (pointer: coarse) { #ruota { display: flex; } }
+      /* "Gira schermo": il gioco è già ruotato, l'avviso non serve */
+      body.ruotato #ruota { display: none; }
+      #ruota .piccolo { font-size: 20px; color: #FFFFFF; opacity: 0.85; max-width: 320px; }
+      #gira-schermo { font-family: 'Lilita One', sans-serif; font-size: 30px; color: #14213D; background: #F2B632;
+        border: 4px solid #14213D; border-radius: 18px; padding: 14px 30px; box-shadow: 0 6px 0 #B97A12; }
+      #gira-schermo:active { transform: translateY(4px); box-shadow: 0 2px 0 #B97A12; }
       /* schermata di avvio: si vede subito, mentre il gioco si carica */
       #avvio { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center;
         justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 42%, #1F3A93, #14213D);
@@ -39,7 +45,12 @@
       <div class="nome">Super Miti Egizi</div>
       <div class="carica">Caricamento...</div>
     </div>
-    <div id="ruota"><div class="icona">⟳</div><div>Gira il telefono<br />in orizzontale!</div></div>
+    <div id="ruota">
+      <div class="icona">⟳</div>
+      <div>Gira il telefono<br />in orizzontale!</div>
+      <div class="piccolo">Il telefono non si gira? (blocco rotazione)</div>
+      <button id="gira-schermo" type="button">Gira schermo</button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

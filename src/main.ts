@@ -4,6 +4,7 @@ import { unlockAudioOnFirstTouch } from './audio/engine';
 import { listenForInstall } from './pwa/install';
 import { getSession } from './net/Session';
 import { GAME_WIDTH, GAME_HEIGHT } from './config';
+import { setupScreenRotation } from './ui/screenRotation';
 import { PALETTE } from './art/palette';
 import { BootScene } from './scenes/BootScene';
 import { PreloadScene } from './scenes/PreloadScene';
@@ -47,6 +48,9 @@ const game = new Phaser.Game({
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: showPhysics } },
   scene: [BootScene, PreloadScene, TitleScene, LobbyScene, MatchScene, SoccerScene, ResultsScene, SarcophagusScene, CharactersScene, TrophyRoadScene, TrainingScene, FriendsScene],
 });
+
+// "Gira schermo": col telefono bloccato in verticale il gioco si ruota da solo in orizzontale
+setupScreenRotation(game);
 
 // Solo in modalità debug: rende il gioco raggiungibile dalla console del browser per le prove.
 if (debug) {

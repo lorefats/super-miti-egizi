@@ -105,6 +105,10 @@ Per ogni gruppo usate: `/nuovo-personaggio Nome`
 - [x] Pubblicazione gratuita (GitHub Pages o Netlify) — online su https://lorefats.github.io/super-miti-egizi/
 - [x] **Profilo del giocatore** (richiesta del cugino): scheda in alto a sinistra nella Lobby con ritratto, nome,
   prestigi e dio più vicino al prestigio; pannello Profilo con "Cambia nome". Il nome si usa anche con gli amici.
+- [x] **Ammit un po' più debole** (richiesta del cugino, `/bilancia`): morsi −10% (340 → 306), super più lenta
+  da caricare (3600 → 4000 danni).
+- [x] **Pulsante "Gira schermo"** (richiesta del cugino): col telefono bloccato in verticale il gioco si ruota da
+  solo di 90°; tocchi, joystick e mira funzionano uguale. Anche nelle Impostazioni, scelta salvata.
 
 ## Fase 6 — Multiplayer con gli amici (ognuno a casa sua)
 

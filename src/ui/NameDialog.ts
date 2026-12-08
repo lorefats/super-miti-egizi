@@ -52,7 +52,8 @@ export function askPlayerName(current: string): Promise<string | null> {
     row.append(cancel, ok);
     box.append(title, input, hint, row);
     overlay.append(box);
-    document.body.append(overlay);
+    // dentro il contenitore del gioco: così, se il gioco è ruotato ("Gira schermo"), la finestrella gira con lui
+    (document.getElementById('gioco') ?? document.body).append(overlay);
     setTimeout(() => input.focus(), 50);
 
     const close = (value: string | null) => {

@@ -6,18 +6,21 @@ import { playSfx, vibrate } from '../audio/Sound';
 import { SaveManager, type Settings } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
 import { makePressable } from './MenuKit';
+import { applyScreenRotation } from './screenRotation';
+import { showToast } from './Toast';
 
 const PANEL_W = 520;
-const PANEL_H = 400;
+const PANEL_H = 480;
 const DEPTH = 5000;
 
 const ROWS: { key: keyof Settings; label: string }[] = [
   { key: 'sound', label: 'Suoni' },
   { key: 'music', label: 'Musica' },
   { key: 'vibration', label: 'Vibrazione' },
+  { key: 'rotateScreen', label: 'Gira schermo' },
 ];
 
-/** Pannello Impostazioni: tre interruttori (suoni, musica, vibrazione) e "Chiudi". Si salvano subito. */
+/** Pannello Impostazioni: interruttori (suoni, musica, vibrazione, gira schermo) e "Chiudi". Si salvano subito. */
 export function showSettingsPanel(scene: Phaser.Scene): void {
   const { width: W, height: H } = scene.scale;
   const parts: Phaser.GameObjects.GameObject[] = [];
@@ -91,6 +94,10 @@ function makeSwitch(scene: Phaser.Scene, x: number, y: number, key: keyof Settin
     // una piccola prova di come suona / vibra
     if (key === 'sound' && on) playSfx('gem');
     if (key === 'vibration' && on) vibrate('super');
+    if (key === 'rotateScreen') {
+      applyScreenRotation();
+      if (on) showToast(scene, 'Con il telefono in verticale\nil gioco si gira da solo!');
+    }
   });
   return c;
 }
