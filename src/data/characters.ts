@@ -779,7 +779,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Morsi Rapidi',
       kind: 'ventaglio',
-      damage: 340, // per ogni morso
+      damage: 306, // per ogni morso
       range: 145,
       arcDegrees: 70,
       aimWidth: 0,
@@ -794,7 +794,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     },
     super: {
       name: 'Divora-Cuori',
-      chargeDamage: 3600,
+      chargeDamage: 4000,
       range: 460,
       aim: 'linea',
       aimWidth: 90,
