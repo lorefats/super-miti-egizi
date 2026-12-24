@@ -38,6 +38,7 @@ export class LobbyScene extends Phaser.Scene {
   private heroScale = 1.7;
   private leaving = false;
   private pile!: Phaser.GameObjects.Container;
+  private scarabText!: Phaser.GameObjects.Text;
   private newSarcophagi = 0;
   /** C'è l'Evento di Natale? */
   private christmas = false;
@@ -301,9 +302,11 @@ export class LobbyScene extends Phaser.Scene {
       g.fillStyle(PALETTE.bluNotte, 0.85).fillRoundedRect(x, y, w, 50, 25);
       g.lineStyle(3, PALETTE.oro, 1).strokeRoundedRect(x, y, w, 50, 25);
       this.add.image(x + 30, y + 25, tex).setScale(scale);
-      this.add
+      const text = this.add
         .text(x + 60, y + 25, String(value), { fontFamily: FONT_FAMILY, fontSize: '30px', color: '#FFFFFF' })
         .setOrigin(0, 0.5);
+      if (tex === TEX.scarabeo) this.scarabText = text;
+      if (text.width > w - 72) text.setScale((w - 72) / text.width);
     });
   }
 
@@ -556,7 +559,7 @@ export class LobbyScene extends Phaser.Scene {
       [TEX.iconaSarcofagi, 'Sarcofagi', () => this.openSarcophagus()],
       [TEX.iconaCoppe, 'Coppe', () => this.goTo('TrophyRoad')],
       [TEX.iconaClub, 'Amici', () => this.goTo('Friends')],
-      [TEX.iconaImpostazioni, 'Impostazioni', () => showSettingsPanel(this)],
+      [TEX.iconaImpostazioni, 'Impostazioni', () => showSettingsPanel(this, () => this.scarabText.setText(String(SaveManager.getCurrencies().scarabs)))],
     ];
     const step = Math.min(160, (W - 480) / items.length);
     items.forEach(([tex, name, action], i) => {

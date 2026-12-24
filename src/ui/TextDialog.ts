@@ -3,11 +3,33 @@ import { FONT_FAMILY } from '../config';
 import { PROFILE } from '../data/progression';
 import { cleanName } from '../save/SaveManager';
 
+interface TextDialogOptions {
+  title: string;
+  hint: string;
+  value?: string;
+  placeholder?: string;
+  maxLength: number;
+  /** la tastiera del telefono scrive in maiuscolo */
+  upperCase?: boolean;
+}
+
+/** Finestrella "Come ti chiami?". Restituisce il nome scritto (già pulito), oppure null se si annulla. */
+export async function askPlayerName(current: string): Promise<string | null> {
+  const text = await askText({
+    title: 'Come ti chiami?',
+    hint: `Al massimo ${PROFILE.nameMaxLength} lettere. Lo vedono gli amici.`,
+    value: current,
+    placeholder: PROFILE.defaultName,
+    maxLength: PROFILE.nameMaxLength,
+  });
+  return (text && cleanName(text)) || null;
+}
+
 /**
- * Finestrella "Come ti chiami?" con una casella di testo vera (HTML), così sul telefono si apre la sua tastiera.
- * Restituisce il nome scritto (già pulito), oppure null se si annulla.
+ * Finestrella con una casella di testo vera (HTML), così sul telefono si apre la sua tastiera.
+ * Restituisce quello che è stato scritto, oppure null se si annulla.
  */
-export function askPlayerName(current: string): Promise<string | null> {
+export function askText(opt: TextDialogOptions): Promise<string | null> {
   return new Promise((resolve) => {
     const gold = css(PALETTE.oro);
     const night = css(PALETTE.bluNotte);
@@ -20,21 +42,22 @@ export function askPlayerName(current: string): Promise<string | null> {
       `background:${css(PALETTE.lapislazzuli)};border:5px solid ${gold};border-radius:22px;padding:22px 26px;` +
       'display:flex;flex-direction:column;align-items:center;gap:16px;width:min(460px,86vw);box-sizing:border-box;';
     const title = document.createElement('div');
-    title.textContent = 'Come ti chiami?';
+    title.textContent = opt.title;
     title.style.cssText = `color:${gold};font-size:34px;text-shadow:0 3px 0 ${night};`;
     const input = document.createElement('input');
     input.type = 'text';
-    input.value = current;
-    input.maxLength = PROFILE.nameMaxLength;
+    input.value = opt.value ?? '';
+    input.maxLength = opt.maxLength;
     input.autocomplete = 'off';
     input.spellcheck = false;
-    input.placeholder = PROFILE.defaultName;
+    input.placeholder = opt.placeholder ?? '';
+    if (opt.upperCase) input.autocapitalize = 'characters';
     input.style.cssText =
       `width:100%;box-sizing:border-box;font-family:${FONT_FAMILY};font-size:30px;padding:10px 14px;` +
       `border-radius:14px;border:4px solid ${night};background:#FFF8E1;color:${night};text-align:center;outline:none;` +
       '-webkit-user-select:text;user-select:text;';
     const hint = document.createElement('div');
-    hint.textContent = `Al massimo ${PROFILE.nameMaxLength} lettere. Lo vedono gli amici.`;
+    hint.textContent = opt.hint;
     hint.style.cssText = 'color:#FFFFFF;font-size:18px;opacity:0.85;text-align:center;';
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;gap:14px;';
@@ -60,10 +83,7 @@ export function askPlayerName(current: string): Promise<string | null> {
       overlay.remove();
       resolve(value);
     };
-    ok.addEventListener('click', () => {
-      const name = cleanName(input.value);
-      close(name || null);
-    });
+    ok.addEventListener('click', () => close(input.value));
     cancel.addEventListener('click', () => close(null));
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') ok.click();

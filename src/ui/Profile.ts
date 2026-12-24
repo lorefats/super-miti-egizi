@@ -7,7 +7,7 @@ import { PRESTIGE_TROPHIES, PROFILE } from '../data/progression';
 import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
 import { makePressable } from './MenuKit';
-import { askPlayerName } from './NameDialog';
+import { askPlayerName } from './TextDialog';
 
 const CARD_W = 350;
 const CARD_H = 122;

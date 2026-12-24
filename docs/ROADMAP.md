@@ -118,6 +118,8 @@ Per ogni gruppo usate: `/nuovo-personaggio Nome`
 - [x] **Shop delle skin** (richiesta del cugino): pulsante "Shop" nella Lobby, 10 skin (2 per rarità) che si comprano
   solo con gli scarabei d'oro e cambiano solo l'aspetto. Anteprima, conferma, "Equipaggia", avviso se il dio è
   bloccato. Per aggiungerne: una riga in `src/data/skins.ts` e il disegno in `src/art/skins.ts`.
+- [x] **Codice regalo** (richiesta del cugino): nelle Impostazioni, 5000 scarabei d'oro una sola volta per telefono.
+  Nel progetto c'è solo l'impronta del codice (`src/data/gifts.ts`), non il codice.
 
 ## Fase 6 — Multiplayer con gli amici (ognuno a casa sua)
 

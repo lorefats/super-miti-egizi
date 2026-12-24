@@ -46,6 +46,9 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
     width: GAME_WIDTH,
     height: GAME_HEIGHT,
+    // a schermo intero va tutta la pagina: con il solo disegno del gioco, le finestrelle con la tastiera
+    // ("Cambia nome", "Codice regalo") resterebbero invisibili
+    fullscreenTarget: document.documentElement,
   },
   input: { activePointers: 3 }, // più dita insieme (joystick + mira)
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: showPhysics } },

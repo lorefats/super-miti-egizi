@@ -5,12 +5,14 @@ import { startMenuMusic, stopMenuMusic } from '../audio/Music';
 import { playSfx, vibrate } from '../audio/Sound';
 import { SaveManager, type Settings } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
+import { GIFT_CODE_MAX_LENGTH } from '../data/gifts';
 import { makePressable } from './MenuKit';
+import { askText } from './TextDialog';
 import { applyScreenRotation } from './screenRotation';
 import { showToast } from './Toast';
 
 const PANEL_W = 520;
-const PANEL_H = 480;
+const PANEL_H = 570;
 const DEPTH = 5000;
 
 const ROWS: { key: keyof Settings; label: string }[] = [
@@ -20,8 +22,11 @@ const ROWS: { key: keyof Settings; label: string }[] = [
   { key: 'rotateScreen', label: 'Gira schermo' },
 ];
 
-/** Pannello Impostazioni: interruttori (suoni, musica, vibrazione, gira schermo) e "Chiudi". Si salvano subito. */
-export function showSettingsPanel(scene: Phaser.Scene): void {
+/**
+ * Pannello Impostazioni: interruttori (suoni, musica, vibrazione, gira schermo), "Codice regalo" e "Chiudi".
+ * Tutto si salva subito. `onGift` = chiamata quando un codice regalo ha dato degli scarabei.
+ */
+export function showSettingsPanel(scene: Phaser.Scene, onGift: () => void): void {
   const { width: W, height: H } = scene.scale;
   const parts: Phaser.GameObjects.GameObject[] = [];
 
@@ -53,6 +58,14 @@ export function showSettingsPanel(scene: Phaser.Scene): void {
     box.add(makeSwitch(scene, PANEL_W / 2 - 110, y, row.key));
   });
 
+  const gift = scene.add.container(0, -PANEL_H / 2 + 120 + ROWS.length * 76);
+  const gg = scene.add.graphics();
+  gg.fillStyle(PALETTE.turchese, 1).fillRoundedRect(-210, -32, 420, 64, 20);
+  gg.lineStyle(4, PALETTE.bluNotte, 1).strokeRoundedRect(-210, -32, 420, 64, 20);
+  gift.add([gg, scene.add.text(0, -1, 'Codice regalo', { fontFamily: FONT_FAMILY, fontSize: '32px', color: css(PALETTE.bluNotte) }).setOrigin(0.5)]);
+  makePressable(gift, 420, 64, () => void redeemGift(scene, onGift));
+  box.add(gift);
+
   const close = createGoldButton(scene, W / 2, H / 2 + PANEL_H / 2 - 56, 'Chiudi', () => {
     for (const p of parts) p.destroy();
   }, 220, 70, 34);
@@ -61,6 +74,26 @@ export function showSettingsPanel(scene: Phaser.Scene): void {
 
   box.setScale(0.7).setAlpha(0);
   scene.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 200, ease: 'Back.out' });
+}
+
+/** Chiede il codice regalo e dice com'è andata. */
+async function redeemGift(scene: Phaser.Scene, onGift: () => void): Promise<void> {
+  const code = await askText({
+    title: 'Codice regalo',
+    hint: 'Scrivi qui il codice che hai ricevuto.',
+    maxLength: GIFT_CODE_MAX_LENGTH,
+    upperCase: true,
+  });
+  if (!code?.trim()) return;
+  const { result, scarabs } = SaveManager.redeemGift(code);
+  if (result === 'ok') {
+    playSfx('reward');
+    onGift();
+    showToast(scene, `Regalo! +${scarabs} scarabei d'oro!`, 3);
+  } else {
+    playSfx('denied');
+    showToast(scene, result === 'usato' ? 'Hai già usato questo codice\nsu questo telefono!' : 'Codice sbagliato.\nControlla e riprova!', 2.5);
+  }
 }
 
 /** Interruttore a pillola: verde con "SÌ" quando è acceso, grigio con "NO" quando è spento. */

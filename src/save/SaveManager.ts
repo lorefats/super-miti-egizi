@@ -7,6 +7,8 @@
 import { ROSTER, isPlayable } from '../data/characters';
 import { SOCCER } from '../data/soccer';
 import { getSkin, skinPrice, type Look, type SkinId } from '../data/skins';
+import { GIFT_CODES } from '../data/gifts';
+import { sha256 } from './sha256';
 import { CHRISTMAS_REWARDS, CHRISTMAS_SCARABS_IF_NONE, christmasSeason } from '../data/natale';
 import {
   MAX_LEVEL,
@@ -24,7 +26,7 @@ import {
 } from '../data/progression';
 
 const STORAGE_KEY = 'super-miti-egizi:salvataggio';
-const CURRENT_VERSION = 7;
+const CURRENT_VERSION = 8;
 /** Il personaggio che hanno tutti fin dall'inizio. */
 const STARTER = 'anubi';
 /**
@@ -69,6 +71,8 @@ export interface SaveData {
   christmas: ChristmasProgress;
   /** skin comprate nello Shop e quella equipaggiata da ogni dio (id del dio → id della skin) */
   skins: { owned: SkinId[]; equipped: Record<string, SkinId> };
+  /** codici regalo già usati su questo telefono (id, non il codice) */
+  giftsUsed: string[];
 }
 
 export interface ChristmasProgress {
@@ -131,6 +135,7 @@ function emptySave(): SaveData {
     playerName: '',
     christmas: { season: christmasSeason(), snowballs: 0, claimed: [], snowMap: true },
     skins: { owned: [], equipped: {} },
+    giftsUsed: [],
   };
 }
 
@@ -196,6 +201,8 @@ function migrate(raw: unknown): SaveData {
       for (const [id, s] of Object.entries(sk.equipped)) if (validIds.has(id) && data.skins.owned.includes(s)) data.skins.equipped[id] = s;
     }
   }
+  // Versione 7 → 8: arrivano i codici regalo (se mancano: nessuno usato)
+  if (Array.isArray(r.giftsUsed)) data.giftsUsed = [...new Set(r.giftsUsed.filter((g) => typeof g === 'string'))];
   if (r.mode === 'duo' || r.mode === 'calcio' || r.mode === 'allenamento') data.mode = r.mode;
   const sel = r.selectedCharacter;
   if (typeof sel === 'string' && data.unlocked.includes(sel) && isPlayable(sel)) data.selectedCharacter = sel;
@@ -410,6 +417,20 @@ class SaveManagerImpl {
     if (on) this.data.skins.equipped[skin.characterId] = id;
     else if (this.data.skins.equipped[skin.characterId] === id) delete this.data.skins.equipped[skin.characterId];
     this.save();
+  }
+
+  // ------------------------------------------------------------ codici regalo
+
+  /** Usa un codice regalo: dà gli scarabei una sola volta per telefono. Maiuscole, spazi e trattini non contano. */
+  redeemGift(code: string): { result: 'ok' | 'sbagliato' | 'usato'; scarabs: number } {
+    const print = sha256(code.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+    const gift = GIFT_CODES.find((g) => g.sha256 === print);
+    if (!gift) return { result: 'sbagliato', scarabs: 0 };
+    if (this.data.giftsUsed.includes(gift.id)) return { result: 'usato', scarabs: 0 };
+    this.data.giftsUsed.push(gift.id);
+    this.data.scarabs += gift.scarabs;
+    this.save();
+    return { result: 'ok', scarabs: gift.scarabs };
   }
 
   // ------------------------------------------------------------ evento di Natale
