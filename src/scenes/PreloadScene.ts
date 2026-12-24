@@ -1,13 +1,18 @@
 import Phaser from 'phaser';
 import { FONT_FAMILY } from '../config';
 import { PALETTE, css } from '../art/palette';
-import { createAllTextures } from '../art';
+import { TEX, createAllTextures } from '../art';
+import { TEAM_LOGO } from '../data/teamLogo';
 import { hideSplash } from '../ui/splash';
 
-/** Mostra il titolo mentre disegna tutte le immagini del gioco, poi mostra il logo. */
+/** Mostra il titolo mentre prepara tutte le immagini del gioco, poi passa al logo del team. */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
     super('Preload');
+  }
+
+  preload(): void {
+    this.load.image(TEX.logoTeam, TEAM_LOGO.file);
   }
 
   async create(): Promise<void> {
@@ -31,9 +36,9 @@ export class PreloadScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     await createAllTextures(this);
-    // "?partita" (o "?calcio", "?allenamento") nell'indirizzo salta logo e Lobby (comodo per provare)
+    // "?partita" (o "?calcio", "?allenamento") nell'indirizzo salta i loghi e la Lobby (comodo per provare)
     hideSplash();
     const q = new URLSearchParams(location.search);
-    this.scene.start(q.has('calcio') ? 'Soccer' : q.has('allenamento') ? 'Training' : q.has('partita') ? 'Match' : 'Title');
+    this.scene.start(q.has('calcio') ? 'Soccer' : q.has('allenamento') ? 'Training' : q.has('partita') ? 'Match' : 'TeamLogo');
   }
 }

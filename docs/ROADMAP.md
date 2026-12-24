@@ -113,6 +113,8 @@ Per ogni gruppo usate: `/nuovo-personaggio Nome`
   Lobby con albero, lucine, neve e dèi con cappellino/sciarpa/corna; mappa "Valle Innevata" (piramidi con la
   neve, palme con le lucine, pupazzi di neve, regali al posto dei bauli) scelta dalla Lobby; palle di neve
   da raccogliere che sbloccano dèi a sorpresa, con contatore e schermata "Evento di Natale".
+- [x] **Logo del team all'avvio** (richiesta del cugino): circa 2 secondi prima del titolo, su sfondo bianco,
+  con dissolvenza; un tocco lo salta. Funziona anche offline.
 
 ## Fase 6 — Multiplayer con gli amici (ognuno a casa sua)
 

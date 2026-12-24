@@ -12,6 +12,7 @@ import { MatchScene } from './scenes/MatchScene';
 import { SoccerScene } from './scenes/SoccerScene';
 import { ResultsScene } from './scenes/ResultsScene';
 import { SarcophagusScene } from './scenes/SarcophagusScene';
+import { TeamLogoScene } from './scenes/TeamLogoScene';
 import { TitleScene } from './scenes/TitleScene';
 import { LobbyScene } from './scenes/LobbyScene';
 import { CharactersScene } from './scenes/CharactersScene';
@@ -47,7 +48,7 @@ const game = new Phaser.Game({
   },
   input: { activePointers: 3 }, // più dita insieme (joystick + mira)
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: showPhysics } },
-  scene: [BootScene, PreloadScene, TitleScene, LobbyScene, MatchScene, SoccerScene, ResultsScene, SarcophagusScene, CharactersScene, TrophyRoadScene, TrainingScene, FriendsScene],
+  scene: [BootScene, PreloadScene, TeamLogoScene, TitleScene, LobbyScene, MatchScene, SoccerScene, ResultsScene, SarcophagusScene, CharactersScene, TrophyRoadScene, TrainingScene, FriendsScene],
 });
 
 // "Gira schermo": col telefono bloccato in verticale il gioco si ruota da solo in orizzontale

@@ -106,6 +106,8 @@ export const TEX = {
   gioiello: 'gioiello',
   tempesta: 'tempesta',
   coppa: 'coppa',
+  // logo del team (immagine vera, caricata nella scena Preload)
+  logoTeam: 'logo-team',
   // logo
   logoCassa: 'logo-cassa',
   logoCoperchio: 'logo-coperchio',

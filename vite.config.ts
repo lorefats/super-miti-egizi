@@ -32,7 +32,7 @@ export default defineConfig({
       },
       workbox: {
         // salva sul telefono tutto quello che serve per giocare offline (il gioco è un unico file grande)
-        globPatterns: ['**/*.{js,css,html,png,svg,woff,woff2,mp3,ogg,wav,json}'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff,woff2,mp3,ogg,wav,json}'],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: `${BASE}index.html`,
         cleanupOutdatedCaches: true,
