@@ -8,6 +8,12 @@ grandi tipo Occhio di Horus, sopracciglio alzato e un sorriso furbo con un dente
 Sotto, la scritta **SUPER MITI EGIZI** in lettere spesse color oro con contorno blu notte,
 "SUPER" più piccolo sopra. Nella schermata iniziale il sarcofago socchiude il coperchio e fa l'occhiolino.
 
+### Logo del team all'avvio
+All'apertura del gioco, **prima della schermata del titolo**, si vede per circa 2 secondi il logo del nostro team
+(`public/assets/logo-team.jpg`, immagine vera: non si ridisegna), con una dissolvenza in entrata e in uscita.
+Un tocco lo salta. Si vede sempre intero e mai deformato, su **sfondo bianco** come quello dell'immagine, così i
+bordi non si notano. Se il telefono è in verticale aspetta che venga girato. Funziona anche offline.
+
 ## 2. Modalità di gioco (offline, contro bot)
 - **Solo:** 10 giocatori (tu + 9 bot). Vince l'ultimo rimasto.
 - **Duo:** 5 squadre da 2. Il tuo compagno è un bot. Vince l'ultima squadra rimasta.
@@ -65,7 +71,7 @@ Sulle due rive villaggi, templi e palmeti. A ogni partita si gioca su una mappa 
 |---|---|---|
 | **Gioielli (Cubi Energia)** | dentro i bauli del tesoro, durante la partita | solo per quella partita: ogni gioiello dà +10% vita e +10% danno. Chi viene sconfitto lascia cadere i suoi |
 | **Coppe** | vincendo / piazzandosi bene | salire nel cammino delle coppe e nei prestigi |
-| **Scarabei d'oro** | nei sarcofagi | potenziare i personaggi (livello 1 → 11) |
+| **Scarabei d'oro** | nei sarcofagi, nel Cammino delle Coppe, con un codice regalo | potenziare i personaggi (livello 1 → 11) e comprare le skin nello Shop (sezione 15) |
 | **Polvere di Stelle** | nei sarcofagi | insieme agli scarabei, per potenziare |
 
 **Niente acquisti con soldi veri. Mai.**
@@ -116,7 +122,8 @@ cornice dorata attorno all'icona, effetto luminoso sul personaggio in lobby e un
 - **In alto a destra:** coppe totali, scarabei d'oro, polvere di stelle.
 - **A destra:** grande pulsante **GIOCA** a forma di cartiglio dorato; sopra, la scelta Solo / Duo.
 - **A sinistra:** pila dei sarcofagi da aprire (con numerino), Cammino delle Coppe.
-- **In basso:** barra con Personaggi, Sarcofagi, Coppe, Amici, Impostazioni (icone a geroglifico).
+- **In basso:** barra con Personaggi, Shop, Sarcofagi, Coppe, Amici, Impostazioni (icone a geroglifico).
+  "Shop" apre il negozio delle skin (sezione 15).
   "Amici" apre il multiplayer con gli amici (sezione 13).
 
 ## 9. Rarità dei personaggi
@@ -316,7 +323,8 @@ Comportamento base, in ordine di priorità:
   di musica, così si sentono bene gli effetti.
 - **Vibrazione** quando vieni colpito, lanci la super, la super è carica, vinci, vieni sconfitto, fai gol, apri un sarcofago
   (solo Android: il browser di iPhone non permette la vibrazione).
-- **Impostazioni** (Lobby): interruttori Suoni, Musica, Vibrazione e **Gira schermo**, salvati sul telefono.
+- **Impostazioni** (Lobby): interruttori Suoni, Musica, Vibrazione e **Gira schermo**, salvati sul telefono,
+  e il pulsante **Codice regalo** (sezione 16).
 
 ### Gira schermo (telefono bloccato in verticale)
 Il gioco si gioca in orizzontale. Se il telefono è in verticale appare l'avviso "Gira il telefono" con sotto il
@@ -385,3 +393,42 @@ Numeri (date, quante palle di neve, premi) in `src/data/natale.ts`.
 - **Nella Lobby:** un pulsante con il fiocco di neve e il contatore delle palle di neve; toccandolo si apre
   la schermata **"Evento di Natale"** con i premi, quelli già presi, e quante palle di neve mancano al prossimo.
 - Le palle di neve valgono per un solo Natale: l'anno dopo si riparte da zero (i dèi sbloccati restano).
+
+## 15. Shop delle skin
+Le skin cambiano **solo l'aspetto** di un dio: vita, danno e velocità restano uguali. Si comprano **solo con gli
+scarabei d'oro**, mai con soldi veri. Prezzi ed elenco in `src/data/skins.ts`, disegni in `src/art/skins.ts`.
+
+| Rarità | Prezzo | Cosa cambia | Vittorie che servono (circa) |
+|---|---|---|---|
+| **Bronzo** | 100 | i colori | 1-2 |
+| **Turchese** | 250 | colori + accessori | 4 |
+| **Lapislazzuli** | 500 | colori + accessori più ricchi | 8 |
+| **Oro** | 1000 | anche effetti luminosi attorno al dio | 15 |
+| **Sole** | 2500 | aspetto tutto nuovo, luce ed **effetti dei colpi** | 38 |
+
+*Conto dei prezzi:* gli scarabei arrivano dai sarcofagi, uno per ogni vittoria, e in media un sarcofago ne contiene
+circa 66 (chi perde non ne riceve). In più ci sono quelli del Cammino delle Coppe.
+
+**Le prime 10 skin:**
+| Rarità | Skin |
+|---|---|
+| Bronzo | Anubi di Rame · Sobek Corallo |
+| Turchese | Bastet Ninja (fascia e mascherina) · Shu Aviatore (casco, occhialoni e sciarpa) |
+| Lapislazzuli | Seth Pirata (cappello, benda e sciabola) · Sekhmet Rockstar (occhiali a stella e chitarra) |
+| Oro | Ammit Regina (corona, mantello e luce d'oro) · Nefti Luna d'Argento (falce di luna e luce azzurra) |
+| Sole | Horus Fenice (ali di fuoco, frecce infuocate) · Khepri Galattico (corazza di stelle, lancia un pianeta) |
+
+- **Schermata Shop:** tutte le skin con anteprima, rarità e prezzo. Toccandone una si apre la scheda grande con
+  "Compra", che chiede sempre **conferma**. Se gli scarabei non bastano dice **quanti ne mancano**.
+- **Personaggio bloccato:** la skin si può comprare lo stesso, ma prima un avviso dice che si potrà usare solo
+  quando si sblocca quel dio.
+- **Skin già comprate:** pulsante "Equipaggia" (o "Togli" per tornare all'aspetto normale). Una skin per dio.
+- **Dove si vedono:** Lobby, Personaggi, Profilo, partite, Allenamento e Risultati. Con gli amici ognuno vede le skin
+  degli altri; solo gli avversari a squadre (Duo e Calcio) restano del colore della loro squadra, per riconoscerli.
+- **A Natale**, chi ha una skin con accessori non mette cappellino, corna o sciarpa (si coprirebbero).
+- Acquisti e skin equipaggiate si salvano sul telefono insieme agli altri progressi.
+
+## 16. Codice regalo
+Nelle Impostazioni, "Codice regalo" apre una casella dove scrivere un codice. Quello giusto regala
+**5000 scarabei d'oro**, **una sola volta per telefono**. Maiuscole, spazi e trattini non contano.
+Il codice non è scritto né qui né nel progetto (che è pubblico): c'è solo la sua "impronta" in `src/data/gifts.ts`.
