@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { playSfx } from '../audio/Sound';
 import { TEX, characterTexture } from '../art';
+import { lookFromNet } from '../data/skins';
 import { PALETTE, css } from '../art/palette';
 import { FONT_FAMILY } from '../config';
 import { getCharacter, isPlayable } from '../data/characters';
@@ -61,7 +62,7 @@ export class FriendsScene extends Phaser.Scene {
     const characterId = isPlayable(id) ? id : 'horus';
     // il nome scelto nel Profilo (se non c'è: il nome del dio)
     const name = SaveManager.hasPlayerName() ? SaveManager.getPlayerName() : getCharacter(characterId).name;
-    return { name, characterId, level: SaveManager.getLevel(characterId) };
+    return { name, characterId, level: SaveManager.getLevel(characterId), skin: SaveManager.getLook(characterId) };
   }
 
   // ------------------------------------------------------------------ le schermate
@@ -316,7 +317,7 @@ export class FriendsScene extends Phaser.Scene {
       c.add(this.add.text(0, 0, 'libero', { fontFamily: FONT_FAMILY, fontSize: '26px', color: '#8E9AC4' }).setOrigin(0.5));
       return c;
     }
-    const key = characterTexture(m.characterId, mine ? 'base' : SEAT_VARIANTS[m.seat]);
+    const key = characterTexture(m.characterId, lookFromNet(m.skin, m.characterId, mine ? 'base' : SEAT_VARIANTS[m.seat]));
     const pic = this.add.image(0, 30, this.textures.exists(key) ? key : TEX.sagomaDio).setOrigin(0.5, 1);
     pic.setScale(Math.min(125 / pic.height, (w - 24) / pic.width));
     if (waiting) pic.setAlpha(0.45);

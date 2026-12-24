@@ -212,7 +212,7 @@ export function trophyRoadIconSvg() {
 }
 
 /** Icone a geroglifico per la barra in basso. Tutte 72x72. */
-export function navIconSvg(kind: 'personaggi' | 'sarcofagi' | 'coppe' | 'club' | 'impostazioni') {
+export function navIconSvg(kind: 'personaggi' | 'sarcofagi' | 'coppe' | 'club' | 'impostazioni' | 'shop') {
   const ink = LINE;
   const st = `stroke="${ink}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
   const glyph: Record<typeof kind, string> = {
@@ -230,6 +230,11 @@ export function navIconSvg(kind: 'personaggi' | 'sarcofagi' | 'coppe' | 'club' |
       <circle cx="48" cy="32" r="6" fill="${GOLD}" stroke="${ink}" stroke-width="3"/>
       <circle cx="36" cy="27" r="7" fill="${GOLD}" stroke="${ink}" stroke-width="3"/>
       <path d="M16 50 Q24 38 32 46 M40 46 Q48 38 56 50 M26 50 Q36 34 46 50" ${st}/>`,
+    // bancarella del bazar con la tenda a strisce e una moneta
+    shop: `<path d="M14 30 V60 H58 V30" fill="#C98A4B" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M12 14 H60 L66 30 Q58 38 50 31 Q43 38 36 31 Q29 38 22 31 Q14 38 6 30 Z" fill="${TURQ}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M26 15 L22 31 M46 15 L50 31" stroke="${ink}" stroke-width="3"/>
+      <circle cx="36" cy="48" r="8" fill="${GOLD}" stroke="${ink}" stroke-width="4"/>`,
     // ruota del sole con raggi (le impostazioni)
     impostazioni: `<path d="M36 6 V16 M36 56 V66 M6 36 H16 M56 36 H66 M15 15 L22 22 M50 50 L57 57 M57 15 L50 22 M22 50 L15 57" ${st}/>
       <circle cx="36" cy="36" r="17" fill="${GOLD}" stroke="${ink}" stroke-width="4"/>

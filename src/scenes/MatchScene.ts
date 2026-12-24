@@ -10,6 +10,7 @@ import { MAPPA_NILO } from '../data/nilo';
 import { BOT_NAMES, DUO_SETUP, SOLO_SETUP } from '../data/bots';
 import { trophiesForPlace, type GameMode } from '../data/progression';
 import { currentBotLevel, pickBotGods } from '../ai/botPicks';
+import { lookFromNet } from '../data/skins';
 import { SaveManager } from '../save/SaveManager';
 import { isPlayable } from '../data/characters';
 import { HIDEOUT_REVEAL_DISTANCE } from '../data/combat';
@@ -231,8 +232,8 @@ export class MatchScene extends Phaser.Scene {
     const forced = new URLSearchParams(location.search).get('eroe');
     const myId = forced && isPlayable(forced) ? forced : SaveManager.getSelectedCharacter();
     const humans = s
-      ? s.members.map((m) => ({ id: m.seat, characterId: isPlayable(m.characterId) ? m.characterId : 'horus', level: m.level, name: m.name }))
-      : [{ id: 0, characterId: myId, level: SaveManager.getLevel(myId), name: '' }];
+      ? s.members.map((m) => ({ id: m.seat, characterId: isPlayable(m.characterId) ? m.characterId : 'horus', level: m.level, name: m.name, skin: m.skin }))
+      : [{ id: 0, characterId: myId, level: SaveManager.getLevel(myId), name: '', skin: undefined }];
 
     // le squadre: liste di amici (Solo: uno per squadra)
     let humanTeams: number[][];
@@ -266,7 +267,7 @@ export class MatchScene extends Phaser.Scene {
       members.forEach((id, i) => {
         const h = humans.find((x) => x.id === id)!;
         const at = i === 0 ? sp : nextTo(sp);
-        out.push({ id, characterId: h.characterId, level: h.level, team, x: Math.round(at.x), y: Math.round(at.y), name: h.name });
+        out.push({ id, characterId: h.characterId, level: h.level, team, x: Math.round(at.x), y: Math.round(at.y), name: h.name, skin: h.skin });
       });
       for (let i = members.length; i < teamSize; i++) addBot(team, i === 0 ? sp : nextTo(sp));
     }
@@ -289,13 +290,13 @@ export class MatchScene extends Phaser.Scene {
       const isMe = f.id === mine.id;
       const isBot = f.id >= FIRST_BOT_ID;
       const ally = !isMe && f.team === myTeam;
-      // Solo: tutti con i colori veri. Duo: ogni squadra nemica un colore. Gli amici: il loro colore di posto.
+      // Solo: tutti con i colori veri. Duo: ogni squadra nemica un colore. Gli amici: la loro skin o il loro colore di posto.
       const variant = isMe
-        ? 'base'
+        ? SaveManager.getLook(f.characterId)
         : duo && !ally
           ? COLOR_VARIANTS[(f.team % (COLOR_VARIANTS.length - 1)) + 1]
           : !isBot
-            ? SEAT_VARIANTS[f.id % SEAT_VARIANTS.length]
+            ? lookFromNet(f.skin, f.characterId, SEAT_VARIANTS[f.id % SEAT_VARIANTS.length])
             : 'base';
       const opt = {
         characterId: f.characterId,

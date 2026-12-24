@@ -71,6 +71,8 @@ import { logoCaseSvg, logoLidSvg, logoWinkSvg, logoRaysSvg } from './logo';
 import { prizeCaseSvg, prizeLidSvg, lightBeamSvg } from './sarcophagi';
 import { godSilhouetteSvg, prestigeBadgeSvg, roadStopSvg } from './menus';
 import * as XM from './christmas';
+import { SKIN_ART, dressUp, skinExtraArts } from './skins';
+import { SKINS, type Look } from '../data/skins';
 
 /**
  * UNICO punto da cui passano tutte le immagini del gioco.
@@ -139,6 +141,7 @@ export const TEX = {
   iconaCoppe: 'icona-coppe',
   iconaClub: 'icona-club',
   iconaImpostazioni: 'icona-impostazioni',
+  iconaShop: 'icona-shop',
   lucchetto: 'lucchetto',
   stellaCielo: 'stella-cielo',
   discoCielo: 'disco-cielo',
@@ -249,23 +252,23 @@ export const TEX = {
   pallaNeve: 'palla-neve',
 } as const;
 
-const suffix = (v: ColorVariant) => (v === 'base' ? '' : `-${v}`);
+const suffix = (v: Look) => (v === 'base' ? '' : `-${v}`);
 
 /** Chiave della texture di un personaggio (es. "personaggio-anubi" o "personaggio-anubi-rosso"). */
 /** Larghezza del disegno del ponte: i ponti più larghi o stretti lo allargano. */
 export const BRIDGE_TILE_WIDTH = 200;
 
-export function characterTexture(characterId: string, variant: ColorVariant = 'base'): string {
+export function characterTexture(characterId: string, variant: Look = 'base'): string {
   return `personaggio-${characterId}${suffix(variant)}`;
 }
 
 /** Chiave della texture della gamba di un personaggio (se le gambe sono disegnate a parte). */
-export function legTexture(characterId: string, variant: ColorVariant = 'base'): string {
+export function legTexture(characterId: string, variant: Look = 'base'): string {
   return `gamba-${characterId}${suffix(variant)}`;
 }
 
 /** Chiave della texture dell'arma che il personaggio tiene in mano (se ne ha una separata). */
-export function weaponTexture(characterId: string, variant: ColorVariant = 'base'): string {
+export function weaponTexture(characterId: string, variant: Look = 'base'): string {
   return `arma-${characterId}${suffix(variant)}`;
 }
 
@@ -374,6 +377,16 @@ export async function createAllTextures(scene: Phaser.Scene): Promise<void> {
         return list;
       }),
     ),
+    // skin dello Shop: il disegno normale "vestito" con colori e accessori nuovi
+    ...SKINS.flatMap(({ id: skin, characterId: id }) => {
+      const art = CHARACTER_ART[id];
+      const look = SKIN_ART[skin];
+      const list: SvgArt[] = [{ key: characterTexture(id, skin), ...dressUp(art.body(), look, true) }];
+      if (art.weapon) list.push({ key: weaponTexture(id, skin), ...dressUp(art.weapon.draw(), look, false) });
+      if (art.legs) list.push({ key: legTexture(id, skin), ...dressUp(art.legs.draw(), look, false) });
+      return list;
+    }),
+    ...skinExtraArts(),
     { key: TEX.scintilla, ...sparkSvg() },
     { key: TEX.impatto, ...impactSvg() },
     { key: TEX.piramideGrandeTetto, ...bigPyramidRoofSvg() },
@@ -419,6 +432,7 @@ export async function createAllTextures(scene: Phaser.Scene): Promise<void> {
     { key: TEX.iconaCoppe, ...L.navIconSvg('coppe') },
     { key: TEX.iconaClub, ...L.navIconSvg('club') },
     { key: TEX.iconaImpostazioni, ...L.navIconSvg('impostazioni') },
+    { key: TEX.iconaShop, ...L.navIconSvg('shop') },
     { key: TEX.lucchetto, ...L.lockSvg() },
     { key: TEX.stellaCielo, ...L.skyStarSvg() },
     { key: TEX.discoCielo, ...L.skyDiscSvg() },

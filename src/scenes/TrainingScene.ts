@@ -7,6 +7,7 @@ import { NET, SEAT_VARIANTS } from '../data/net';
 import { PROBLEM_TEXT, getSession, type NetSession } from '../net/Session';
 import { NetFighters } from '../net/NetFighters';
 import type { Member } from '../net/protocol';
+import { lookFromNet } from '../data/skins';
 import { SaveManager } from '../save/SaveManager';
 import { Combat } from '../entities/Combat';
 import { DEFEATED_EVENT, Player } from '../entities/Player';
@@ -83,6 +84,7 @@ export class TrainingScene extends Phaser.Scene {
       // con gli amici ognuno ha la sua squadra: tutti contro tutti
       team: this.teamOf(this.net?.mySeat ?? 0),
       combat: this.combat,
+      variant: SaveManager.getLook(this.characterId),
       isHuman: true,
     });
     this.physics.add.collider(this.player, this.view.walls);
@@ -165,7 +167,7 @@ export class TrainingScene extends Phaser.Scene {
       level: m.level,
       team: this.teamOf(m.seat),
       combat: this.combat,
-      variant: SEAT_VARIANTS[m.seat % SEAT_VARIANTS.length],
+      variant: lookFromNet(m.skin, m.characterId, SEAT_VARIANTS[m.seat % SEAT_VARIANTS.length]),
       name: m.name,
     });
     // niente muri per lui: dove sta lo decide il suo telefono (che i muri li ha già)

@@ -1,0 +1,253 @@
+import type { SkinId } from '../data/skins';
+import { LINE, S } from './characters/common';
+import type { SvgArt } from './svg';
+
+// Disegni delle skin (GAME_DESIGN.md, sezione 15). Una skin parte dal disegno normale del dio (112×160, girato a
+// destra) e: cambia i colori (`colors`), aggiunge pezzi dietro (`back`) o davanti (`front`), e le più rare hanno
+// una luce attorno (`glow`) e colpi diversi (`shot`).
+
+type Drawing = { width: number; height: number; body: string };
+
+/** Luce attorno al personaggio (rarità Oro e Sole). */
+export interface SkinGlowArt {
+  /** colore dell'alone */
+  color: number;
+  /** colore delle stelline che gli girano attorno */
+  sparks: number;
+}
+
+/** Colpi diversi (rarità Sole): solo il disegno, il danno e la portata restano uguali. */
+export interface SkinShotArt {
+  /** texture normale del colpo → texture della skin */
+  textures: Record<string, string>;
+  /** colori della scia e dello scoppio */
+  trail: number[];
+}
+
+export interface SkinArt {
+  /** colore del disegno normale (#RRGGBB maiuscolo) → colore nuovo */
+  colors: Record<string, string>;
+  back?: string;
+  front?: string;
+  glow?: SkinGlowArt;
+  shot?: SkinShotArt;
+}
+
+/** Colpi speciali delle skin Sole (chiavi delle texture). */
+export const SKIN_TEX = {
+  frecciaFenice: 'freccia-fenice',
+  pianeta: 'palla-pianeta',
+  alone: 'alone-skin',
+} as const;
+
+const star = (x: number, y: number, r: number, fill: string) => {
+  const k = r * 0.28;
+  return `<path d="M${x} ${y - r} L${x + k} ${y - k} L${x + r} ${y} L${x + k} ${y + k} L${x} ${y + r} L${x - k} ${y + k} L${x - r} ${y} L${x - k} ${y - k} Z" fill="${fill}"/>`;
+};
+/** Stella a cinque punte (occhiali della Rockstar). */
+const star5 = (x: number, y: number, r: number) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const q = i % 2 ? r * 0.5 : r;
+    return `${(x + Math.cos(a) * q).toFixed(1)},${(y + Math.sin(a) * q).toFixed(1)}`;
+  }).join(' ');
+
+export const SKIN_ART: Record<SkinId, SkinArt> = {
+  // ------------------------------------------------------------ Bronzo: solo colori
+  'skin-anubi-rame': {
+    colors: {
+      '#454A66': '#F2AE78', '#23263A': '#B8622B', '#121424': '#5E2A10', '#5E6488': '#FFD0A3', '#191B2C': '#7A3A17',
+      '#1F3A93': '#147A74',
+    },
+  },
+  'skin-sobek-corallo': {
+    colors: {
+      '#7CC47F': '#FFB199', '#3F8A4B': '#E8674F', '#1D4A26': '#8A2A22',
+      '#5EDBCB': '#6F8DEB', '#2A9D8F': '#2B479E', '#14564E': '#142257',
+      '#F0F2B8': '#FFF4DE', '#CCD787': '#F6D7AE', '#8E9A4E': '#C08A5A',
+    },
+  },
+
+  // ------------------------------------------------------------ Turchese: accessori
+  'skin-bastet-ninja': {
+    colors: {
+      '#5878DA': '#4B5270', '#1F3A93': '#262B42', '#0F1F55': '#10131F',
+      '#F8CD95': '#C9CEDC', '#E39A55': '#8089A3', '#A8642A': '#454C63', '#FFE3BD': '#F0F3FA', '#B7F25E': '#5EF2E0',
+    },
+    // nodo e nastri della fascia che svolazzano dietro la testa
+    back: `<path d="M46 36 Q28 30 12 38 Q24 40 30 44 Q18 48 10 58 Q30 54 48 42 Z" fill="#2EC4B6" ${S}/>`,
+    front: `
+      <path d="M44 38 Q60 28 77 34" fill="none" stroke="${LINE}" stroke-width="9.5" stroke-linecap="round"/>
+      <path d="M44 38 Q60 28 77 34" fill="none" stroke="#2EC4B6" stroke-width="6.5" stroke-linecap="round"/>
+      <circle cx="69" cy="32" r="4" fill="#F2B632" stroke="${LINE}" stroke-width="1.6"/>
+      <path d="M48 46 Q66 44 76 43 Q88 44 90 50 Q86 60 74 61 Q58 64 49 57 Q46 52 48 46 Z" fill="#262B42" ${S}/>
+      <path d="M54 52 Q68 50 82 50" fill="none" stroke="#4B5270" stroke-width="2" stroke-linecap="round"/>`,
+  },
+  'skin-shu-aviatore': {
+    colors: {
+      '#1E2236': '#8A5226', '#3A4060': '#B97A40',
+      '#DDF7F8': '#FF9A8F', '#8FD3D8': '#E63946', '#3F8A90': '#8E1A24',
+    },
+    back: `<path d="M50 66 Q30 58 10 66 Q20 70 24 74 Q12 78 6 88 Q30 88 52 76 Z" fill="#E63946" ${S}/>
+      <path d="M46 69 Q28 65 16 69" fill="none" stroke="#FF9A8F" stroke-width="2.2"/>`,
+    front: `
+      <path d="M44 62 Q58 74 76 63 L78 71 Q58 82 42 71 Z" fill="#E63946" ${S}/>
+      <path d="M40 33 Q54 25 62 26" fill="none" stroke="${LINE}" stroke-width="6"/>
+      <path d="M40 33 Q54 25 62 26" fill="none" stroke="#4A2A12" stroke-width="3.4"/>
+      <ellipse cx="60" cy="27" rx="7" ry="6.5" fill="#F2B632" ${S}/>
+      <ellipse cx="60" cy="27" rx="4.4" ry="4" fill="#9BE7F5"/>
+      <ellipse cx="73" cy="28" rx="6" ry="6.5" fill="#F2B632" ${S}/>
+      <ellipse cx="73.5" cy="28" rx="3.6" ry="4" fill="#9BE7F5"/>
+      <path d="M57 28 L61 24 M71 29 L74 25" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/>`,
+  },
+
+  // ------------------------------------------------------------ Lapislazzuli: tanti accessori
+  'skin-seth-pirata': {
+    colors: {
+      '#F27D72': '#8FA6E8', '#E63946': '#4660B8', '#7A1520': '#1C2A66',
+      '#FFFFFF': '#FF7A6E', '#D8CCB4': '#B3202C',
+    },
+    back: `<path d="M42 96 Q26 108 14 132" fill="none" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/>
+      <path d="M42 96 Q26 108 14 132" fill="none" stroke="#DCE6F2" stroke-width="4.6" stroke-linecap="round"/>
+      <path d="M36 94 Q38 108 48 108" fill="none" stroke="${LINE}" stroke-width="6" stroke-linecap="round"/>
+      <path d="M36 94 Q38 108 48 108" fill="none" stroke="#F2B632" stroke-width="3.4" stroke-linecap="round"/>`,
+    front: `
+      <path d="M40 72 L48 69 L76 98 L70 103 Z" fill="#5A3416" ${S}/>
+      <rect x="55" y="82" width="9" height="8" rx="1.5" transform="rotate(46 59 86)" fill="none" stroke="#F2B632" stroke-width="2.4"/>
+      <path d="M48 42 L78 35" stroke="${LINE}" stroke-width="2.6"/>
+      <path d="M63 36 Q70 33 76 37 Q76 45 69 45 Q63 44 63 36 Z" fill="${LINE}"/>
+      <path d="M36 32 Q40 12 58 12 Q76 11 84 29 Q60 21 36 32 Z" fill="#1E2236" ${S}/>
+      <path d="M34 33 Q60 20 87 30 Q84 35 78 34 Q58 28 40 37 Q35 37 34 33 Z" fill="#2B3152" ${S}/>
+      <path d="M37 33 Q60 22 84 30" fill="none" stroke="#F2B632" stroke-width="2"/>
+      <circle cx="61" cy="15.5" r="2.7" fill="none" stroke="#F2B632" stroke-width="1.8"/>
+      <path d="M61 18 L61 24 M57.5 20.2 L64.5 20.2" stroke="#F2B632" stroke-width="1.9"/>`,
+  },
+  'skin-sekhmet-rockstar': {
+    colors: {
+      '#8C5A1E': '#D6338A', '#F2706A': '#6B5BD6', '#D62828': '#2B2350', '#6E1010': '#120D28',
+      '#8C2A1A': '#1E2236', '#FF7B1C': '#FF4FA3', '#B8400A': '#8A1A5C', '#FFE08A': '#FFE9A8',
+    },
+    // chitarra elettrica sulla schiena
+    back: `<path d="M38 104 L12 56" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/>
+      <path d="M38 104 L12 56" stroke="#C98A4B" stroke-width="4.6" stroke-linecap="round"/>
+      <path d="M6 58 L10 46 L18 49 L17 58 Z" fill="#2EC4B6" ${S}/>
+      <path d="M26 92 Q14 98 16 110 Q8 118 16 128 Q28 136 40 126 Q50 124 48 112 Q50 98 38 98 Q32 100 26 92 Z" fill="#2EC4B6" ${S}/>
+      <circle cx="31" cy="112" r="5" fill="${LINE}"/>`,
+    front: `
+      <path d="M50 38 L62 37" stroke="${LINE}" stroke-width="3"/>
+      <polygon points="${star5(69, 38, 9.5)}" fill="#FFD23F" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="${star5(69, 38, 5.6)}" fill="#5B2A86"/>
+      <polygon points="${star5(82, 40, 6.5)}" fill="#FFD23F" stroke="${LINE}" stroke-width="1.8" stroke-linejoin="round"/>
+      <polygon points="${star5(82, 40, 3.4)}" fill="#5B2A86"/>
+      <path d="M62 82 L54 92 L60 92 L56 101 L68 89 L61 89 L66 82 Z" fill="#FFD23F" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/>`,
+  },
+
+  // ------------------------------------------------------------ Oro: effetti di luce
+  'skin-ammit-regina': {
+    colors: {
+      '#C7A27A': '#FFE9A0', '#8D6E3F': '#EDB02E', '#4E3A1C': '#9A5F0C',
+      '#8FD18A': '#86B4FF', '#3E9B4F': '#2F5FD0', '#1D5428': '#152F7A',
+      '#F7C77E': '#FFFFFF', '#D9963F': '#EADFF5', '#8C5A1E': '#A58BC0',
+    },
+    back: `<path d="M36 70 Q10 96 8 142 Q30 134 44 140 Q62 132 82 138 L86 80 Z" fill="#A3152B" ${S}/>
+      <path d="M8 142 Q30 134 44 140 Q62 132 82 138" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+      <path d="M14 139 l1 3 M26 136 l1 3 M40 137 l1 3 M56 134 l1 3 M70 134 l1 3" stroke="${LINE}" stroke-width="2"/>`,
+    front: `
+      <path d="M41 26 L37 5 L48 14 L57 1 L66 13 L78 5 L74 26 Q57 19 41 26 Z" fill="#F2B632" ${S}/>
+      <path d="M42 23 Q57 16 73 23" fill="none" stroke="#FFE9A0" stroke-width="2.4"/>
+      <circle cx="57" cy="13" r="3.4" fill="#E63946" stroke="${LINE}" stroke-width="1.4"/>
+      <circle cx="46" cy="18" r="2.2" fill="#2EC4B6" stroke="${LINE}" stroke-width="1.2"/>
+      <circle cx="68" cy="18" r="2.2" fill="#2EC4B6" stroke="${LINE}" stroke-width="1.2"/>`,
+    glow: { color: 0xffc938, sparks: 0xfff0a8 },
+  },
+  'skin-nefti-luna': {
+    colors: {
+      '#9D6BD6': '#F4FAFF', '#5A189A': '#9FC3EC', '#240747': '#4A6FA8', '#14102A': '#DCE8FA',
+      '#D9A27A': '#C9B6E8', '#A9714A': '#8E7BC0', '#653E22': '#4B3B80',
+    },
+    back: `<path d="M34 4 Q4 26 20 62 Q36 86 70 74 Q42 68 36 44 Q32 22 34 4 Z" fill="#FFF6CF" ${S}/>
+      <path d="M26 24 Q18 44 30 60" fill="none" stroke="#E3CF86" stroke-width="2.4" stroke-linecap="round"/>`,
+    front: `
+      <path d="M42 36 Q58 27 75 33" fill="none" stroke="${LINE}" stroke-width="5"/>
+      <path d="M42 36 Q58 27 75 33" fill="none" stroke="#DDE9F8" stroke-width="2.8"/>
+      ${star(67, 31, 5.5, '#FFFFFF')}
+      ${star(48, 118, 4.5, '#FFFFFF')}${star(66, 110, 3.6, '#FFFFFF')}${star(60, 124, 3, '#FFFFFF')}${star(76, 122, 3.4, '#FFFFFF')}`,
+    glow: { color: 0x8fd0ff, sparks: 0xffffff },
+  },
+
+  // ------------------------------------------------------------ Sole: aspetto, luce e colpi
+  'skin-horus-fenice': {
+    colors: {
+      '#7FB0FF': '#FFC24A', '#2F67D8': '#F0561D', '#173A85': '#8E1B0E',
+      '#C9D6F0': '#FFC95C', '#D8CCB4': '#F29A2E', '#CBBE9F': '#B3541E', '#D9473F': '#FFB703',
+      '#1F3A93': '#B3202C', '#F4F1E8': '#FFE08A',
+    },
+    // grandi ali di fuoco e coda
+    back: `<defs><linearGradient id="fuoco" x1="1" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#D7261E"/><stop offset="0.5" stop-color="#FF7B1C"/><stop offset="1" stop-color="#FFE066"/>
+      </linearGradient></defs>
+      <path d="M50 78 Q34 56 26 20 Q20 34 22 44 Q12 32 6 34 Q6 48 14 58 Q4 54 1 60 Q6 72 16 78 Q8 78 5 84 Q24 100 48 96 Z" fill="url(#fuoco)" ${S}/>
+      <path d="M44 80 Q30 62 25 42 M40 86 Q24 74 14 58 M40 92 Q24 88 16 78" fill="none" stroke="#FFF0A8" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M74 74 Q92 58 98 26 Q104 40 101 50 Q108 44 111 48 Q110 66 98 78 Q90 84 76 88 Z" fill="url(#fuoco)" ${S}/>
+      <path d="M44 112 Q26 122 20 148 Q30 140 34 144 Q36 132 50 126 Z" fill="url(#fuoco)" ${S}/>`,
+    // cresta di fiamme sulla corona
+    front: `<path d="M44 27 Q36 16 43 5 Q46 12 50 9 Q50 2 57 0 Q56 7 61 9 Q66 5 66 1 Q74 9 70 17 Q74 16 76 12 Q79 22 73 28 Q58 21 44 27 Z" fill="#FF7B1C" ${S}/>
+      <path d="M50 22 Q47 16 51 13 Q54 16 57 9 Q60 15 65 13 Q68 18 66 22 Q58 19 50 22 Z" fill="#FFE066"/>
+      <path d="M53 87 Q51 80 58 74 Q58 80 63 80 Q66 87 59 91 Q54 91 53 87 Z" fill="#FFE066" stroke="${LINE}" stroke-width="1.6"/>`,
+    glow: { color: 0xff7b1c, sparks: 0xffe066 },
+    shot: { textures: { 'freccia-horus': SKIN_TEX.frecciaFenice }, trail: [0xffe066, 0xff9f1c, 0xf0561d] },
+  },
+  'skin-khepri-galattico': {
+    colors: {
+      '#9FF0E6': '#C79BFF', '#2EC4B6': '#5B2FC4', '#0E5E57': '#1D0F5C',
+      '#E0A673': '#8FB4FF', '#B97B48': '#4A6FD6', '#74461F': '#1F2F80',
+      '#FFFFFF': '#E9DCFF', '#D8CCB4': '#8F7BD8', '#8A5A2B': '#2A1A66',
+      '#FFF3B0': '#FFE1F5', '#FFB703': '#FF6EC7', '#E76F00': '#8A2BC2',
+    },
+    // ali di nebulosa
+    back: `<defs><linearGradient id="nebulosa" x1="1" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#2A1A66"/><stop offset="0.55" stop-color="#8A2BC2"/><stop offset="1" stop-color="#4DE3FF"/>
+      </linearGradient></defs>
+      <path d="M46 74 Q26 44 4 46 Q0 66 14 80 Q4 86 6 102 Q24 114 46 98 Z" fill="url(#nebulosa)" ${S}/>
+      ${star(16, 60, 5, '#FFFFFF')}${star(28, 70, 3.4, '#FFE1F5')}${star(16, 94, 4, '#FFFFFF')}${star(28, 88, 2.8, '#4DE3FF')}`,
+    // anello attorno al pianeta sulla testa e stelle sulla corazza
+    front: `<path d="M44 15 Q58 22 74 6" fill="none" stroke="${LINE}" stroke-width="5.4" stroke-linecap="round"/>
+      <path d="M44 15 Q58 22 74 6" fill="none" stroke="#4DE3FF" stroke-width="3" stroke-linecap="round"/>
+      ${star(52, 48, 5, '#FFFFFF')}${star(66, 52, 3, '#4DE3FF')}${star(68, 28, 3, '#FFFFFF')}
+      ${star(52, 82, 4.4, '#FFFFFF')}${star(67, 78, 3.6, '#FFE1F5')}${star(66, 88, 2.6, '#4DE3FF')}
+      ${star(44, 116, 3.4, '#FFFFFF')}${star(74, 114, 3.8, '#FFFFFF')}`,
+    glow: { color: 0x9a4dff, sparks: 0x9ff3ff },
+    shot: { textures: { 'palla-sabbia': SKIN_TEX.pianeta }, trail: [0xffffff, 0x4de3ff, 0xc79bff] },
+  },
+};
+
+/** Il disegno di una skin a partire da quello normale (`accessories` solo sul corpo, non su arma e gambe). */
+export function dressUp<T extends Drawing>(base: T, art: SkinArt, accessories: boolean): T {
+  // tutti i colori in un colpo solo, così un colore nuovo non viene cambiato di nuovo
+  const body = base.body.replace(/#[0-9a-f]{6}\b/gi, (c) => art.colors[c.toUpperCase()] ?? c);
+  return { ...base, body: accessories ? (art.back ?? '') + body + (art.front ?? '') : body };
+}
+
+/** Disegni in più che servono alle skin: colpi speciali e alone di luce. */
+export function skinExtraArts(): SvgArt[] {
+  const arrow = `
+    <path d="M4 15 Q18 2 34 9 Q28 1 48 8 L62 15 L48 22 Q28 29 34 21 Q18 28 4 15 Z" fill="#F0561D" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M14 15 Q26 8 40 12 L58 15 L40 18 Q26 22 14 15 Z" fill="#FFE066"/>
+    <path d="M40 15 L78 15" stroke="${LINE}" stroke-width="5"/><path d="M40 15 L78 15" stroke="#FFF0A8" stroke-width="2.6"/>
+    <path d="M72 6 L98 15 L72 24 L78 15 Z" fill="#FFB703" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const planet = `
+    <defs><radialGradient id="p" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FFC2EC"/><stop offset="0.5" stop-color="#B04DE0"/><stop offset="1" stop-color="#3A1680"/>
+    </radialGradient></defs>
+    <circle cx="36" cy="24" r="20" fill="url(#p)" stroke="${LINE}" stroke-width="3"/>
+    <path d="M20 16 Q36 24 53 14 M18 28 Q36 36 55 26" fill="none" stroke="#FFC2EC" stroke-width="3" opacity="0.6"/>
+    <path d="M16 20 Q-2 34 12 36 Q38 38 62 18 Q74 6 54 12" fill="none" stroke="${LINE}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M16 20 Q-2 34 12 36 Q38 38 62 18 Q74 6 54 12" fill="none" stroke="#4DE3FF" stroke-width="3.6" stroke-linecap="round"/>`;
+  const halo = `<defs><radialGradient id="h"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.5"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="80" cy="80" r="80" fill="url(#h)"/>`;
+  return [
+    { key: SKIN_TEX.frecciaFenice, width: 100, height: 30, body: arrow },
+    { key: SKIN_TEX.pianeta, width: 72, height: 48, body: planet },
+    { key: SKIN_TEX.alone, width: 160, height: 160, body: halo },
+  ];
+}

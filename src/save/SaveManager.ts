@@ -6,6 +6,7 @@
 
 import { ROSTER, isPlayable } from '../data/characters';
 import { SOCCER } from '../data/soccer';
+import { getSkin, skinPrice, type Look, type SkinId } from '../data/skins';
 import { CHRISTMAS_REWARDS, CHRISTMAS_SCARABS_IF_NONE, christmasSeason } from '../data/natale';
 import {
   MAX_LEVEL,
@@ -23,7 +24,7 @@ import {
 } from '../data/progression';
 
 const STORAGE_KEY = 'super-miti-egizi:salvataggio';
-const CURRENT_VERSION = 6;
+const CURRENT_VERSION = 7;
 /** Il personaggio che hanno tutti fin dall'inizio. */
 const STARTER = 'anubi';
 /**
@@ -66,6 +67,8 @@ export interface SaveData {
   playerName: string;
   /** Evento di Natale */
   christmas: ChristmasProgress;
+  /** skin comprate nello Shop e quella equipaggiata da ogni dio (id del dio → id della skin) */
+  skins: { owned: SkinId[]; equipped: Record<string, SkinId> };
 }
 
 export interface ChristmasProgress {
@@ -108,6 +111,9 @@ export interface MatchReward {
 /** Risultato di un tentativo di potenziamento. */
 export type UpgradeResult = 'ok' | 'max' | 'scarabei' | 'polvere' | 'bloccato';
 
+/** Risultato di un acquisto nello Shop. */
+export type BuyResult = 'ok' | 'scarabei' | 'gia';
+
 function emptySave(): SaveData {
   return {
     version: CURRENT_VERSION,
@@ -124,6 +130,7 @@ function emptySave(): SaveData {
     settings: { sound: true, music: true, vibration: true, rotateScreen: false },
     playerName: '',
     christmas: { season: christmasSeason(), snowballs: 0, claimed: [], snowMap: true },
+    skins: { owned: [], equipped: {} },
   };
 }
 
@@ -180,6 +187,15 @@ function migrate(raw: unknown): SaveData {
     if (Array.isArray(xm.claimed)) data.christmas.claimed = [...new Set(xm.claimed.map(Number).filter((n) => steps.has(n)))];
   }
   if (xm && typeof xm === 'object' && typeof xm.snowMap === 'boolean') data.christmas.snowMap = xm.snowMap;
+  // Versione 6 → 7: arrivano le skin (se mancano: nessuna comprata, tutti con l'aspetto normale).
+  // Una skin che questa versione del gioco non conosce si tiene lo stesso: è stata pagata.
+  const sk = r.skins;
+  if (sk && typeof sk === 'object') {
+    if (Array.isArray(sk.owned)) data.skins.owned = [...new Set(sk.owned.filter((s): s is SkinId => typeof s === 'string' && s.startsWith('skin-')))];
+    if (sk.equipped && typeof sk.equipped === 'object') {
+      for (const [id, s] of Object.entries(sk.equipped)) if (validIds.has(id) && data.skins.owned.includes(s)) data.skins.equipped[id] = s;
+    }
+  }
   if (r.mode === 'duo' || r.mode === 'calcio' || r.mode === 'allenamento') data.mode = r.mode;
   const sel = r.selectedCharacter;
   if (typeof sel === 'string' && data.unlocked.includes(sel) && isPlayable(sel)) data.selectedCharacter = sel;
@@ -361,6 +377,39 @@ class SaveManagerImpl {
 
   private unlock(id: string): void {
     if (!this.isUnlocked(id)) this.data.unlocked.push(id);
+  }
+
+  // ------------------------------------------------------------ skin
+
+  isSkinOwned(id: SkinId): boolean {
+    return this.data.skins.owned.includes(id);
+  }
+
+  /** Con che aspetto si vede un dio: la skin equipaggiata, oppure "base". */
+  getLook(characterId: string): Look {
+    const skin = getSkin(this.data.skins.equipped[characterId]);
+    return skin && skin.characterId === characterId && this.isSkinOwned(skin.id) ? skin.id : 'base';
+  }
+
+  /** Compra una skin con gli scarabei d'oro (si può anche se il dio è ancora bloccato). */
+  buySkin(id: SkinId): BuyResult {
+    const skin = getSkin(id);
+    if (!skin || this.isSkinOwned(id)) return 'gia';
+    const price = skinPrice(skin);
+    if (this.data.scarabs < price) return 'scarabei';
+    this.data.scarabs -= price;
+    this.data.skins.owned.push(id);
+    this.save();
+    return 'ok';
+  }
+
+  /** Mette una skin comprata al suo dio, o la toglie (`on` = false) tornando all'aspetto normale. */
+  equipSkin(id: SkinId, on = true): void {
+    const skin = getSkin(id);
+    if (!skin || !this.isSkinOwned(id)) return;
+    if (on) this.data.skins.equipped[skin.characterId] = id;
+    else if (this.data.skins.equipped[skin.characterId] === id) delete this.data.skins.equipped[skin.characterId];
+    this.save();
   }
 
   // ------------------------------------------------------------ evento di Natale

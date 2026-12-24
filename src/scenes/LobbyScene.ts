@@ -545,13 +545,14 @@ export class LobbyScene extends Phaser.Scene {
     });
   }
 
-  /** In basso: Personaggi, Sarcofagi, Coppe, Amici, Impostazioni. */
+  /** In basso: Personaggi, Shop, Sarcofagi, Coppe, Amici, Impostazioni. */
   private drawBottomBar(W: number, H: number): void {
     const g = this.add.graphics();
     g.fillStyle(PALETTE.bluNotte, 0.9).fillRect(0, H - BAR_H, W, BAR_H);
     g.fillStyle(PALETTE.oro, 1).fillRect(0, H - BAR_H, W, 4);
     const items: [string, string, () => void][] = [
       [TEX.iconaPersonaggi, 'Personaggi', () => this.goTo('Characters')],
+      [TEX.iconaShop, 'Shop', () => this.goTo('Shop')],
       [TEX.iconaSarcofagi, 'Sarcofagi', () => this.openSarcophagus()],
       [TEX.iconaCoppe, 'Coppe', () => this.goTo('TrophyRoad')],
       [TEX.iconaClub, 'Amici', () => this.goTo('Friends')],

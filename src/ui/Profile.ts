@@ -27,7 +27,7 @@ function label(scene: Phaser.Scene, x: number, y: number, text: string, size: nu
 function portrait(scene: Phaser.Scene, x: number, y: number, r: number, id: string, depth = 0): Phaser.GameObjects.GameObject[] {
   const prestige = SaveManager.hasPrestige(id);
   const back = scene.add.circle(x, y, r, PALETTE.lapislazzuli).setDepth(depth);
-  const key = characterTexture(id, 'base');
+  const key = characterTexture(id, SaveManager.getLook(id));
   const pic = scene.add.image(x, y - r * 0.95, scene.textures.exists(key) ? key : TEX.sagomaDio).setOrigin(0.5, 0).setDepth(depth);
   pic.setScale((r * 2.3) / pic.width);
   const shape = scene.make.graphics({}, false);

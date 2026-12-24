@@ -11,6 +11,7 @@ import { HIDEOUT_REVEAL_DISTANCE } from '../data/combat';
 import { trophiesForPlace } from '../data/progression';
 import { MATCH_INTRO } from '../data/match';
 import { CAMPO_CALCIO, GOALS, GOAL_DEPTH, GOAL_MOUTH, KICKOFF, RESPAWN, SOCCER, SOCCER_RIVER, mirror } from '../data/soccer';
+import { lookFromNet } from '../data/skins';
 import { SaveManager } from '../save/SaveManager';
 import { currentBotLevel, pickBotGods } from '../ai/botPicks';
 import { SoccerBrain, type SoccerWorld } from '../ai/SoccerBrain';
@@ -145,8 +146,8 @@ export class SoccerScene extends Phaser.Scene {
     const forced = new URLSearchParams(location.search).get('eroe');
     const myId = forced && isPlayable(forced) ? forced : SaveManager.getSelectedCharacter();
     const humans = s
-      ? s.members.map((m) => ({ id: m.seat, characterId: isPlayable(m.characterId) ? m.characterId : 'horus', level: m.level, name: m.name }))
-      : [{ id: 0, characterId: myId, level: SaveManager.getLevel(myId), name: '' }];
+      ? s.members.map((m) => ({ id: m.seat, characterId: isPlayable(m.characterId) ? m.characterId : 'horus', level: m.level, name: m.name, skin: m.skin }))
+      : [{ id: 0, characterId: myId, level: SaveManager.getLevel(myId), name: '', skin: undefined }];
     const sides: number[][] = s ? [s.choice.teams[0] ?? [], s.choice.teams[1] ?? []] : [[0], []];
     const level = currentBotLevel();
     const names = Phaser.Utils.Array.Shuffle([...BOT_NAMES]);
@@ -158,7 +159,7 @@ export class SoccerScene extends Phaser.Scene {
         const spot = this.kickoffSpot(team, i);
         const hid = sides[team][i];
         const h = hid !== undefined ? humans.find((x) => x.id === hid) : undefined;
-        if (h) out.push({ id: h.id, characterId: h.characterId, level: h.level, team, x: spot.x, y: spot.y, name: h.name });
+        if (h) out.push({ id: h.id, characterId: h.characterId, level: h.level, team, x: spot.x, y: spot.y, name: h.name, skin: h.skin });
         else if (bot < gods.length) {
           out.push({ id: FIRST_BOT_ID + bot, characterId: gods[bot], level: level.characterLevel, team, x: spot.x, y: spot.y, name: names[bot % names.length] });
           bot++;
@@ -192,7 +193,7 @@ export class SoccerScene extends Phaser.Scene {
         team: f.team,
         combat: this.combat,
         // gli avversari tutti dello stesso colore, così si riconosce la squadra; gli amici della mia squadra col loro colore
-        variant: isMe ? ('base' as const) : !ally ? ('rosso' as const) : isBot ? ('base' as const) : SEAT_VARIANTS[f.id % SEAT_VARIANTS.length],
+        variant: isMe ? SaveManager.getLook(f.characterId) : !ally ? ('rosso' as const) : isBot ? ('base' as const) : lookFromNet(f.skin, f.characterId, SEAT_VARIANTS[f.id % SEAT_VARIANTS.length]),
         name: isMe ? undefined : isBot && ally ? `${f.name} (amico)` : f.name,
         ally,
       };

@@ -30,6 +30,7 @@ export interface Me {
   name: string;
   characterId: string;
   level: number;
+  skin?: string;
 }
 
 type Events = {
@@ -214,7 +215,7 @@ export class NetSession {
       conn.on('data', (data) => {
         if (!isNetMessage(data)) return;
         if (seat < 0) {
-          if (data.t === 'ciao') seat = this.admit(conn, data.protocol, { name: data.name, characterId: data.characterId, level: data.level });
+          if (data.t === 'ciao') seat = this.admit(conn, data.protocol, { name: data.name, characterId: data.characterId, level: data.level, skin: data.skin });
           return;
         }
         this.lastHeard.set(seat, performance.now());

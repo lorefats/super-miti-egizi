@@ -115,6 +115,9 @@ Per ogni gruppo usate: `/nuovo-personaggio Nome`
   da raccogliere che sbloccano dèi a sorpresa, con contatore e schermata "Evento di Natale".
 - [x] **Logo del team all'avvio** (richiesta del cugino): circa 2 secondi prima del titolo, su sfondo bianco,
   con dissolvenza; un tocco lo salta. Funziona anche offline.
+- [x] **Shop delle skin** (richiesta del cugino): pulsante "Shop" nella Lobby, 10 skin (2 per rarità) che si comprano
+  solo con gli scarabei d'oro e cambiano solo l'aspetto. Anteprima, conferma, "Equipaggia", avviso se il dio è
+  bloccato. Per aggiungerne: una riga in `src/data/skins.ts` e il disegno in `src/art/skins.ts`.
 
 ## Fase 6 — Multiplayer con gli amici (ognuno a casa sua)
 

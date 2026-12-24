@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { TEX, characterTexture, weaponTexture, legTexture, getHeldWeapon, getLegs } from '../art';
 import { dustPuff, footstepDust, turnToSand } from '../art/effects';
-import { PALETTE, type ColorVariant } from '../art/palette';
+import { PALETTE } from '../art/palette';
+import type { Look } from '../data/skins';
+import { SkinGlow } from '../ui/SkinGlow';
 import { playSfx, playSfxAt, vibrate, type SfxName } from '../audio/Sound';
 import { PUSH, REGEN, REVIVE_SECONDS, SLIP } from '../data/combat';
 import { BUSH, GEM } from '../data/match';
@@ -52,8 +54,8 @@ export interface FighterOptions {
   characterId: string;
   team: number;
   combat: Combat;
-  /** Colore del personaggio (i bot usano colori diversi). */
-  variant?: ColorVariant;
+  /** Colore del personaggio (i bot usano colori diversi) o skin. */
+  variant?: Look;
   /** Nome sopra la testa (vuoto = nessun nome). */
   name?: string;
   /** È il personaggio controllato dal giocatore? */
@@ -97,8 +99,8 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
   gems = 0;
   readonly isHuman: boolean;
   readonly displayName: string;
-  /** Colori del personaggio (es. "rosso" per una squadra nemica in Duo). */
-  readonly variant: ColorVariant;
+  /** Colori del personaggio (es. "rosso" per una squadra nemica in Duo) o skin. */
+  readonly variant: Look;
   /** Nascondiglio in cui si trova adesso (lo aggiorna la partita). */
   hideout: object | null = null;
   /** Velocità in più o in meno per il terreno (acqua = più lento). La aggiorna la partita. */
@@ -170,6 +172,8 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
   private readonly shadow: Phaser.GameObjects.Image;
   private readonly sprite: Phaser.GameObjects.Image;
   private readonly bar: HealthBar;
+  /** Luce delle skin d'Oro e del Sole. */
+  private readonly glow: SkinGlow | null;
   private readonly weapon: Phaser.GameObjects.Image | null = null;
   private readonly hand = { x: 0, y: 0 };
   private weaponOriginX = 0.5;
@@ -217,6 +221,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
 
     this.shadow = scene.add.image(0, 0, TEX.ombra);
     this.add(this.shadow);
+    this.glow = SkinGlow.create(scene, this, variant);
     const legsArt = getLegs(characterId);
     if (legsArt) {
       // le gambe stanno dietro al corpo (il gonnellino copre l'attacco delle gambe)
@@ -243,6 +248,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
       this.weapon = scene.add.image(0, 0, weaponTexture(characterId, variant)).setOrigin(held.originX, held.originY);
       this.add(this.weapon);
     }
+    this.glow?.sparksToFront();
     const barColor = this.isHuman ? PALETTE.verdeNilo : opt.ally ? PALETTE.turchese : PALETTE.rossoDeserto;
     this.bar = new HealthBar(scene, barColor, this.isHuman, this.displayName);
 
@@ -897,6 +903,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
       images.push(this.legs.back, this.legs.front);
     }
     this.shadow.setVisible(false);
+    this.glow?.hide();
     turnToSand(this.scene, images, this.x, this.y, () => this.setVisible(false));
     playSfxAt(this.scene, this.x, this.y, 'defeated');
     if (this.isHuman) vibrate('defeated');
@@ -964,6 +971,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     const dt = delta / 1000;
     this.animTime += dt;
     this.setDepth(this.y);
+    this.glow?.update(this.animTime, this.sprite.visible, this.sprite.y - 2);
 
     // ricarica: un colpo alla volta
     const w = this.stats.weapon;

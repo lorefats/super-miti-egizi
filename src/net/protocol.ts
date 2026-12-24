@@ -6,6 +6,8 @@ export interface Member {
   name: string;
   characterId: string;
   level: number;
+  /** skin equipaggiata (facoltativa: solo aspetto, chi non la conosce vede i colori normali) */
+  skin?: string;
 }
 
 /**
@@ -34,6 +36,8 @@ export interface HelloMsg {
   name: string;
   characterId: string;
   level: number;
+  /** skin equipaggiata (facoltativa: solo aspetto, chi non la conosce vede i colori normali) */
+  skin?: string;
 }
 
 /** Capo stanza → chi entra: "sei dentro, il tuo posto è questo". */
@@ -87,6 +91,8 @@ export interface FighterSetup {
   id: number;
   characterId: string;
   level: number;
+  /** skin equipaggiata (facoltativa: solo aspetto, chi non la conosce vede i colori normali) */
+  skin?: string;
   team: number;
   x: number;
   y: number;

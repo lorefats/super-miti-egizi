@@ -1,6 +1,12 @@
 import Phaser from 'phaser';
 import { TEX } from '../art';
+import { SKIN_ART, type SkinShotArt } from '../art/skins';
+import { isOnScreen } from '../art/effects';
+import type { SkinId } from '../data/skins';
 import type { Combat, Damageable } from './Combat';
+
+/** Ogni quanti secondi un colpo con la skin lascia una stellina dietro di sé. */
+const SKIN_TRAIL_EVERY = 0.03;
 
 export interface ProjectileOptions {
   owner: Damageable;
@@ -53,6 +59,9 @@ export class Projectile extends Phaser.GameObjects.Container {
   private heading: number;
   private bouncesLeft: number;
   private returning = false;
+  /** Colpo diverso dato da una skin del Sole (solo aspetto). */
+  private readonly skinShot: SkinShotArt | undefined;
+  private trailTimer = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -67,7 +76,8 @@ export class Projectile extends Phaser.GameObjects.Container {
     this.bouncesLeft = opt.bounces ?? 0;
     for (const t of opt.ignore ?? []) this.alreadyHit.add(t);
     this.shadow = scene.add.image(0, 0, TEX.ombra).setScale(0.45);
-    this.head = scene.add.image(0, -opt.height, opt.texture);
+    this.skinShot = SKIN_ART[opt.owner.variant as SkinId]?.shot;
+    this.head = scene.add.image(0, -opt.height, this.skinShot?.textures[opt.texture] ?? opt.texture);
     if (opt.spin === 0) this.head.setRotation(opt.angle);
     this.add([this.shadow, this.head]);
     this.trail = opt.drawTrail ? scene.add.graphics() : null;
@@ -117,6 +127,11 @@ export class Projectile extends Phaser.GameObjects.Container {
     }
     const radius = this.opt.radius * size;
     this.setDepth(this.y + 1);
+    this.trailTimer -= dt;
+    if (this.skinShot && this.trailTimer <= 0) {
+      this.trailTimer = SKIN_TRAIL_EVERY;
+      this.skinSpark(6, 0.32);
+    }
 
     if (this.trail && this.opt.drawTrail) {
       this.trail.clear();
@@ -176,8 +191,29 @@ export class Projectile extends Phaser.GameObjects.Container {
     return false;
   }
 
+  /** Una stellina colorata della skin, che si allontana di `spread` pixel e svanisce. */
+  private skinSpark(spread: number, seconds: number): void {
+    if (!this.skinShot || !isOnScreen(this.scene, this.x, this.y, 60)) return;
+    const s = this.scene.add
+      .image(this.x + Phaser.Math.Between(-6, 6), this.y + this.head.y + Phaser.Math.Between(-6, 6), TEX.stellaCielo)
+      .setTint(Phaser.Utils.Array.GetRandom(this.skinShot.trail))
+      .setScale(Phaser.Math.FloatBetween(1.4, 2.4))
+      .setDepth(this.y);
+    const a = Math.random() * Math.PI * 2;
+    this.scene.tweens.add({
+      targets: s,
+      x: s.x + Math.cos(a) * spread,
+      y: s.y + Math.sin(a) * spread,
+      scale: 0,
+      angle: 120,
+      duration: seconds * 1000,
+      onComplete: () => s.destroy(),
+    });
+  }
+
   private finish(): void {
     this.done = true;
+    if (this.skinShot) for (let i = 0; i < 10; i++) this.skinSpark(70, 0.45);
     this.opt.onEnd?.(this.x, this.y);
     // la scia si ritira e tutto svanisce
     this.scene.tweens.add({

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { Look } from '../data/skins';
 import { HIDEOUT_REVEAL_DISTANCE } from '../data/combat';
 
 /** Come si resta storditi: chiusi nel sarcofago (Anubi) o con le stelline che girano sulla testa. */
@@ -18,6 +19,8 @@ export interface Damageable {
   readonly team: number;
   /** È il giocatore vero? (serve per effetti come il tremolio dello schermo) */
   readonly isHuman?: boolean;
+  /** Con che colori o skin si vede (le skin del Sole cambiano anche i colpi). */
+  readonly variant?: Look;
   /** Nascondiglio in cui si trova (es. una piramide grande), oppure null. */
   readonly hideout?: object | null;
   isAlive(): boolean;
