@@ -8,7 +8,7 @@ import { CAMERA_LERP, DEPTH, FONT_FAMILY } from '../config';
 import { BOT_NAMES } from '../data/bots';
 import { isPlayable } from '../data/characters';
 import { HIDEOUT_REVEAL_DISTANCE } from '../data/combat';
-import { lastPlace, trophiesForPlace } from '../data/progression';
+import { lastPlace } from '../data/progression';
 import { MATCH_INTRO } from '../data/match';
 import { CAMPO_CALCIO, GOALS, GOAL_DEPTH, GOAL_MOUTH, KICKOFF, RESPAWN, SOCCER, SOCCER_RIVER, mirror } from '../data/soccer';
 import { lookFromNet } from '../data/skins';
@@ -651,7 +651,7 @@ export class SoccerScene extends Phaser.Scene {
     this.controls.setEnabled(false);
     this.pauseButton.setEnabled(false);
     const team = this.player.team;
-    const reward = SaveManager.recordMatch(this.player.stats.id, place, trophiesForPlace(place, 'calcio'));
+    const reward = SaveManager.recordMatch(this.player.stats.id, place, 'calcio');
     return { ...reward, mode: 'calcio', playerCount: 2, score: [this.score[team], this.score[1 - team]], net: !!this.net };
   }
 

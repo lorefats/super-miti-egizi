@@ -71,8 +71,31 @@ export const SARCOPHAGI: SarcophagusData[] = [
   { tier: 'faraone', name: 'Sarcofago del Faraone', chance: 3, scarabs: [300, 450], stardust: [150, 220], characterChance: 100 },
 ];
 
-/** Sarcofagi ricevuti vincendo una partita. */
-export const SARCOPHAGI_PER_VICTORY = 1;
+/**
+ * Dio nuovo garantito: se in questo numero di sarcofagi di fila non se ne trova nessuno, l'ultimo lo contiene di sicuro
+ * (qualunque tipo sia). Vale finché ci sono dèi da trovare nei sarcofagi.
+ */
+export const NEW_GOD_WITHIN = 10;
+
+/** Premio di fine partita: un sarcofago ("sorpresa" = di tipo a caso) e/o scarabei d'oro. */
+export interface PlacePrize {
+  sarcophagus?: 'sorpresa' | SarcophagusTier;
+  scarabs?: number;
+}
+
+/**
+ * Premi della battaglia dal 1° al 4° posto (squadre, in Duo). Ogni posto vale sempre meno di quello prima:
+ * per questo chi vince ha anche degli scarabei, che bastano a battere il sarcofago di legno più fortunato.
+ */
+const BATTLE_PRIZES: PlacePrize[] = [{ sarcophagus: 'sorpresa', scarabs: 30 }, { sarcophagus: 'legno' }, { scarabs: 20 }, { scarabs: 10 }];
+
+/** Premi del Calcio: vinta, pareggiata, persa. */
+const CALCIO_PRIZES: PlacePrize[] = [{ sarcophagus: 'sorpresa', scarabs: 30 }, { scarabs: 20 }];
+
+/** Il premio per un posto in classifica (vuoto se quel posto non ne ha). */
+export function prizeForPlace(place: number, mode: GameMode): PlacePrize {
+  return (mode === 'calcio' ? CALCIO_PRIZES : BATTLE_PRIZES)[place - 1] ?? {};
+}
 
 /** Cosa c'è dentro un sarcofago aperto. */
 export interface SarcophagusLoot {
@@ -90,10 +113,12 @@ export function getSarcophagus(tier: SarcophagusTier): SarcophagusData {
 /**
  * Sceglie a caso il tipo di sarcofago (secondo le probabilità) e cosa contiene.
  * `newCharacters` = personaggi che si possono ancora trovare (giocabili e non sbloccati).
+ * `guaranteed` = è il sarcofago del dio garantito: se ne manca qualcuno, c'è di sicuro.
  */
 export function rollSarcophagus(
   forcedTier?: SarcophagusTier,
   newCharacters: string[] = [],
+  guaranteed = false,
   random: () => number = Math.random,
 ): SarcophagusLoot {
   let data = SARCOPHAGI[0];
@@ -111,7 +136,7 @@ export function rollSarcophagus(
   }
   const between = ([min, max]: [number, number]) => min + Math.floor(random() * (max - min + 1));
   const loot: SarcophagusLoot = { tier: data.tier, scarabs: between(data.scarabs), stardust: between(data.stardust) };
-  if (newCharacters.length > 0 && random() * 100 < data.characterChance) {
+  if (newCharacters.length > 0 && (guaranteed || random() * 100 < data.characterChance)) {
     loot.characterId = newCharacters[Math.floor(random() * newCharacters.length)];
   }
   return loot;

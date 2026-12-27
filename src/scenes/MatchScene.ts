@@ -588,7 +588,7 @@ export class MatchScene extends Phaser.Scene {
     this.controls.setEnabled(false);
 
     const characterId = this.player.stats.id;
-    const reward = SaveManager.recordMatch(characterId, place, trophiesForPlace(place, this.mode));
+    const reward = SaveManager.recordMatch(characterId, place, this.mode);
     const victory = place === 1;
     // Natale: le palle di neve raccolte (più il premio della vittoria) vanno nel totale dell'evento
     let snow: Pick<ResultsData, 'snowballs' | 'christmasPrizes'> = {};

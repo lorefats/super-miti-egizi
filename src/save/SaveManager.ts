@@ -12,21 +12,24 @@ import { sha256 } from './sha256';
 import { CHRISTMAS_REWARDS, CHRISTMAS_SCARABS_IF_NONE, christmasSeason } from '../data/natale';
 import {
   MAX_LEVEL,
+  NEW_GOD_WITHIN,
   PRESTIGE_TROPHIES,
   PROFILE,
   ROAD_CHARACTERS,
   SARCOPHAGI,
-  SARCOPHAGI_PER_VICTORY,
   TROPHY_ROAD,
   UPGRADE_COST,
+  prizeForPlace,
+  trophiesForPlace,
   type GameMode,
+  type PlacePrize,
   type RoadReward,
   type SarcophagusLoot,
   type SarcophagusTier,
 } from '../data/progression';
 
 const STORAGE_KEY = 'super-miti-egizi:salvataggio';
-const CURRENT_VERSION = 8;
+const CURRENT_VERSION = 9;
 /** Il personaggio che hanno tutti fin dall'inizio. */
 const STARTER = 'anubi';
 /**
@@ -53,6 +56,8 @@ export interface SaveData {
   stardust: number;
   /** sarcofagi vinti e non ancora aperti */
   pendingSarcophagi: number;
+  /** sarcofagi aperti di fila senza trovare un dio nuovo (per il dio garantito) */
+  sarcophagiSinceGod: number;
   /** personaggio scelto nella Lobby */
   selectedCharacter: string;
   /** modalità scelta nella Lobby (Solo, Duo, Calcio o Allenamento) */
@@ -61,7 +66,7 @@ export interface SaveData {
   unlocked: string[];
   /** tappe del Cammino delle Coppe già ritirate (coppe della tappa) */
   roadClaimed: number[];
-  /** sarcofagi di tipo deciso (dal Cammino), da aprire prima di quelli a sorpresa */
+  /** sarcofagi di tipo deciso (dal Cammino o dal 2° posto), da aprire prima di quelli a sorpresa */
   sarcophagusQueue: SarcophagusTier[];
   /** Impostazioni: suoni, musica, vibrazione e "Gira schermo" accesi o spenti */
   settings: Settings;
@@ -106,8 +111,8 @@ export interface MatchReward {
   trophiesBefore: number;
   trophiesAfter: number;
   totalTrophies: number;
-  /** sarcofagi vinti in questa partita */
-  sarcophagiWon: number;
+  /** premio per il posto: sarcofago (da aprire nella Lobby) e/o scarabei */
+  prize: PlacePrize;
   /** il personaggio ha appena raggiunto il Prestigio 1 */
   prestigeReached: boolean;
 }
@@ -126,6 +131,7 @@ function emptySave(): SaveData {
     scarabs: 0,
     stardust: 0,
     pendingSarcophagi: 0,
+    sarcophagiSinceGod: 0,
     selectedCharacter: STARTER,
     mode: 'solo',
     unlocked: [STARTER],
@@ -164,6 +170,8 @@ function migrate(raw: unknown): SaveData {
   data.scarabs = count(r.scarabs);
   data.stardust = count(r.stardust);
   data.pendingSarcophagi = count(r.pendingSarcophagi);
+  // Versione 8 → 9: arriva il dio garantito (se manca: si comincia a contare adesso)
+  data.sarcophagiSinceGod = count(r.sarcophagiSinceGod);
   if (Array.isArray(r.unlocked)) {
     for (const id of r.unlocked) if (typeof id === 'string' && validIds.has(id) && !data.unlocked.includes(id)) data.unlocked.push(id);
   }
@@ -261,12 +269,12 @@ class SaveManagerImpl {
     return { scarabs: this.data.scarabs, stardust: this.data.stardust };
   }
 
-  /** Sarcofagi da aprire: quelli vinti più quelli presi nel Cammino. */
+  /** Sarcofagi da aprire: quelli a sorpresa più quelli di tipo già deciso. */
   getPendingSarcophagi(): number {
     return this.data.pendingSarcophagi + this.data.sarcophagusQueue.length;
   }
 
-  /** Tipo del prossimo sarcofago da aprire, se è già deciso (viene dal Cammino). */
+  /** Tipo del prossimo sarcofago da aprire, se è già deciso (viene dal Cammino o dal 2° posto). */
   nextSarcophagusTier(): SarcophagusTier | undefined {
     return this.data.sarcophagusQueue[0];
   }
@@ -512,17 +520,19 @@ class SaveManagerImpl {
     return r;
   }
 
-  /** Registra la fine di una partita: aggiunge le coppe al personaggio e salva subito. */
-  recordMatch(characterId: string, place: number, trophies: number): MatchReward {
+  /** Registra la fine di una partita: dà coppe e premio per il posto e salva subito. */
+  recordMatch(characterId: string, place: number, mode: GameMode): MatchReward {
     const c = this.character(characterId);
     const before = c.trophies;
     const hadPrestige = this.hasPrestige(characterId);
-    c.trophies = Math.max(0, before + trophies);
+    c.trophies = Math.max(0, before + trophiesForPlace(place, mode));
     c.bestTrophies = Math.max(c.bestTrophies, c.trophies);
     this.data.stats.matches++;
-    const sarcophagiWon = place === 1 ? SARCOPHAGI_PER_VICTORY : 0;
     if (place === 1) this.data.stats.victories++;
-    this.data.pendingSarcophagi += sarcophagiWon;
+    const prize = prizeForPlace(place, mode);
+    if (prize.sarcophagus === 'sorpresa') this.data.pendingSarcophagi++;
+    else if (prize.sarcophagus) this.data.sarcophagusQueue.push(prize.sarcophagus);
+    this.data.scarabs += prize.scarabs ?? 0;
     this.save();
     return {
       characterId,
@@ -531,13 +541,19 @@ class SaveManagerImpl {
       trophiesBefore: before,
       trophiesAfter: c.trophies,
       totalTrophies: this.getTotalTrophies(),
-      sarcophagiWon,
+      prize,
       prestigeReached: !hadPrestige && this.hasPrestige(characterId),
     };
   }
 
+  /** Tra quanti sarcofagi (al massimo) si trova di sicuro un dio nuovo: 1 = nel prossimo. Null = trovati tutti. */
+  getSarcophagiToNewGod(): number | null {
+    if (this.getFindableCharacters().length === 0) return null;
+    return Math.max(1, NEW_GOD_WITHIN - this.data.sarcophagiSinceGod);
+  }
+
   /**
-   * Apre un sarcofago: ne toglie uno dalla pila (prima quelli del Cammino) e aggiunge subito i premi (e salva),
+   * Apre un sarcofago: ne toglie uno dalla pila (prima quelli di tipo già deciso) e aggiunge subito i premi (e salva),
    * così se il gioco si chiude durante l'animazione i premi non vanno persi.
    * Restituisce false se non c'erano sarcofagi da aprire.
    */
@@ -547,7 +563,10 @@ class SaveManagerImpl {
     else return false;
     this.data.scarabs += loot.scarabs;
     this.data.stardust += loot.stardust;
-    if (loot.characterId) this.unlock(loot.characterId);
+    if (loot.characterId) {
+      this.unlock(loot.characterId);
+      this.data.sarcophagiSinceGod = 0;
+    } else this.data.sarcophagiSinceGod++;
     this.save();
     return true;
   }

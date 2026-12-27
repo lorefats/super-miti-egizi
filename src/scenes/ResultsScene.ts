@@ -91,7 +91,7 @@ export class ResultsScene extends Phaser.Scene {
         strokeThickness: 8,
       })
       .setOrigin(0.5);
-    if (d.sarcophagiWon > 0) this.showSarcophagusWon(cx, Math.min(H - 34, feetY + 108), d.sarcophagiWon);
+    this.showPrize(cx, Math.min(H - 34, feetY + 108));
     if (victory) {
       // saltelli di gioia
       this.tweens.add({ targets: hero, y: feetY - 26, duration: 260, yoyo: true, repeat: -1, repeatDelay: 380, ease: 'Quad.out' });
@@ -164,7 +164,7 @@ export class ResultsScene extends Phaser.Scene {
     const buttons = d.net
       ? [createGoldButton(this, px, btnY, 'Torna nella stanza', () => leave('Friends', {}), 340, 84, 34)]
       : [
-          createGoldButton(this, px - 128, btnY, 'Lobby', () => leave('Lobby', { newSarcophagi: d.sarcophagiWon }), 236, 84, 36),
+          createGoldButton(this, px - 128, btnY, 'Lobby', () => leave('Lobby', { newSarcophagi: d.prize.sarcophagus ? 1 : 0 }), 236, 84, 36),
           createGoldButton(this, px + 128, btnY, 'Gioca ancora', () => leave(d.mode === 'calcio' ? 'Soccer' : 'Match', {}), 236, 84, 32),
         ];
     for (const b of buttons) b.setAlpha(0).disableInteractive();
@@ -317,19 +317,38 @@ export class ResultsScene extends Phaser.Scene {
     }
   }
 
-  /** Vittoria: "+1 sarcofago", che poi si apre nella Lobby. */
-  private showSarcophagusWon(x: number, y: number, count: number): void {
+  /** Il premio per il posto, sotto al piedistallo: un sarcofago (si apre nella Lobby) e/o scarabei. */
+  private showPrize(x: number, y: number): void {
+    const { sarcophagus, scarabs } = this.result.prize;
+    const items: { icon: string; scale: number; text: string }[] = [];
+    if (sarcophagus) items.push({ icon: TEX.sarcofagoIcona, scale: 0.55, text: sarcophagus === 'legno' ? '+1 sarcofago di legno' : '+1 sarcofago!' });
+    if (scarabs) items.push({ icon: TEX.scarabeo, scale: 0.7, text: `+${scarabs}` });
+    if (!items.length) return;
     const box = this.add.container(x, y);
     const g = this.add.graphics();
-    g.fillStyle(PALETTE.bluNotte, 0.85).fillRoundedRect(-150, -28, 300, 56, 28);
-    g.lineStyle(3, PALETTE.oro, 1).strokeRoundedRect(-150, -28, 300, 56, 28);
-    const icon = this.add.image(-112, -6, TEX.sarcofagoIcona).setScale(0.55).setAngle(-8);
-    const text = this.add
-      .text(12, 0, `+${count} sarcofago!`, { fontFamily: FONT_FAMILY, fontSize: '28px', color: css(PALETTE.oro) })
-      .setOrigin(0.5);
-    box.add([g, icon, text]).setScale(0);
+    box.add(g);
+    // si mettono in fila icona e scritta, poi la pillola si allarga quanto serve
+    const parts = items.map((it) => ({
+      icon: this.add.image(0, -4, it.icon).setScale(it.scale),
+      text: this.add.text(0, 0, it.text, { fontFamily: FONT_FAMILY, fontSize: '28px', color: css(PALETTE.oro) }).setOrigin(0, 0.5),
+    }));
+    const ICON = 50;
+    const GAP = 26;
+    const total = parts.reduce((sum, p) => sum + ICON + p.text.width, 0) + GAP * (parts.length - 1);
+    let left = -total / 2;
+    for (const p of parts) {
+      p.icon.x = left + ICON / 2 - 4;
+      p.text.x = left + ICON;
+      left += ICON + p.text.width + GAP;
+      box.add([p.icon, p.text]);
+    }
+    const w = total + 44;
+    g.fillStyle(PALETTE.bluNotte, 0.85).fillRoundedRect(-w / 2, -28, w, 56, 28);
+    g.lineStyle(3, PALETTE.oro, 1).strokeRoundedRect(-w / 2, -28, w, 56, 28);
+    box.setScale(0);
     this.tweens.add({ targets: box, scale: 1, delay: 900, duration: 380, ease: 'Back.out' });
-    this.tweens.add({ targets: icon, angle: 8, duration: 260, yoyo: true, repeat: -1, delay: 1300, repeatDelay: 900 });
+    const first = parts[0].icon;
+    this.tweens.add({ targets: first, angle: { from: -8, to: 8 }, duration: 260, yoyo: true, repeat: -1, delay: 1300, repeatDelay: 900 });
   }
 
   /** Le coppe volano una alla volta nel contatore (o, se si perdono, il numero scende). */

@@ -87,12 +87,20 @@ Sulle due rive villaggi, templi e palmeti. A ogni partita si gioca su una mappa 
 | Coppe | +10 | +8 | +6 | +4 | +2 | 0 | −1 | −2 | −3 | −4 |
 
 In Duo: 1ª squadra +10, 2ª +6, 3ª +2, 4ª −2, 5ª −4.
+
+**Premi per il posto** (Solo e Duo; ogni posto vale sempre meno di quello prima):
+
+| Posto | 1° | 2° | 3° | 4° |
+|---|---|---|---|---|
+| Premio | sarcofago a sorpresa + 30 scarabei | sarcofago di legno | 20 scarabei | 10 scarabei |
+
+Nel Calcio: partita vinta come il 1° posto, pareggio 20 scarabei, partita persa niente.
 Le coppe si guadagnano **per personaggio**; il totale del giocatore è la somma.
 Le coppe di un personaggio non scendono mai sotto zero. I bot diventano più bravi con le coppe totali:
 principiante fino a 149, esperto da 150, campione da 500 (numeri in `src/data/progression.ts`).
 
 ## 5. Sarcofagi (premio vittoria)
-Quando **vinci una partita e torni nella lobby** ricevi un sarcofago. Nella lobby si apre con
+Quando **vinci una partita** ricevi un sarcofago a sorpresa (al 2° posto uno di legno). Nella lobby si apre con
 un'animazione: il sarcofago trema, il coperchio scivola via, esce luce dorata e i premi volano fuori uno alla volta.
 
 | Sarcofago | Probabilità | Contiene |
@@ -103,6 +111,10 @@ un'animazione: il sarcofago trema, il coperchio scivola via, esce luce dorata e 
 | **Del Faraone** | 3% | tantissimo + personaggio garantito (se ne mancano) |
 
 Se un sarcofago è "Del Faraone", prima di aprirsi **sogghigna** come il logo.
+
+**Dio nuovo garantito:** se in 10 sarcofagi di fila (di qualunque tipo) non esce nessun dio nuovo, il decimo lo contiene
+di sicuro. Dopo ogni apertura si legge "Dio nuovo garantito entro N sarcofagi". Quando si sono trovati tutti gli dèi
+dei sarcofagi la scritta sparisce. (Numero in `src/data/progression.ts`, `NEW_GOD_WITHIN`.)
 
 ## 6. Cammino delle Coppe
 Una strada di sabbia illuminata da torce, con premi lungo il percorso (scarabei, polvere, sarcofagi).

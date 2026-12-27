@@ -10,6 +10,7 @@ import { getRosterEntry } from '../data/characters';
 import { getSarcophagus, rollSarcophagus, type SarcophagusLoot, type SarcophagusTier } from '../data/progression';
 import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from '../ui/GoldButton';
+import { outlinedText } from '../ui/MenuKit';
 
 /** Disegni e colori di ogni tipo di sarcofago. Il Faraone usa il sarcofago del logo (sogghigna). */
 const LOOK: Record<SarcophagusTier, { case: string; lid: string; glow: number; title: string }> = {
@@ -75,9 +76,9 @@ export class SarcophagusScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     const test = this.forcedTier !== undefined;
     const before = SaveManager.getCurrencies();
-    // prima i sarcofagi del Cammino delle Coppe (tipo già deciso), poi quelli a sorpresa
+    // prima i sarcofagi di tipo già deciso (Cammino delle Coppe, 2° posto), poi quelli a sorpresa
     const tier = this.forcedTier ?? SaveManager.nextSarcophagusTier();
-    this.loot = rollSarcophagus(tier, SaveManager.getFindableCharacters());
+    this.loot = rollSarcophagus(tier, SaveManager.getFindableCharacters(), !test && SaveManager.getSarcophagiToNewGod() === 1);
     if (!test && !SaveManager.openSarcophagus(this.loot)) {
       this.scene.start('Lobby');
       return;
@@ -451,11 +452,19 @@ export class SarcophagusScene extends Phaser.Scene {
     });
     this.tweens.add({ targets: box, scale: 1, duration: 320, ease: 'Back.out' });
 
+    // quanto manca (al massimo) al prossimo dio nuovo: così anche senza fortuna si sa che arriva
+    const toGod = this.forcedTier === undefined ? SaveManager.getSarcophagiToNewGod() : null;
+    if (toGod !== null) {
+      const text = toGod === 1 ? 'Nel prossimo sarcofago c\'è di sicuro un dio nuovo!' : `Dio nuovo garantito entro ${toGod} sarcofagi`;
+      const t = outlinedText(this, W / 2, H - 40, text, 30).setAlpha(0);
+      this.tweens.add({ targets: t, alpha: 1, delay: 300, duration: 250 });
+    }
+
     const left = this.forcedTier === undefined ? SaveManager.getPendingSarcophagi() : 0;
     const buttons: Phaser.GameObjects.Container[] = [];
     const by = H * 0.36 + extra;
     if (left > 0) {
-      buttons.push(createGoldButton(this, rx, by + 170, `Apri il prossimo (${left})`, () => this.leave('Sarcophagus'), 340, 76));
+      buttons.push(createGoldButton(this, rx, by + 170, `Apri il prossimo (${left})`, () => this.leave('Sarcophagus'), 340, 76, 34));
     }
     buttons.push(createGoldButton(this, rx, by + (left > 0 ? 262 : 180), 'Continua', () => this.leave(this.returnTo), 300, 76));
     for (const b of buttons) {

@@ -30,7 +30,7 @@ Regole da non dimenticare:
 | 0 | Fluidità: misura e forme più leggere da disegnare | ✅ |
 | **A** | **Le basi** | |
 | 1 | Pausa e uscita in Battaglia e Calcio | ✅ |
-| 2 | Premi dal 2° al 4° posto, dio nuovo garantito | |
+| 2 | Premi dal 2° al 4° posto, dio nuovo garantito | ✅ |
 | 3 | Codice di backup | |
 | 4 | Tutorial | |
 | **B** | **Bot ed equilibrio** (in quest'ordine) | |
@@ -71,6 +71,11 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
 - **Pausa automatica:** da soli, se il telefono va in secondo piano (una telefonata), la partita si mette in pausa da sola.
 - **Con gli amici:** il menu si apre ma la partita continua; se esce il capo stanza la partita finisce per tutti e gli amici
   non perdono coppe.
+- **Premi per il posto:** 1° sarcofago a sorpresa + 30 scarabei, 2° sarcofago di legno, 3° 20 scarabei, 4° 10 scarabei (Solo e Duo).
+  Calcio: vinta come il 1°, pareggio 20 scarabei. I 30 scarabei in più a chi vince servono perché un sarcofago di legno fortunato
+  del 2° non valga mai di più.
+- **Dio garantito:** entro 10 sarcofagi, contando anche quelli di legno e del Cammino. In media ne servono circa 7 (prima 11,6,
+  e nei casi sfortunati più di 100). Chi gioca già comincia a contare da adesso: il vecchio salvataggio non dice da quanto non ne trova.
 
 ## Come provare (per chi riprende il lavoro)
 
