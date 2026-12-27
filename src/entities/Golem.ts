@@ -1,16 +1,17 @@
 import Phaser from 'phaser';
 import { TEX } from '../art';
+import { DAMAGE_NUMBER } from '../config';
 import { dustPuff, hitSpark, turnToSand } from '../art/effects';
 import { PALETTE } from '../art/palette';
 import { HealthBar } from '../ui/HealthBar';
 import { showDamageNumber } from '../ui/DamageNumber';
-import type { Combat, Damageable } from './Combat';
+import type { Attacker, Combat, Damageable } from './Combat';
+import type { Player } from './Player';
 
 export interface GolemOptions {
   combat: Combat;
-  team: number;
-  /** È il golem del giocatore vero? (barra verde) */
-  ownerIsHuman: boolean;
+  /** chi l'ha creato: è della sua squadra e i danni che fa sono merito suo */
+  owner: Player;
   seconds: number;
   health: number;
   speed: number;
@@ -50,13 +51,13 @@ export class Golem extends Phaser.GameObjects.Container implements Damageable {
     private readonly opt: GolemOptions,
   ) {
     super(scene, x, y);
-    this.team = opt.team;
+    this.team = opt.owner.team;
     this.maxHealth = opt.health;
     this.health = opt.health;
     this.add(scene.add.image(0, 0, TEX.ombra).setScale(1.3));
     this.sprite = scene.add.image(0, 4, TEX.golem).setOrigin(0.5, 1);
     this.add(this.sprite);
-    this.bar = new HealthBar(scene, opt.ownerIsHuman ? PALETTE.verdeNilo : PALETTE.rossoDeserto, false, 'Golem');
+    this.bar = new HealthBar(scene, opt.owner.isHuman ? PALETTE.verdeNilo : PALETTE.rossoDeserto, false, 'Golem');
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.body.setSize(FEET_W, FEET_H).setOffset(-FEET_W / 2, -FEET_H / 2);
@@ -75,10 +76,10 @@ export class Golem extends Phaser.GameObjects.Container implements Damageable {
     return this.health > 0 && !this.ended;
   }
 
-  takeDamage(amount: number): void {
+  takeDamage(amount: number, by?: Attacker): void {
     if (!this.isAlive()) return;
     this.health = Math.max(0, this.health - amount);
-    showDamageNumber(this.scene, this.x, this.y - BAR_OFFSET_Y + 20, amount, '#FFFFFF');
+    showDamageNumber(this.scene, this.x, this.y - BAR_OFFSET_Y - DAMAGE_NUMBER.aboveName, amount, { owner: this, faint: !by?.isHuman && !this.opt.owner.isHuman });
     this.sprite.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => this.sprite.active && this.sprite.clearTint());
     if (this.health <= 0) this.crumble();
@@ -146,7 +147,7 @@ export class Golem extends Phaser.GameObjects.Container implements Damageable {
     this.scene.tweens.add({ targets: this.sprite, x: f * 16, rotation: f * 0.18, duration: 90, yoyo: true, ease: 'Quad.out' });
     this.scene.time.delayedCall(90, () => {
       if (!this.isAlive() || !t.isAlive()) return;
-      t.takeDamage(this.opt.damage);
+      t.takeDamage(this.opt.damage, this.opt.owner, this);
       hitSpark(this.scene, t.x, t.y - 60, t.y + 2);
     });
   }

@@ -38,7 +38,7 @@ Regole da non dimenticare:
 | 6 | Comando che simula le partite (`npm run simula`) | ✅ |
 | 7 | Equilibrio degli dèi (`docs/BILANCIAMENTO.md`) | ✅ |
 | **C** | **La partita** | |
-| 8 | Freccia dei colpi, numeri che non si coprono, "X ha sconfitto Y", eliminazioni | |
+| 8 | Freccia dei colpi, numeri che non si coprono, "X ha sconfitto Y", eliminazioni | ✅ |
 | 9 | Minimappa con la prossima zona e i bauli, tempesta che si chiude del tutto | |
 | 10 | Dopo la sconfitta: guarda la partita o esci | |
 | 11 | Calcio: vita piena dopo il gol, gol d'oro, gol troppo veloci | |
@@ -96,6 +96,11 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
 - **Equilibrio:** cinque piccoli passi, ognuno controllato con 1000-1600 partite, poi una verifica con 3000. 21 dèi su 24 sono tra il 5%
   e il 18% (prima 14). Anubi è stato frenato soprattutto rallentando la carica della super, non cambiando come funziona. Sobek, Anubi e
   Horus sono appena fuori: il perché è in `docs/BILANCIAMENTO.md`.
+- **Numeri del danno:** i colpi ravvicinati sulla stessa persona diventano un numero solo che cresce; gli scontri tra altri hanno numeri
+  più piccoli. Quando toglie vita la tempesta non c'è la freccia (non arriva da nessuno) e l'avviso dice "La tempesta ha sconfitto X".
+- **Bot colpiti da lontano:** adesso per qualche secondo sanno chi è stato e reagiscono; se chi ha tirato è nascosto in un cespuglio no.
+- **Partite con amici:** i messaggi tra telefoni sono cambiati (protocollo 5): serve la stessa versione del gioco su tutti i telefoni. Chi ha
+  quella vecchia viene avvisato.
 
 ## Come provare (per chi riprende il lavoro)
 

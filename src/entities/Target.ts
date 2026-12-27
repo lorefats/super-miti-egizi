@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEX } from '../art';
+import { DAMAGE_NUMBER } from '../config';
 import { turnToSand } from '../art/effects';
 import { PALETTE } from '../art/palette';
 import { TARGET_DATA } from '../data/targets';
@@ -53,7 +54,7 @@ export class Target extends Phaser.GameObjects.Container implements Damageable {
     if (!this.isAlive()) return;
     this.health = Math.max(0, this.health - amount);
     this.bar.draw(this.health, TARGET_DATA.maxHealth);
-    showDamageNumber(this.scene, this.x, this.y - BAR_OFFSET_Y + 10, amount);
+    showDamageNumber(this.scene, this.x, this.y - BAR_OFFSET_Y - DAMAGE_NUMBER.aboveBar, amount, { owner: this });
 
     // lampo bianco e scossone
     this.sprite.setTintFill(0xffffff);

@@ -42,8 +42,7 @@ export const ptah: CharacterModule = {
     const spot = combat.freeSpot(user.x, user.y, user.x + Math.cos(angle) * distance, user.y + Math.sin(angle) * distance, 32);
     new Obelisk(user.scene, spot.x, spot.y, {
       combat,
-      team: user.team,
-      ownerIsHuman: user.isHuman,
+      owner: user,
       seconds: p.seconds,
       health: user.scaledDamage(p.health),
       damage: user.scaledDamage(p.damage),

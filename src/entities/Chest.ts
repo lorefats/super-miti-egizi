@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { playSfxAt } from '../audio/Sound';
 import { TEX } from '../art';
+import { DAMAGE_NUMBER } from '../config';
 import { hitSpark } from '../art/effects';
 import { CHEST } from '../data/match';
-import type { Combat, Damageable } from './Combat';
+import type { Attacker, Combat, Damageable } from './Combat';
 import { HealthBar } from '../ui/HealthBar';
-import { showDamageNumber } from '../ui/DamageNumber';
+import { NUMBER_COLORS, showDamageNumber } from '../ui/DamageNumber';
 
 const BAR_OFFSET_Y = 104;
 const FOOT_W = 80;
@@ -84,10 +85,10 @@ export class Chest extends Phaser.GameObjects.Container implements Damageable {
     return this.health;
   }
 
-  takeDamage(amount: number): void {
+  takeDamage(amount: number, by?: Attacker): void {
     if (!this.isAlive()) return;
     if (this.net && !this.net.authority) return;
-    this.applyHealth(Math.max(0, this.health - amount));
+    this.applyHealth(Math.max(0, this.health - amount), !by?.isHuman);
     this.net?.onHit?.(this.health);
   }
 
@@ -96,11 +97,11 @@ export class Chest extends Phaser.GameObjects.Container implements Damageable {
     if (this.isAlive() && health < this.health) this.applyHealth(Math.max(0, health));
   }
 
-  private applyHealth(health: number): void {
+  private applyHealth(health: number, faint = false): void {
     const amount = this.health - health;
     this.health = health;
     this.bar.draw(this.health, CHEST.maxHealth);
-    showDamageNumber(this.scene, this.x, this.y - BAR_OFFSET_Y + 10, amount, '#FFE2B0');
+    showDamageNumber(this.scene, this.x, this.y - BAR_OFFSET_Y - DAMAGE_NUMBER.aboveBar, amount, { owner: this, color: NUMBER_COLORS.chest, faint });
     this.sprite.setTintFill(0xffffff);
     this.scene.time.delayedCall(60, () => this.sprite.active && this.sprite.clearTint());
     this.scene.tweens.add({ targets: this.sprite, scaleX: { from: 1.12, to: 1 }, scaleY: { from: 0.9, to: 1 }, duration: 160, ease: 'Back.out' });

@@ -27,6 +27,8 @@ import { Camel } from '../entities/Camel';
 import { Minimap } from '../ui/Minimap';
 import { addFpsMeter } from '../ui/FpsMeter';
 import { Target } from '../entities/Target';
+import { DefeatFeed } from '../ui/DefeatFeed';
+import { HitArrows } from '../ui/HitArrows';
 import { MatchHud } from '../ui/MatchHud';
 import { showEndOverlay } from '../ui/EndOverlay';
 import { showToast } from '../ui/Toast';
@@ -71,6 +73,7 @@ export class MatchScene extends Phaser.Scene {
   private stormTick = 0;
   private controls!: PlayerControls;
   private hud!: MatchHud;
+  private feed!: DefeatFeed;
   private pauseButton!: PauseButton;
   private combat!: Combat;
   protected over = false;
@@ -329,7 +332,7 @@ export class MatchScene extends Phaser.Scene {
         if (this.chests.length) this.physics.add.collider(f, this.chests);
         if (this.camels.length) this.physics.add.collider(f, this.camels);
       }
-      f.on(DEFEATED_EVENT, (who: Player) => this.onDefeated(who));
+      f.on(DEFEATED_EVENT, (who: Player, by: Player | null) => this.onDefeated(who, by));
     }
 
     const cam = this.cameras.main;
@@ -340,6 +343,8 @@ export class MatchScene extends Phaser.Scene {
     // Controlli touch: movimento a sinistra, mira/attacco a destra
     this.controls = new PlayerControls(this, this.player);
     this.hud = new MatchHud(this);
+    this.feed = new DefeatFeed(this, this.player);
+    new HitArrows(this, this.player);
     this.pauseButton = new PauseButton(this, {
       online: !!s,
       quitText: () => this.quitText(),
@@ -348,6 +353,7 @@ export class MatchScene extends Phaser.Scene {
     });
     this.controls.ignoreArea = (x, y) => this.pauseButton.covers(x, y);
     this.updateRemaining();
+    this.hud.setDefeats(0);
     if (map.snowballs?.length) this.hud.setSnowballs(0);
     this.minimap = new Minimap(this, map);
     // all'inizio il nome della mappa, poi quello delle zone
@@ -510,8 +516,10 @@ export class MatchScene extends Phaser.Scene {
     return Phaser.Utils.Array.GetRandom(Object.keys(MAPS));
   }
 
-  /** Qualcuno è stato sconfitto: aggiorna il contatore e controlla se la partita è finita. */
-  protected onDefeated(who: Player): void {
+  /** Qualcuno è stato sconfitto (`by` null = dalla tempesta): aggiorna il contatore e controlla se la partita è finita. */
+  protected onDefeated(who: Player, by: Player | null): void {
+    this.feed.add(who, by);
+    if (by === this.player) this.hud.setDefeats(by.tally.defeats);
     const authority = !this.net || this.net.isHost;
     // chi viene sconfitto lascia cadere i suoi gioielli (con gli amici li fa uscire il capo stanza)
     if (who.gems > 0 && authority) this.spawnGems(who.x, who.y, who.gems);

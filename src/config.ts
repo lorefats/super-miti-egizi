@@ -59,3 +59,53 @@ export const PAUSE_BUTTON = {
   right: 52,
   top: 48,
 };
+
+/** Numeri del danno e delle cure che saltano fuori sopra i personaggi. */
+export const DAMAGE_NUMBER = {
+  /** quanto restano, quanto ci mettono a svanire e il "salto" iniziale (secondi) */
+  seconds: 0.85,
+  fadeSeconds: 0.35,
+  popSeconds: 0.12,
+  /** salgono piano (pixel al secondo) */
+  riseSpeed: 60,
+  /** altezza di una riga e larghezza di un numero: servono per non coprirsi (pixel) */
+  lineHeight: 32,
+  width: 82,
+  /** partono da qui sopra la barra della vita, o sopra il nome per chi ce l'ha, così non li coprono (pixel) */
+  aboveBar: 30,
+  aboveName: 48,
+  /** quanto in fretta si fanno da parte per un numero nuovo */
+  liftRate: 45,
+  /** i colpi sulla stessa persona entro questi secondi si sommano, ma mai per più di `sumMaxSeconds` */
+  sumSeconds: 0.3,
+  sumMaxSeconds: 1.2,
+  /** scontri tra altri: numeri più piccoli e più tenui */
+  faintScale: 0.7,
+  faintAlpha: 0.75,
+};
+
+/** Freccia che dice da che parte arriva un colpo (attorno al giocatore). */
+export const HIT_ARROW = {
+  /** quanto è lontana dal petto del personaggio, e quanto è alto il petto (pixel) */
+  distance: 125,
+  chest: 55,
+  /** quanto resta, quanto ci mette a svanire e il "salto" iniziale (secondi) */
+  seconds: 1.1,
+  fadeSeconds: 0.45,
+  popSeconds: 0.15,
+  /** due colpi da direzioni più vicine di così (radianti) usano la stessa freccia */
+  mergeAngle: 0.45,
+};
+
+/** Avvisi "X ha sconfitto Y" in alto a destra. */
+export const DEFEAT_FEED = {
+  /** distanza dal bordo destro e dall'alto (pixel) */
+  right: 14,
+  top: 122,
+  rowHeight: 38,
+  maxRows: 4,
+  /** quanto resta una riga (secondi) */
+  seconds: 4,
+  /** la testa è questa parte del disegno del dio, partendo dall'alto */
+  headPart: 0.5,
+};

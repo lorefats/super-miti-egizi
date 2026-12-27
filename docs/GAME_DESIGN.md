@@ -35,7 +35,7 @@ bordi non si notano. Se il telefono è in verticale aspetta che venga girato. Fu
   Partita di 2 minuti e mezzo. Coppe: vinta +8, pareggio +2, persa −2 (numeri in `src/data/soccer.ts`
   e `src/data/progression.ts`).
 
-Durata partita: 2-4 minuti. Bot con 3 livelli di bravura che crescono con le coppe del giocatore.
+Durata partita: 2-4 minuti. Bot con 6 livelli di bravura che crescono con le coppe del giocatore (sezione 11).
 
 **Pausa e uscita** (Battaglia e Calcio): pulsante in alto a destra (al computer: Esc). Da soli la partita si ferma
 davvero, e si mette in pausa da sola se il telefono va in secondo piano. Con gli amici la partita non si può fermare:
@@ -329,7 +329,7 @@ Cosa fa un bot in Battaglia, in ordine di priorità:
 1. Se è nella tempesta → va verso il centro, e intanto colpisce chi ha a tiro.
 2. Se ha meno del 30% di vita → scappa e si nasconde nei cespugli finché non si riprende. Resta a combattere solo se il nemico
    è quasi sconfitto, o è vicinissimo e ha meno vita di lui.
-3. Se vede un nemico → combatte (vedi sotto).
+3. Se vede un nemico, o qualcuno lo ha appena colpito da lontano → combatte (vedi sotto). Chi tira da un cespuglio resta un mistero.
 4. In squadra → non si allontana dal compagno.
 5. Altrimenti → gioielli e bauli più vicini, poi esplora. Se non riesce a colpire un baule, ne cerca un altro.
 
@@ -497,3 +497,15 @@ Si impara facendo, con Anubi, su una strada dritta ("Viale degli Dèi"). Il sarc
 5. **La tempesta:** correre nel cerchio sicuro (qui si perde poca vita e non si può essere sconfitti).
 
 Alla fine: "Sei pronto!" e si va nella Lobby. Numeri e mappa in `src/data/tutorial.ts`; per provarlo: `?tutorial` nell'indirizzo.
+
+## 19. Cosa si vede durante la partita
+- **In alto al centro:** quanti sono rimasti (o il punteggio nel Calcio) e, accanto alle due spade incrociate, quanti avversari
+  hai sconfitto tu. In Allenamento le spade ci sono solo con gli amici.
+- **Avvisi di sconfitta:** in alto a destra una riga con le teste dei due dèi: "Kha ha sconfitto Neb", "Hai sconfitto Neb!" (in oro),
+  "La tempesta ha sconfitto Neb". Spariscono dopo 4 secondi.
+- **Freccia dei colpi:** quando vieni colpito, una freccia rossa attorno al tuo dio indica da che parte è arrivato il colpo, anche
+  se chi ha tirato è fuori dallo schermo. Vale anche per i pugni del golem e i raggi dell'obelisco.
+- **Numeri di danni e cure:** partono sopra il nome e non si coprono: i colpi ravvicinati sulla stessa persona si sommano in un numero solo
+  che cresce, e quelli vecchi salgono per fare posto. I colpi tra altri sono più piccoli.
+- Con gli amici tutto questo si vede uguale su ogni telefono (lo racconta il capo stanza).
+- Misure e tempi in `src/config.ts`.

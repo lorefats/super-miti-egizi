@@ -81,8 +81,7 @@ export const khnum: CharacterModule = {
     const spot = combat.freeSpot(user.x, user.y, user.x + Math.cos(angle) * distance, user.y + Math.sin(angle) * distance, 32);
     new Golem(scene, spot.x, spot.y, {
       combat,
-      team: user.team,
-      ownerIsHuman: user.isHuman,
+      owner: user,
       seconds: p.seconds,
       health: user.scaledDamage(p.health),
       speed: p.speed,

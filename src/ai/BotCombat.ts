@@ -91,6 +91,12 @@ export class BotCombat {
     return best;
   }
 
+  /** Chi l'ha appena colpito, anche se è troppo lontano per vederlo. Chi è nascosto resta un mistero. */
+  whoHitMe(): Damageable | null {
+    const who = this.bot.lastAttacker;
+    return who && this.bot.sinceHit < T.rememberHit && who.isTargetable() && !who.hideout ? who : null;
+  }
+
   /** Si è accorto adesso di un nemico: gli serve un attimo prima di attaccare. */
   notice(): void {
     this.wait = Math.max(this.wait, this.level.reactionSeconds + this.randomPause() / 2);

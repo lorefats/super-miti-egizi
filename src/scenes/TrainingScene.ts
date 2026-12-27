@@ -14,6 +14,8 @@ import { DEFEATED_EVENT, Player } from '../entities/Player';
 import { Target } from '../entities/Target';
 import { addFpsMeter } from '../ui/FpsMeter';
 import { createGoldButton } from '../ui/GoldButton';
+import { DefeatFeed } from '../ui/DefeatFeed';
+import { HitArrows } from '../ui/HitArrows';
 import { MatchHud } from '../ui/MatchHud';
 import { backButton, goTo } from '../ui/MenuKit';
 import { PlayerControls } from '../ui/PlayerControls';
@@ -98,6 +100,7 @@ export class TrainingScene extends Phaser.Scene {
     cam.setRoundPixels(true);
 
     this.controls = new PlayerControls(this, this.player);
+    new HitArrows(this, this.player);
     const hud = new MatchHud(this);
     if (this.net) {
       hud.setTitle(`Allenamento con gli amici — stanza ${this.net.code}`);
@@ -111,7 +114,7 @@ export class TrainingScene extends Phaser.Scene {
     addFpsMeter(this);
     this.fighters = null;
     this.unsubscribe = [];
-    if (this.net) this.startNet(this.net);
+    if (this.net) this.startNet(this.net, hud);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       for (const u of this.unsubscribe) u();
       this.unsubscribe = [];
@@ -131,11 +134,20 @@ export class TrainingScene extends Phaser.Scene {
     return { x: map.spawn.x + off.x, y: map.spawn.y + off.y };
   }
 
-  private startNet(s: NetSession): void {
+  private startNet(s: NetSession, hud: MatchHud): void {
+    const others = new Map(s.members.filter((m) => m.seat !== s.mySeat).map((m) => [m.seat, this.addFriend(m)]));
+    const feed = new DefeatFeed(this, this.player);
+    hud.setDefeats(0);
+    for (const p of [this.player, ...others.values()]) {
+      p.on(DEFEATED_EVENT, (who: Player, by: Player | null) => {
+        feed.add(who, by);
+        if (by === this.player) hud.setDefeats(by.tally.defeats);
+      });
+    }
     this.fighters = new NetFighters(this, {
       session: s,
       me: this.player,
-      others: new Map(s.members.filter((m) => m.seat !== s.mySeat).map((m) => [m.seat, this.addFriend(m)])),
+      others,
       respawnSpot: (seat) => this.spotOf(seat),
       respawnSeconds: NET.trainingRespawnSeconds,
       onRespawn: (p) => {

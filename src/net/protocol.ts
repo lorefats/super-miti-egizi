@@ -27,7 +27,11 @@ export type NetEffect =
   | [kind: 'paura', x: number, y: number, seconds: number]
   | [kind: 'ritmo', name: string, seconds: number, factor: number]
   | [kind: 'cieco', seconds: number]
-  | [kind: 'risorge'];
+  | [kind: 'risorge']
+  /** l'hanno colpito da (x, y): serve alla freccia sullo schermo */
+  | [kind: 'colpito', x: number, y: number]
+  /** sta per essere sconfitto da `by` (-1 = dalla tempesta) */
+  | [kind: 'sconfitto', by: number];
 
 /** Chi entra → capo stanza: "ciao, sono io". */
 export interface HelloMsg {

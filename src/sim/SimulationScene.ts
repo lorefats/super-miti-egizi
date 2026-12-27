@@ -64,8 +64,8 @@ export class SimulationScene extends MatchScene {
     }));
   }
 
-  protected override onDefeated(who: Player): void {
-    super.onDefeated(who);
+  protected override onDefeated(who: Player, by: Player | null): void {
+    super.onDefeated(who, by);
     this.order.push([who.stats.id, Math.round(this.clock * 10) / 10]);
   }
 

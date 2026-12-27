@@ -25,7 +25,8 @@ export interface Damageable {
   /** Nascondiglio in cui si trova (es. una piramide grande), oppure null. */
   readonly hideout?: object | null;
   isAlive(): boolean;
-  takeDamage(amount: number): void;
+  /** `by` = chi l'ha colpito (manca se è la tempesta), `from` = da dove arriva il colpo, se non da lui (es. dal suo golem). */
+  takeDamage(amount: number, by?: Attacker, from?: Point): void;
   /** Si può colpire adesso? (false per esempio mentre resuscita) */
   isTargetable?(): boolean;
   /** Ferma per qualche secondo (non si muove né attacca). Chi non può essere fermato non lo implementa. */
@@ -60,6 +61,12 @@ export interface Damageable {
   readonly reach?: number;
   /** I suoi colpi volano (frecce, palle...)? Allora una cupola li ferma. */
   readonly shoots?: boolean;
+}
+
+/** Un punto della mappa. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
 }
 
 /** Un colpo che vola: i bot più bravi lo vedono arrivare e provano a schivarlo. */
@@ -97,6 +104,8 @@ export interface Attacker {
   readonly x: number;
   readonly y: number;
   readonly team: number;
+  /** È il giocatore vero? */
+  readonly isHuman?: boolean;
   onDealtDamage?(amount: number): void;
 }
 
@@ -225,7 +234,7 @@ export class Combat {
       }
       // i colpi non passano attraverso i muri
       if (this.lineBlocked(from.x, from.y, d.x, d.y)) continue;
-      d.takeDamage(damage);
+      d.takeDamage(damage, from);
       hit.push(d);
     }
     // la super si carica solo colpendo i nemici: i bauli non contano
@@ -238,7 +247,7 @@ export class Combat {
   damage(from: Attacker, target: Damageable, amount: number): void {
     // i compagni di squadra non si fanno male tra loro
     if (target.team === from.team) return;
-    target.takeDamage(amount);
+    target.takeDamage(amount, from);
     if (target.kind !== 'baule') from.onDealtDamage?.(amount);
   }
 
@@ -247,7 +256,7 @@ export class Combat {
     const hit = this.alongLine(from.x, from.y, angle, length, width, from.team).filter(
       (d) => !this.lineBlocked(from.x, from.y, d.x, d.y),
     );
-    for (const d of hit) d.takeDamage(damage);
+    for (const d of hit) d.takeDamage(damage, from);
     const chargers = hit.filter((d) => d.kind !== 'baule').length;
     if (chargers) from.onDealtDamage?.(damage * chargers);
     return hit;

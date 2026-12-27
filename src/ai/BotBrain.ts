@@ -198,7 +198,7 @@ export class BotBrain {
     // 1) tempesta: rientra verso il centro del cerchio sicuro
     const zone = this.world.safeZone?.();
     const inStorm = !!zone && Phaser.Math.Distance.Between(bot.x, bot.y, zone.x, zone.y) > zone.r - STORM_MARGIN;
-    const enemy = this.skills.chooseTarget(sight, this.target);
+    const enemy = this.skills.chooseTarget(sight, this.target) ?? this.skills.whoHitMe();
     if (inStorm) {
       this.mode = 'tempesta';
       this.goal.set(zone.x, zone.y);

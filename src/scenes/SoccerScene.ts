@@ -19,6 +19,8 @@ import { Combat } from '../entities/Combat';
 import { Player, DEFEATED_EVENT } from '../entities/Player';
 import { Bot } from '../entities/Bot';
 import { SoccerBall } from '../entities/SoccerBall';
+import { DefeatFeed } from '../ui/DefeatFeed';
+import { HitArrows } from '../ui/HitArrows';
 import { MatchHud } from '../ui/MatchHud';
 import { PauseButton } from '../ui/PauseButton';
 import { PlayerControls } from '../ui/PlayerControls';
@@ -55,6 +57,7 @@ export class SoccerScene extends Phaser.Scene {
   private ball!: SoccerBall;
   private controls!: PlayerControls;
   private hud!: MatchHud;
+  private feed!: DefeatFeed;
   private pauseButton!: PauseButton;
   private ballMarker!: Phaser.GameObjects.Image;
   private score: [number, number] = [0, 0];
@@ -211,7 +214,7 @@ export class SoccerScene extends Phaser.Scene {
     }
     for (const f of this.fighters) {
       if (f === this.player || f instanceof Bot) this.physics.add.collider(f, this.view.walls);
-      f.on(DEFEATED_EVENT, (who: Player) => this.onDefeated(who));
+      f.on(DEFEATED_EVENT, (who: Player, by: Player | null) => this.onDefeated(who, by));
     }
 
     const cam = this.cameras.main;
@@ -223,6 +226,8 @@ export class SoccerScene extends Phaser.Scene {
     // chi ha la palla la calcia invece di attaccare
     this.controls.attackOverride = (angle, strength) => this.humanKick(angle, strength);
     this.hud = new MatchHud(this);
+    this.feed = new DefeatFeed(this, this.player);
+    new HitArrows(this, this.player);
     this.pauseButton = new PauseButton(this, {
       online: !!s,
       quitText: () => this.quitText(),
@@ -232,6 +237,7 @@ export class SoccerScene extends Phaser.Scene {
     this.controls.ignoreArea = (x, y) => this.pauseButton.covers(x, y);
     this.updateScore();
     this.hud.showZone('Calcio del Nilo');
+    this.hud.setDefeats(0);
     // la palla fuori dallo schermo: una pallina sul bordo indica dov'è
     this.ballMarker = this.add.image(0, 0, TEX.palla).setScrollFactor(0).setDepth(DEPTH.ui).setScale(0.8).setVisible(false);
     addFpsMeter(this);
@@ -589,8 +595,10 @@ export class SoccerScene extends Phaser.Scene {
   // ------------------------------------------------------------------ sconfitte
 
   /** Chi viene sconfitto riappare dopo qualche secondo nella sua metà campo. */
-  private onDefeated(who: Player): void {
+  private onDefeated(who: Player, by: Player | null): void {
     if (this.over) return;
+    this.feed.add(who, by);
+    if (by === this.player) this.hud.setDefeats(by.tally.defeats);
     if (who === this.player) {
       this.controls.setEnabled(false);
       showToast(this, `Riappari tra ${SOCCER.respawnSeconds} secondi!`);

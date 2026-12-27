@@ -3,7 +3,7 @@ import { TEX } from '../art';
 import { hitSpark } from '../art/effects';
 import { DEPTH } from '../config';
 import { Projectile } from '../entities/Projectile';
-import { showDamageNumber } from '../ui/DamageNumber';
+import { NUMBER_COLORS, showDamageNumber } from '../ui/DamageNumber';
 import type { CharacterModule } from './types';
 
 /** Altezza da terra a cui vola la piuma. */
@@ -73,8 +73,8 @@ export const maat: CharacterModule = {
         target.setHealthFraction!(theirs - diff);
         user.setHealthFraction(mine + diff);
         const pct = Math.round(diff * 100);
-        showDamageNumber(scene, target.x, target.y - 160, pct, '#FFB3B8', '−', '%');
-        showDamageNumber(scene, user.x, user.y - 160, pct, '#7CF29A', '+', '%');
+        showDamageNumber(scene, target.x, target.y - 160, pct, { color: NUMBER_COLORS.hurt, prefix: '−', suffix: '%' });
+        showDamageNumber(scene, user.x, user.y - 160, pct, { color: NUMBER_COLORS.heal, prefix: '+', suffix: '%' });
         if (user.isHuman || target.isHuman) scene.cameras.main.flash(200, 255, 230, 160);
       }
       scene.tweens.add({ targets: [scale, glow], alpha: 0, delay: 500, duration: 300, onComplete: () => (scale.destroy(), glow.destroy()) });

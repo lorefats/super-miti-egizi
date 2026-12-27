@@ -16,6 +16,7 @@ import { Target } from '../entities/Target';
 import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from '../ui/GoldButton';
 import { goTo, outlinedText, sparkBurst } from '../ui/MenuKit';
+import { HitArrows } from '../ui/HitArrows';
 import { PlayerControls } from '../ui/PlayerControls';
 import { TutorialGuide, type HandHint } from '../ui/TutorialGuide';
 import { MapView } from './MapView';
@@ -93,6 +94,7 @@ export class TutorialScene extends Phaser.Scene {
 
     this.steps = this.makeSteps();
     this.controls = new PlayerControls(this, this.player);
+    new HitArrows(this, this.player);
     this.guide = new TutorialGuide(this, this.steps[this.steps.length - 1].topic + 1, () => this.skip());
     this.controls.ignoreArea = (x, y) => this.guide.covers(x, y);
     this.guide.say(`Ciao! Sono il Sarcofago.\nTi insegno a giocare con ${getCharacter(TUTORIAL.characterId).name}!`);

@@ -58,6 +58,8 @@ export const BOT_TACTICS = {
   keepTarget: 0.8,
   /** chi è dietro un muro sembra più lontano */
   behindWall: 1.4,
+  /** se lo colpisce qualcuno troppo lontano per vederlo, per tanti secondi sa dov'è */
+  rememberHit: 2.5,
   /** golem e obelischi interessano meno degli dèi */
   helperInterest: 1.6,
   /** distanza da tenere, come parte della portata: di solito; quando il nemico arriva meno lontano; armi più forti da lontano */

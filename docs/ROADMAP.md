@@ -165,7 +165,7 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 - [x] **7. Equilibrio degli dèi** (tabella in `docs/BILANCIAMENTO.md`)
 
 **C — La partita**
-- [ ] **8. Freccia dei colpi**, numeri che non si coprono, "X ha sconfitto Y", contatore delle eliminazioni
+- [x] **8. Freccia dei colpi**, numeri che non si coprono, "X ha sconfitto Y", contatore delle eliminazioni
 - [ ] **9. Minimappa** con la prossima zona e i bauli; la tempesta alla fine si chiude del tutto
 - [ ] **10. Dopo la sconfitta in Solo**: guarda la partita o torna alla Lobby
 - [ ] **11. Calcio**: vita piena dopo il gol, conto alla rovescia, gol d'oro

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { TEX, characterTexture, weaponTexture, legTexture, getHeldWeapon, getLegs } from '../art';
+import { DAMAGE_NUMBER } from '../config';
 import { dustPuff, footstepDust, isOnScreen, turnToSand } from '../art/effects';
 import { PALETTE } from '../art/palette';
 import type { Look } from '../data/skins';
@@ -12,9 +13,9 @@ import { levelMultiplier } from '../data/progression';
 import { getCharacter, SPEED_VALUES, type CharacterData, type WeaponKind } from '../data/characters';
 import { getCharacterModule } from '../characters';
 import type { CharacterModule } from '../characters/types';
-import type { Attacker, Combat, Damageable, StunStyle } from './Combat';
+import type { Attacker, Combat, Damageable, Point, StunStyle } from './Combat';
 import { HealthBar } from '../ui/HealthBar';
-import { showDamageNumber } from '../ui/DamageNumber';
+import { NUMBER_COLORS, showDamageNumber } from '../ui/DamageNumber';
 import type { NetEffect } from '../net/protocol';
 
 /** Suono dell'attacco base per ogni tipo di arma. */
@@ -79,8 +80,10 @@ export interface PlayerNet {
   onSwing?: (angle: number, distance: number, isSuper: boolean) => void;
 }
 
-/** Evento emesso quando il personaggio viene sconfitto. */
+/** Evento emesso quando il personaggio viene sconfitto: (chi, da chi). "Da chi" è null se è stata la tempesta. */
 export const DEFEATED_EVENT = 'sconfitto';
+/** Evento emesso quando viene colpito da qualcuno: (x, y) da dove arriva il colpo. */
+export const HIT_EVENT = 'colpito';
 
 /**
  * Un personaggio sulla mappa (sia il giocatore sia i bot). La posizione (x, y) è il punto dei piedi:
@@ -115,6 +118,11 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
   ammo: number;
   /** Carica della super: da 0 a 1 (1 = pronta). */
   superCharge = 0;
+  /** Cosa ha fatto in questa partita: danni agli avversari (non ai bauli) e avversari sconfitti. */
+  readonly tally = { damage: 0, defeats: 0 };
+  /** Chi l'ha colpito per ultimo, e quanti secondi fa. (Sul telefono di un amico si sa solo di chi viene sconfitto.) */
+  lastAttacker: Player | null = null;
+  sinceHit = Infinity;
   /** Vite extra (si resuscita dal sarcofago) e con quanta vita. */
   extraLives = 0;
   private reviveHealth = 0.5;
@@ -574,6 +582,9 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
         case 'cieco':
           this.blind(e[1]);
           break;
+        case 'colpito':
+          this.emit(HIT_EVENT, e[1], e[2]);
+          break;
         case 'risorge':
           if (this.isAlive() && !this.reviving) this.revive();
           break;
@@ -591,14 +602,14 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     if (!this.isAlive()) return; // aspetta "riappare"
     const was = this.health;
     if (health < was - 0.5) {
-      this.showHurt(was - health);
+      this.showHurt(was - health, this.lastAttacker);
       this.health = Math.max(0, health);
-      if (this.health <= 0 && !this.reviving) this.defeat();
+      if (this.health <= 0 && !this.reviving) this.defeat(this.lastAttacker);
     } else if (health > was + 0.5) {
       const gain = health - was;
       this.health = health;
       if (gain > this.maxHealth * 0.03 && this.revealed && !this.reviving) {
-        showDamageNumber(this.scene, this.x, this.y - BAR_OFFSET_Y + 20, gain, '#7CF29A', '+');
+        this.showGain(gain);
       }
     }
     const wasReady = this.superCharge >= 1;
@@ -814,7 +825,17 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     if (!this.isAlive() || this.reviving || this.netBlocked()) return;
     const amount = Math.min(this.maxHealth - this.health, this.maxHealth * fraction);
     this.health += amount;
-    if (amount > 0 && this.revealed) showDamageNumber(this.scene, this.x, this.y - BAR_OFFSET_Y + 20, amount, '#7CF29A', '+');
+    if (amount > 0 && this.revealed) this.showGain(amount);
+  }
+
+  /** Da che altezza partono i numeri di danni e cure. */
+  private numberY(): number {
+    return this.y - BAR_OFFSET_Y - (this.displayName ? DAMAGE_NUMBER.aboveName : DAMAGE_NUMBER.aboveBar);
+  }
+
+  /** Il numero verde della vita recuperata. */
+  private showGain(amount: number): void {
+    showDamageNumber(this.scene, this.x, this.numberY(), amount, { owner: this, color: NUMBER_COLORS.heal, prefix: '+', faint: !this.isHuman });
   }
 
   /** Riceve una vita extra (fino a `max`): la prossima sconfitta resusciterà dal sarcofago. */
@@ -827,7 +848,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     const ankh = this.scene.add.image(this.x, this.y - 150, TEX.ankh).setDepth(this.y + 5000).setScale(0.3);
     this.scene.tweens.add({ targets: ankh, scale: 1.3, y: this.y - 210, duration: 350, ease: 'Back.out' });
     this.scene.tweens.add({ targets: ankh, alpha: 0, delay: 650, duration: 300, onComplete: () => ankh.destroy() });
-    if (this.revealed) showDamageNumber(this.scene, this.x, this.y - 230, 1, '#FFE08A', '+', ' vita');
+    if (this.revealed) showDamageNumber(this.scene, this.x, this.numberY(), 1, { color: NUMBER_COLORS.extraLife, prefix: '+', suffix: ' vita' });
   }
 
   /** I pezzi visibili del corpo (da nascondere quando è chiuso nel sarcofago). */
@@ -846,21 +867,39 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     return this.tryAttack(angle, distance);
   }
 
-  takeDamage(amount: number): void {
+  takeDamage(amount: number, by?: Attacker, from: Point | undefined = by): void {
     if (!this.isTargetable() || this.netBlocked()) return;
+    const author = by instanceof Player ? by : null;
+    if (author) {
+      author.tally.damage += Math.min(amount, this.health);
+      this.lastAttacker = author;
+      this.sinceHit = 0;
+    }
     this.health = Math.max(0, this.health - amount);
-    this.showHurt(amount);
+    this.showHurt(amount, author);
+    if (from) this.feelHit(from.x, from.y);
     if (this.health <= 0) {
       if (this.extraLives > 0) this.revive();
-      else this.defeat();
+      else this.defeat(author);
     }
   }
 
+  /** Avvisa da che parte è arrivato il colpo (la freccia sullo schermo di chi lo subisce). */
+  private feelHit(x: number, y: number): void {
+    this.netTell(['colpito', Math.round(x), Math.round(y)]);
+    this.emit(HIT_EVENT, x, y);
+  }
+
   /** Come si vede un colpo ricevuto: numero del danno, lampo bianco, suono (e vibrazione per il giocatore). */
-  private showHurt(amount: number): void {
+  private showHurt(amount: number, by: Player | null): void {
     this.sinceCombat = 0;
     if (this.revealed) {
-      showDamageNumber(this.scene, this.x, this.y - BAR_OFFSET_Y + 20, amount, this.isHuman ? '#FFB3B8' : '#FFFFFF');
+      showDamageNumber(this.scene, this.x, this.numberY(), amount, {
+        owner: this,
+        color: this.isHuman ? NUMBER_COLORS.hurt : NUMBER_COLORS.damage,
+        // sul telefono di un amico non si sa sempre chi è stato: nel dubbio si vede bene
+        faint: !this.isHuman && !by?.isHuman && this.net?.authority !== false,
+      });
     }
     if (this.isHuman) {
       playSfx('hurt');
@@ -878,7 +917,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
   forceDefeat(): void {
     if (!this.isAlive()) return;
     this.health = 0;
-    this.defeat();
+    this.defeat(null);
   }
 
   /** Invece di essere sconfitto, resuscita dal suo sarcofago con parte della vita. */
@@ -904,8 +943,9 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     });
   }
 
-  /** Sconfitto: diventa sabbia e sparisce. Avvisa la partita con l'evento DEFEATED_EVENT. */
-  private defeat(): void {
+  /** Sconfitto da `by` (null = dalla tempesta): diventa sabbia e sparisce. Avvisa la partita con l'evento DEFEATED_EVENT. */
+  private defeat(by: Player | null): void {
+    if (by) by.tally.defeats += 1;
     this.clearDizzy();
     if (this.releaseFromPrison) {
       this.releaseFromPrison();
@@ -926,7 +966,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     turnToSand(this.scene, images, this.x, this.y, () => this.setVisible(false));
     playSfxAt(this.scene, this.x, this.y, 'defeated');
     if (this.isHuman) vibrate('defeated');
-    this.emit(DEFEATED_EVENT, this);
+    this.emit(DEFEATED_EVENT, this, by);
   }
 
   /**
@@ -949,6 +989,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     this.speedMods.clear();
     this.rateMods.clear();
     this.nextHitFactor = 1;
+    this.lastAttacker = null;
     this.walkVel.set(0, 0);
     this.targetVel.set(0, 0);
     this.impulse.set(0, 0);
@@ -994,6 +1035,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     if (!this.isAlive()) return;
     const dt = delta / 1000;
     this.animTime += dt;
+    this.sinceHit += dt;
     this.setDepth(this.y);
     this.glow?.update(this.animTime, this.sprite.visible, this.sprite.y - 2);
 

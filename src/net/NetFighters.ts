@@ -76,8 +76,10 @@ export class NetFighters {
       onEffect: host ? (e) => this.queueEffect(seat, e) : undefined,
       onSwing: this.localIds.has(seat) ? (a, d, sup) => this.sendSwing(seat, a, d, sup) : undefined,
     };
-    if (host && this.opt.respawnSpot) {
-      p.on(DEFEATED_EVENT, () => {
+    if (host) {
+      p.on(DEFEATED_EVENT, (_who: Player, by: Player | null) => {
+        this.effects.push([seat, ['sconfitto', this.idOf(by)]]);
+        if (!this.opt.respawnSpot) return;
         this.scene.time.delayedCall((this.opt.respawnSeconds ?? NET.trainingRespawnSeconds) * 1000, () => this.hostRespawn(seat));
       });
     }
@@ -99,12 +101,26 @@ export class NetFighters {
         if (host) this.s.relay(msg, from);
         break;
       case 'effetti':
-        if (!host) for (const [seat, e] of msg.list) this.players.get(seat)?.applyNetEffect(e);
+        if (!host) for (const [seat, e] of msg.list) this.applyEffect(seat, e);
         break;
       case 'riappare':
         if (!host) this.respawnAt(msg.seat, msg.x, msg.y);
         break;
     }
+  }
+
+  private applyEffect(seat: number, e: NetEffect): void {
+    const p = this.players.get(seat);
+    if (!p) return;
+    // la vita a zero arriva subito dopo, con le posizioni: allora si saprà già chi è stato
+    if (e[0] === 'sconfitto') p.lastAttacker = this.players.get(e[1]) ?? null;
+    else p.applyNetEffect(e);
+  }
+
+  /** Il numero di un personaggio (-1 = nessuno). */
+  private idOf(p: Player | null): number {
+    for (const [id, q] of this.players) if (q === p) return id;
+    return -1;
   }
 
   private onMotion(m: MotionTuple): void {
@@ -141,6 +157,8 @@ export class NetFighters {
 
   /** Capo stanza: un effetto da mandare agli altri al prossimo invio (la corrente: solo l'ultima). */
   private queueEffect(seat: number, e: NetEffect): void {
+    // le frecce dei colpi servono solo a chi gioca su un altro telefono
+    if (e[0] === 'colpito' && this.localIds.has(seat)) return;
     if (e[0] === 'corrente') {
       this.flows.set(seat, e);
       return;

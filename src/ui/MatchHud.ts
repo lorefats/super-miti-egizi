@@ -3,12 +3,17 @@ import { DEPTH, FONT_FAMILY, PAUSE_BUTTON } from '../config';
 import { PALETTE, css } from '../art/palette';
 import { TEX } from '../art';
 
-/** In alto al centro: quanti personaggi sono ancora in gioco. */
+/** Grandezza delle spade accanto al contatore degli avversari sconfitti. */
+const SWORDS_SCALE = 0.8;
+
+/** In alto al centro: quanti sono ancora in gioco (o il punteggio), quanti ne ho sconfitti e gli avvisi sulla tempesta. */
 export class MatchHud {
   private readonly box: Phaser.GameObjects.Graphics;
   private readonly text: Phaser.GameObjects.Text;
   private readonly stormText: Phaser.GameObjects.Text;
   private stormMsg = '';
+  /** quanti avversari ho sconfitto (accanto al contatore grande): c'è solo dove si combatte contro qualcuno */
+  private defeats: { swords: Phaser.GameObjects.Image; text: Phaser.GameObjects.Text } | null = null;
   private readonly zoneText: Phaser.GameObjects.Text;
   /** Evento di Natale: contatore delle palle di neve raccolte (c'è solo nella Valle Innevata) */
   private snow: { box: Phaser.GameObjects.Graphics; icon: Phaser.GameObjects.Image; text: Phaser.GameObjects.Text } | null = null;
@@ -65,6 +70,31 @@ export class MatchHud {
     this.scene.tweens.add({ targets: this.text, scale: { from: 1.3, to: 1 }, duration: 250, ease: 'Back.out' });
   }
 
+  /** Quanti avversari ho sconfitto finora (la prima volta crea il contatore). */
+  setDefeats(n: number): void {
+    const sc = this.scene;
+    this.defeats ??= {
+      swords: sc.add.image(0, 0, TEX.spadeIncrociate).setScale(SWORDS_SCALE).setScrollFactor(0).setDepth(DEPTH.ui + 1),
+      text: this.counterText(),
+    };
+    const { swords, text } = this.defeats;
+    text.setText(String(n));
+    this.layout();
+    if (n === 0) return;
+    const pop = { duration: 350, ease: 'Back.out' };
+    sc.tweens.add({ targets: text, scale: { from: 1.7, to: 1 }, ...pop });
+    sc.tweens.add({ targets: swords, scale: { from: SWORDS_SCALE * 1.7, to: SWORDS_SCALE }, ...pop });
+  }
+
+  /** Il numero bianco di un contatore (avversari sconfitti, palle di neve). */
+  private counterText(): Phaser.GameObjects.Text {
+    return this.scene.add
+      .text(0, 0, '', { fontFamily: FONT_FAMILY, fontSize: '30px', color: '#FFFFFF', stroke: css(PALETTE.bluNotte), strokeThickness: 6 })
+      .setOrigin(0, 0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.ui + 1);
+  }
+
   /** Messaggio sulla tempesta sotto il contatore. `danger` = il giocatore è dentro la tempesta. */
   setStorm(msg: string, danger: boolean): void {
     if (msg !== this.stormMsg) {
@@ -81,12 +111,7 @@ export class MatchHud {
     if (!this.snow) {
       const box = sc.add.graphics().setScrollFactor(0).setDepth(DEPTH.ui);
       const icon = sc.add.image(0, 0, TEX.pallaNeve).setScrollFactor(0).setDepth(DEPTH.ui + 1);
-      const text = sc.add
-        .text(0, 0, '', { fontFamily: FONT_FAMILY, fontSize: '30px', color: '#FFFFFF', stroke: css(PALETTE.bluNotte), strokeThickness: 6 })
-        .setOrigin(0, 0.5)
-        .setScrollFactor(0)
-        .setDepth(DEPTH.ui + 1);
-      this.snow = { box, icon, text };
+      this.snow = { box, icon, text: this.counterText() };
       this.layout();
     }
     this.snow.text.setText(String(n));
@@ -112,6 +137,13 @@ export class MatchHud {
     const w = this.text.width + 40;
     this.box.clear();
     this.box.fillStyle(PALETTE.bluNotte, 0.55).fillRoundedRect(x - w / 2, y - 26, w, 52, 14);
+    // subito a destra: gli avversari sconfitti
+    if (this.defeats) {
+      const dx = x + w / 2 + 8;
+      this.box.fillStyle(PALETTE.bluNotte, 0.55).fillRoundedRect(dx, y - 26, 62 + this.defeats.text.width, 52, 14);
+      this.defeats.swords.setPosition(dx + 28, y);
+      this.defeats.text.setPosition(dx + 50, y);
+    }
     // palle di neve: in alto a destra, accanto al pulsante di pausa
     if (this.snow) {
       const sx = this.scene.scale.width - PAUSE_BUTTON.right - PAUSE_BUTTON.radius - 144;
