@@ -8,6 +8,7 @@ import { ROSTER, isPlayable } from '../data/characters';
 import { SOCCER } from '../data/soccer';
 import { getSkin, skinPrice, type Look, type SkinId } from '../data/skins';
 import { GIFT_CODES } from '../data/gifts';
+import { decodeBackup, encodeBackup } from './backup';
 import { sha256 } from './sha256';
 import { CHRISTMAS_REWARDS, CHRISTMAS_SCARABS_IF_NONE, christmasSeason } from '../data/natale';
 import {
@@ -120,6 +121,17 @@ export interface MatchReward {
 /** Risultato di un tentativo di potenziamento. */
 export type UpgradeResult = 'ok' | 'max' | 'scarabei' | 'polvere' | 'bloccato';
 
+/** I numeri più importanti dei progressi, per confrontare quelli di adesso con quelli di un codice di backup. */
+export interface ProgressSummary {
+  trophies: number;
+  gods: number;
+  skins: number;
+  scarabs: number;
+}
+
+/** Cosa c'è in un codice di backup: "sbagliato" = non è un codice intero, "nuovo" = viene da un gioco più nuovo di questo. */
+export type BackupCheck = 'sbagliato' | 'nuovo' | { progress: SaveData; summary: ProgressSummary };
+
 /** Risultato di un acquisto nello Shop. */
 export type BuyResult = 'ok' | 'scarabei' | 'gia';
 
@@ -215,6 +227,15 @@ function migrate(raw: unknown): SaveData {
   const sel = r.selectedCharacter;
   if (typeof sel === 'string' && data.unlocked.includes(sel) && isPlayable(sel)) data.selectedCharacter = sel;
   return data;
+}
+
+function summaryOf(d: SaveData): ProgressSummary {
+  return {
+    trophies: Object.values(d.characters).reduce((sum, c) => sum + c.trophies, 0),
+    gods: d.unlocked.length,
+    skins: d.skins.owned.length,
+    scarabs: d.scarabs,
+  };
 }
 
 /** Pulisce un nome: niente spazi doppi o ai lati, solo lettere, numeri e pochi segni, al massimo PROFILE.nameMaxLength. */
@@ -439,6 +460,39 @@ class SaveManagerImpl {
     this.data.scarabs += gift.scarabs;
     this.save();
     return { result: 'ok', scarabs: gift.scarabs };
+  }
+
+  // ------------------------------------------------------------ codice di backup
+
+  /** Il codice con tutti i progressi da copiare. Le impostazioni no: sono di questo telefono. */
+  exportBackup(): string {
+    const progress: Partial<SaveData> = { ...this.data };
+    delete progress.settings;
+    return encodeBackup(progress);
+  }
+
+  /** I progressi di adesso, in breve. */
+  getSummary(): ProgressSummary {
+    return summaryOf(this.data);
+  }
+
+  /** Controlla un codice di backup senza cambiare niente. */
+  readBackup(code: string): BackupCheck {
+    const raw = decodeBackup(code) as Partial<SaveData> | null;
+    if (!raw || typeof raw !== 'object' || typeof raw.version !== 'number') return 'sbagliato';
+    if (raw.version > CURRENT_VERSION) return 'nuovo';
+    const progress = migrate(raw);
+    return { progress, summary: summaryOf(progress) };
+  }
+
+  /**
+   * Sostituisce i progressi con quelli di un codice (già controllato con `readBackup`). Restano le impostazioni di
+   * questo telefono, e i codici regalo già usati qui: un regalo non si può prendere due volte.
+   */
+  restoreBackup(progress: SaveData): void {
+    const giftsUsed = [...new Set([...progress.giftsUsed, ...this.data.giftsUsed])];
+    this.data = { ...progress, settings: this.data.settings, giftsUsed };
+    this.save();
   }
 
   // ------------------------------------------------------------ evento di Natale

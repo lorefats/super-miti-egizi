@@ -40,6 +40,8 @@ export class LobbyScene extends Phaser.Scene {
   private pile!: Phaser.GameObjects.Container;
   private scarabText!: Phaser.GameObjects.Text;
   private newSarcophagi = 0;
+  /** messaggio da mostrare appena si apre la Lobby */
+  private message = '';
   /** C'è l'Evento di Natale? */
   private christmas = false;
 
@@ -47,8 +49,9 @@ export class LobbyScene extends Phaser.Scene {
     super('Lobby');
   }
 
-  init(data: { newSarcophagi?: number }): void {
+  init(data: { newSarcophagi?: number; message?: string }): void {
     this.newSarcophagi = data?.newSarcophagi ?? 0;
+    this.message = data?.message ?? '';
   }
 
   create(): void {
@@ -69,6 +72,7 @@ export class LobbyScene extends Phaser.Scene {
     this.drawRightSide(W, H);
     this.drawBottomBar(W, H);
     if (this.newSarcophagi > 0) this.time.delayedCall(450, () => this.sarcophagusArrives(W, H));
+    if (this.message) showToast(this, this.message, 2.5);
   }
 
   private pickTime(): TimeOfDay {
@@ -559,7 +563,7 @@ export class LobbyScene extends Phaser.Scene {
       [TEX.iconaSarcofagi, 'Sarcofagi', () => this.openSarcophagus()],
       [TEX.iconaCoppe, 'Coppe', () => this.goTo('TrophyRoad')],
       [TEX.iconaClub, 'Amici', () => this.goTo('Friends')],
-      [TEX.iconaImpostazioni, 'Impostazioni', () => showSettingsPanel(this, () => this.scarabText.setText(String(SaveManager.getCurrencies().scarabs)))],
+      [TEX.iconaImpostazioni, 'Impostazioni', () => this.openSettings()],
     ];
     const step = Math.min(160, (W - 480) / items.length);
     items.forEach(([tex, name, action], i) => {
@@ -567,6 +571,14 @@ export class LobbyScene extends Phaser.Scene {
       b.add(this.add.image(0, -12, tex).setScale(0.72));
       b.add(this.add.text(0, 30, name, { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#FFFFFF' }).setOrigin(0.5));
       this.makeButton(b, step - 10, BAR_H - 6, action);
+    });
+  }
+
+  private openSettings(): void {
+    showSettingsPanel(this, {
+      onGift: () => this.scarabText.setText(String(SaveManager.getCurrencies().scarabs)),
+      // cambia tutto (dio, coppe, valute): si ridisegna la Lobby
+      onRestored: () => this.scene.restart({ message: 'Progressi ripristinati!' }),
     });
   }
 

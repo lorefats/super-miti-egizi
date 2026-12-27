@@ -31,7 +31,7 @@ Regole da non dimenticare:
 | **A** | **Le basi** | |
 | 1 | Pausa e uscita in Battaglia e Calcio | ✅ |
 | 2 | Premi dal 2° al 4° posto, dio nuovo garantito | ✅ |
-| 3 | Codice di backup | |
+| 3 | Codice di backup | ✅ |
 | 4 | Tutorial | |
 | **B** | **Bot ed equilibrio** (in quest'ordine) | |
 | 5 | Bot più furbi | |
@@ -76,6 +76,8 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
   del 2° non valga mai di più.
 - **Dio garantito:** entro 10 sarcofagi, contando anche quelli di legno e del Cammino. In media ne servono circa 7 (prima 11,6,
   e nei casi sfortunati più di 100). Chi gioca già comincia a contare da adesso: il vecchio salvataggio non dice da quanto non ne trova.
+- **Codice di backup:** contiene tutti i progressi ma non le impostazioni (sono del telefono). I codici regalo già usati su un telefono
+  restano usati anche dopo un ripristino. Il codice non è segreto né "a prova di furbo": serve a non perdere i progressi.
 
 ## Come provare (per chi riprende il lavoro)
 

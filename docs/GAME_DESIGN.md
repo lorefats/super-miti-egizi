@@ -341,7 +341,7 @@ Comportamento base, in ordine di priorità:
 - **Vibrazione** quando vieni colpito, lanci la super, la super è carica, vinci, vieni sconfitto, fai gol, apri un sarcofago
   (solo Android: il browser di iPhone non permette la vibrazione).
 - **Impostazioni** (Lobby): interruttori Suoni, Musica, Vibrazione e **Gira schermo**, salvati sul telefono,
-  e il pulsante **Codice regalo** (sezione 16).
+  e i pulsanti **Codice regalo** (sezione 16), **Salva i progressi** e **Ripristina i progressi** (sezione 17).
 
 ### Gira schermo (telefono bloccato in verticale)
 Il gioco si gioca in orizzontale. Se il telefono è in verticale appare l'avviso "Gira il telefono" con sotto il
@@ -449,3 +449,13 @@ circa 66 (chi perde non ne riceve). In più ci sono quelli del Cammino delle Cop
 Nelle Impostazioni, "Codice regalo" apre una casella dove scrivere un codice. Quello giusto regala
 **5000 scarabei d'oro**, **una sola volta per telefono**. Maiuscole, spazi e trattini non contano.
 Il codice non è scritto né qui né nel progetto (che è pubblico): c'è solo la sua "impronta" in `src/data/gifts.ts`.
+
+## 17. Codice di backup (salvare i progressi)
+I progressi stanno solo sul telefono: se si cambia telefono o si cancella il gioco, andrebbero persi. Per questo nelle Impostazioni c'è:
+- **Salva i progressi:** mostra un codice lungo da copiare (o condividere) e mettere al sicuro, per esempio in un messaggio a un genitore.
+  Dentro c'è tutto: coppe, dèi, livelli, skin, scarabei, polvere, sarcofagi, cammino, evento di Natale, nome.
+- **Ripristina i progressi:** si incolla il codice. Il gioco controlla che sia intero e giusto (basta una lettera diversa e non vale),
+  poi mostra a confronto "Adesso" e "Nel codice" e **chiede conferma** prima di sostituire. Se nel codice c'è meno di adesso, avvisa.
+- Restano sempre quelli del telefono: le impostazioni e i codici regalo già usati (un regalo non si prende due volte).
+- Un codice vecchio funziona anche nelle versioni nuove del gioco; uno fatto con un gioco più nuovo chiede di aggiornare.
+- Tutto offline: il codice non passa da nessun server (`src/save/backup.ts`).

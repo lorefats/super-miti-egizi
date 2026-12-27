@@ -156,7 +156,7 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 **A — Le basi**
 - [x] **1. Pausa e uscita** in Battaglia e Calcio, con conferma; con gli amici solo uscita
 - [x] **2. Premi dal 2° al 4° posto** e dio nuovo garantito dopo un po' di sarcofagi
-- [ ] **3. Codice di backup** nelle Impostazioni
+- [x] **3. Codice di backup** nelle Impostazioni: salva e ripristina i progressi
 - [ ] **4. Tutorial** breve, saltabile e rigiocabile
 
 **B — Bot ed equilibrio**

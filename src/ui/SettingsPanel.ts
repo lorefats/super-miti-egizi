@@ -6,13 +6,19 @@ import { playSfx, vibrate } from '../audio/Sound';
 import { SaveManager, type Settings } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
 import { GIFT_CODE_MAX_LENGTH } from '../data/gifts';
-import { makePressable } from './MenuKit';
-import { askText } from './TextDialog';
+import { makePressable, outlinedText } from './MenuKit';
+import { askReplace, askText, showTextToCopy } from './TextDialog';
 import { applyScreenRotation } from './screenRotation';
 import { showToast } from './Toast';
 
-const PANEL_W = 520;
-const PANEL_H = 570;
+const PANEL_W = 1010;
+const PANEL_H = 560;
+/** Centro delle due colonne: a sinistra le impostazioni, a destra i pulsanti. */
+const LEFT_X = -245;
+const RIGHT_X = 252;
+const COLUMN_W = 420;
+const FIRST_ROW_Y = -PANEL_H / 2 + 134;
+const ROW_H = 78;
 const DEPTH = 5000;
 
 const ROWS: { key: keyof Settings; label: string }[] = [
@@ -22,11 +28,18 @@ const ROWS: { key: keyof Settings; label: string }[] = [
   { key: 'rotateScreen', label: 'Gira schermo' },
 ];
 
+interface SettingsCallbacks {
+  /** un codice regalo ha dato degli scarabei */
+  onGift: () => void;
+  /** i progressi sono stati sostituiti con quelli di un codice di backup */
+  onRestored: () => void;
+}
+
 /**
- * Pannello Impostazioni: interruttori (suoni, musica, vibrazione, gira schermo), "Codice regalo" e "Chiudi".
- * Tutto si salva subito. `onGift` = chiamata quando un codice regalo ha dato degli scarabei.
+ * Pannello Impostazioni. A sinistra gli interruttori (suoni, musica, vibrazione, gira schermo), che si salvano subito;
+ * a destra "Codice regalo" e il backup: "Salva i progressi" e "Ripristina i progressi".
  */
-export function showSettingsPanel(scene: Phaser.Scene, onGift: () => void): void {
+export function showSettingsPanel(scene: Phaser.Scene, callbacks: SettingsCallbacks): void {
   const { width: W, height: H } = scene.scale;
   const parts: Phaser.GameObjects.GameObject[] = [];
 
@@ -39,41 +52,90 @@ export function showSettingsPanel(scene: Phaser.Scene, onGift: () => void): void
   const bg = scene.add.graphics();
   bg.fillStyle(PALETTE.lapislazzuli, 1).fillRoundedRect(-PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 26);
   bg.lineStyle(6, PALETTE.oro, 1).strokeRoundedRect(-PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 26);
+  bg.fillStyle(PALETTE.oro, 0.45).fillRect(-1.5, FIRST_ROW_Y - 30, 3, PANEL_H - 250);
   box.add(bg);
-  box.add(
-    scene.add
-      .text(0, -PANEL_H / 2 + 44, 'Impostazioni', {
-        fontFamily: FONT_FAMILY,
-        fontSize: '42px',
-        color: css(PALETTE.oro),
-        stroke: css(PALETTE.bluNotte),
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5),
-  );
+  box.add(outlinedText(scene, 0, -PANEL_H / 2 + 46, 'Impostazioni', 42, css(PALETTE.oro)));
 
   ROWS.forEach((row, i) => {
-    const y = -PANEL_H / 2 + 120 + i * 76;
-    box.add(scene.add.text(-PANEL_W / 2 + 50, y, row.label, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#FFFFFF' }).setOrigin(0, 0.5));
-    box.add(makeSwitch(scene, PANEL_W / 2 - 110, y, row.key));
+    const y = FIRST_ROW_Y + i * ROW_H;
+    box.add(scene.add.text(LEFT_X - COLUMN_W / 2, y, row.label, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#FFFFFF' }).setOrigin(0, 0.5));
+    box.add(makeSwitch(scene, LEFT_X + COLUMN_W / 2 - 65, y, row.key));
   });
 
-  const gift = scene.add.container(0, -PANEL_H / 2 + 120 + ROWS.length * 76);
-  const gg = scene.add.graphics();
-  gg.fillStyle(PALETTE.turchese, 1).fillRoundedRect(-210, -32, 420, 64, 20);
-  gg.lineStyle(4, PALETTE.bluNotte, 1).strokeRoundedRect(-210, -32, 420, 64, 20);
-  gift.add([gg, scene.add.text(0, -1, 'Codice regalo', { fontFamily: FONT_FAMILY, fontSize: '32px', color: css(PALETTE.bluNotte) }).setOrigin(0.5)]);
-  makePressable(gift, 420, 64, () => void redeemGift(scene, onGift));
-  box.add(gift);
+  const actions: [string, () => Promise<void> | void][] = [
+    ['Codice regalo', () => redeemGift(scene, callbacks.onGift)],
+    ['Salva i progressi', () => showBackup(scene)],
+    ['Ripristina i progressi', () => restoreBackup(scene, callbacks.onRestored)],
+  ];
+  actions.forEach(([label, onPress], i) => {
+    const b = scene.add.container(RIGHT_X, FIRST_ROW_Y + i * ROW_H);
+    const g = scene.add.graphics();
+    g.fillStyle(PALETTE.turchese, 1).fillRoundedRect(-COLUMN_W / 2, -32, COLUMN_W, 64, 20);
+    g.lineStyle(4, PALETTE.bluNotte, 1).strokeRoundedRect(-COLUMN_W / 2, -32, COLUMN_W, 64, 20);
+    b.add([g, scene.add.text(0, -1, label, { fontFamily: FONT_FAMILY, fontSize: '32px', color: css(PALETTE.bluNotte) }).setOrigin(0.5)]);
+    makePressable(b, COLUMN_W, 64, () => void onPress());
+    box.add(b);
+  });
 
-  const close = createGoldButton(scene, W / 2, H / 2 + PANEL_H / 2 - 56, 'Chiudi', () => {
+  const close = createGoldButton(scene, W / 2, H / 2 + PANEL_H / 2 - 58, 'Chiudi', () => {
     for (const p of parts) p.destroy();
-  }, 220, 70, 34);
+  }, 240, 72, 34);
   close.setDepth(DEPTH + 2);
   parts.push(close);
 
   box.setScale(0.7).setAlpha(0);
   scene.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 200, ease: 'Back.out' });
+}
+
+/** Mostra il codice con tutti i progressi, da copiare in un posto sicuro. */
+function showBackup(scene: Phaser.Scene): void {
+  showTextToCopy({
+    title: 'Salva i progressi',
+    hint: 'Copia questo codice e mettilo al sicuro, per esempio in un messaggio a un genitore. Serve a ritrovare tutto, anche su un altro telefono.',
+    text: SaveManager.exportBackup(),
+    onCopied: () => showToast(scene, 'Codice copiato!'),
+  });
+}
+
+/** Chiede un codice di backup, lo controlla e, dopo la conferma, sostituisce i progressi. */
+async function restoreBackup(scene: Phaser.Scene, onRestored: () => void): Promise<void> {
+  const code = await askText({
+    title: 'Ripristina i progressi',
+    hint: 'Incolla qui il codice che avevi salvato. Prima di cambiare qualcosa ti chiedo conferma.',
+    placeholder: 'SME1-…',
+    long: true,
+  });
+  if (!code?.trim()) return;
+  const found = SaveManager.readBackup(code);
+  if (typeof found === 'string') {
+    playSfx('denied');
+    const why =
+      found === 'nuovo'
+        ? 'Questo codice viene da un gioco più nuovo.\nAggiorna il gioco e riprova!'
+        : 'Il codice non è giusto o ne manca un pezzo.\nCopialo tutto e riprova!';
+    showToast(scene, why, 3.5);
+    return;
+  }
+  const now = SaveManager.getSummary();
+  const then = found.summary;
+  const yes = await askReplace({
+    title: 'Vuoi sostituire i progressi?',
+    hint:
+      then.trophies < now.trophies || then.gods < now.gods
+        ? 'Attenzione: nel codice c\'è meno di quello che hai adesso! I progressi di adesso spariscono.'
+        : 'I progressi di adesso spariscono e tornano quelli del codice.',
+    rows: [
+      ['Coppe', now.trophies, then.trophies],
+      ['Dèi', now.gods, then.gods],
+      ['Skin', now.skins, then.skins],
+      ['Scarabei d\'oro', now.scarabs, then.scarabs],
+    ],
+    confirm: 'Sì, sostituisci',
+  });
+  if (!yes) return;
+  SaveManager.restoreBackup(found.progress);
+  playSfx('reward');
+  onRestored();
 }
 
 /** Chiede il codice regalo e dice com'è andata. */
