@@ -18,6 +18,7 @@ import { SaveManager } from '../save/SaveManager';
 import { createCharacterPose } from '../ui/CharacterPose';
 import { backButton, currencyPill, goTo, makePressable, menuBackground, outlinedText, sparkBurst } from '../ui/MenuKit';
 import { showToast } from '../ui/Toast';
+import { flashScreen } from '../ui/screenFx';
 
 const COLS = 8;
 const CARD_W = 136;
@@ -297,7 +298,7 @@ export class CharactersScene extends Phaser.Scene {
     box.add(close);
 
     if (celebrate) {
-      this.cameras.main.flash(200, 255, 240, 190);
+      flashScreen(this, 200, 255, 240, 190);
       sparkBurst(this, px + hx, py + feetY - 100, 26, 220);
       this.tweens.add({ targets: hero, y: feetY - 30, duration: 180, yoyo: true, ease: 'Quad.out' });
     } else {

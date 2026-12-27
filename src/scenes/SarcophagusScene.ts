@@ -11,6 +11,7 @@ import { getSarcophagus, rollSarcophagus, type SarcophagusLoot, type Sarcophagus
 import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from '../ui/GoldButton';
 import { outlinedText } from '../ui/MenuKit';
+import { flashScreen, shakeScreen } from '../ui/screenFx';
 
 /** Disegni e colori di ogni tipo di sarcofago. Il Faraone usa il sarcofago del logo (sogghigna). */
 const LOOK: Record<SarcophagusTier, { case: string; lid: string; glow: number; title: string }> = {
@@ -206,7 +207,7 @@ export class SarcophagusScene extends Phaser.Scene {
       duration: 750,
       ease: 'Bounce.out',
       onComplete: () => {
-        this.cameras.main.shake(140, 0.006);
+        shakeScreen(this, 140, 0.006);
         playSfx('kick');
         this.dust(W / 2, this.sarcY + this.sarcH / 2);
         this.tweens.add({ targets: name, scale: 1, duration: 380, ease: 'Back.out' });
@@ -280,7 +281,7 @@ export class SarcophagusScene extends Phaser.Scene {
         onComplete: () => this.tweens.add({ targets: this.lid, y: 400, alpha: 0, duration: 380, ease: 'Quad.in' }),
       });
       this.time.delayedCall(220, () => {
-        this.cameras.main.flash(260, 255, 244, 200);
+        flashScreen(this, 260, 255, 244, 200);
         this.tweens.add({ targets: this.beam, alpha: 1, duration: 300 });
         this.tweens.add({ targets: this.beam, scaleX: 1.45, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
         this.sparkles(22, 1);
@@ -342,7 +343,7 @@ export class SarcophagusScene extends Phaser.Scene {
         this.tweens.add({ targets: icon, scale: iconScale * 1.08, duration: 120, yoyo: true });
         this.sparklesAt(toX, toY, isHero ? 30 : 10);
         if (isHero) {
-          this.cameras.main.flash(300, 255, 244, 200);
+          flashScreen(this, 300, 255, 244, 200);
           amount.setText(r.name).setColor(css(PALETTE.oro));
           this.tweens.add({ targets: amount, scale: 1.2, duration: 90, yoyo: true });
           this.hint.setText('Tocca per prenderlo!');

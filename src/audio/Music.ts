@@ -1,63 +1,24 @@
-// Musica dei menu (Lobby, Personaggi, Cammino, Sarcofagi): un motivetto originale "da tempio egizio"
-// suonato da uno strumento a corde pizzicate, un bordone basso e un tamburo a calice.
-// È generata dal codice nota per nota e gira in tondo (8 battute).
+// La musica: decide quale tema suona (menu o partita), a che livello e quando si ferma.
+// Le note sono in themes.ts.
 
-import { AUDIO } from '../data/audio';
+import { AUDIO, MATCH_MUSIC } from '../data/audio';
 import { SaveManager } from '../save/SaveManager';
-import { audioContext, audioRunning, drone, noise, tone } from './engine';
-import { NOTE } from './Sound';
+import { audioContext, audioRunning, drone } from './engine';
+import { matchTheme, menuTheme, note } from './themes';
 
-/** Scala di Re "egizia" (gradi 0-9) per la melodia. */
-const SCALE = [NOTE.D4, NOTE.Eb4, NOTE.Fs4, NOTE.G4, NOTE.A4, NOTE.Bb4, NOTE.C5, NOTE.D5, NOTE.Eb5, NOTE.Fs5];
+type Theme = 'menu' | 'partita';
+/** Quanto è forte la musica della partita: 0 = calma, 1 = si scalda, 2 = finale. */
+export type MusicLevel = 0 | 1 | 2;
 
-/** Melodia: per ogni battuta, [sedicesimo di partenza, grado della scala, durata in sedicesimi]. */
-const MELODY: [number, number, number][][] = [
-  [[0, 4, 2], [2, 5, 2], [4, 4, 2], [6, 3, 2], [8, 2, 4], [12, 1, 2], [14, 2, 2]],
-  [[0, 0, 6], [8, 2, 2], [10, 3, 2], [12, 4, 4]],
-  [[0, 7, 2], [2, 6, 2], [4, 5, 2], [6, 4, 2], [8, 5, 2], [10, 4, 2], [12, 3, 4]],
-  [[0, 2, 4], [4, 1, 2], [6, 2, 2], [8, 0, 8]],
-  [[0, 4, 4], [4, 7, 4], [8, 6, 2], [10, 5, 2], [12, 4, 4]],
-  [[0, 5, 2], [2, 4, 2], [4, 3, 2], [6, 2, 2], [8, 3, 4], [12, 2, 4]],
-  [[0, 9, 2], [2, 8, 2], [4, 7, 4], [8, 6, 2], [10, 5, 2], [12, 4, 4]],
-  [[0, 3, 2], [2, 2, 2], [4, 1, 2], [6, 2, 2], [8, 0, 8]],
-];
-
-/** Note del basso per battuta (sul primo e sul nono sedicesimo). */
-const D2 = 73.42;
-const A2 = 110.0;
-const C2 = 65.41;
-const G2 = 98.0;
-const BASS: [number, number][] = [
-  [D2, A2],
-  [D2, A2],
-  [C2, G2],
-  [D2, A2],
-];
-
-/** Tamburo: D = colpo basso (centro), T = colpo secco (bordo), t = colpetto leggero. 16 sedicesimi. */
-const DRUM = 'D.t.T.t.D.t.T.tt';
-
+/** Il tema da suonare adesso (null = silenzio). Resta scritto anche se il volume è a zero. */
+let theme: Theme | null = null;
+let level: MusicLevel = 0;
+/** il livello a cui passare alla prossima battuta */
+let nextLevel: MusicLevel = 0;
 let timer: number | null = null;
 let stopDrone: (() => void) | null = null;
 let nextTime = 0;
 let step = 0;
-
-function pluck(freq: number, at: number, dur: number): void {
-  // corda pizzicata: attacco secco, si spegne in fretta, con un'ottava sopra leggerissima
-  tone(freq, dur, { type: 'triangle', vol: 0.22, at, bus: 'music' });
-  tone(freq * 2, dur * 0.5, { type: 'sine', vol: 0.06, at, bus: 'music' });
-}
-
-function drum(kind: string, at: number): void {
-  if (kind === 'D') {
-    tone(130, 0.22, { vol: 0.5, to: 60, at, bus: 'music' });
-  } else if (kind === 'T') {
-    noise(0.06, { freq: 3200, q: 1.2, vol: 0.28, at, bus: 'music' });
-    tone(420, 0.05, { vol: 0.12, at, bus: 'music' });
-  } else if (kind === 't') {
-    noise(0.04, { freq: 4200, q: 1.5, vol: 0.12, at, bus: 'music' });
-  }
-}
 
 /** Mette in calendario le note dei prossimi istanti (così la musica non "inciampa"). */
 function schedule(): void {
@@ -67,33 +28,63 @@ function schedule(): void {
     nextTime = c.currentTime + 0.1;
     return;
   }
-  if (!stopDrone) stopDrone = drone(NOTE.D3, 0.06);
-  const sixteenth = 60 / AUDIO.musicBpm / 4;
+  if (!stopDrone) stopDrone = drone(note(-7), 0.06);
   if (nextTime < c.currentTime) nextTime = c.currentTime + 0.05;
   while (nextTime < c.currentTime + 0.25) {
-    const bar = Math.floor(step / 16) % MELODY.length;
-    const s = step % 16;
-    for (const [at, deg, len] of MELODY[bar]) if (at === s) pluck(SCALE[deg], nextTime, len * sixteenth + 0.15);
-    const bass = BASS[bar % BASS.length];
-    if (s === 0) tone(bass[0], sixteenth * 7, { type: 'triangle', vol: 0.22, at: nextTime, bus: 'music' });
-    if (s === 8) tone(bass[1], sixteenth * 7, { type: 'triangle', vol: 0.16, at: nextTime, bus: 'music' });
-    drum(DRUM[s], nextTime);
-    nextTime += sixteenth;
+    // si cambia livello solo a inizio battuta
+    if (step % 16 === 0) level = nextLevel;
+    const len = 60 / (theme === 'menu' ? AUDIO.menuBpm : MATCH_MUSIC.bpm[level]) / 4;
+    if (theme === 'menu') menuTheme(step, nextTime, len);
+    else matchTheme(step, nextTime, len, level, nextLevel > level);
+    nextTime += len;
     step++;
   }
 }
 
-/** Fa partire la musica dei menu (se è già partita non fa niente). */
-export function startMenuMusic(): void {
-  if (timer !== null || !SaveManager.getSettings().music) return;
+function play(which: Theme, from: MusicLevel): void {
+  nextLevel = from;
+  if (theme === which) return;
+  stopMusic();
+  theme = which;
   step = 0;
+  refreshMusic();
+}
+
+/** Musica dei menu (se sta già suonando non fa niente). */
+export function startMenuMusic(): void {
+  play('menu', 0);
+}
+
+/** Musica della partita (se sta già suonando cambia solo il livello). */
+export function startMatchMusic(from: MusicLevel = 0): void {
+  play('partita', from);
+}
+
+/** La partita si scalda (o si calma): la musica cambia dalla prossima battuta. */
+export function setMusicLevel(n: MusicLevel): void {
+  if (theme === 'partita') nextLevel = n;
+}
+
+/** Silenzio: si entra in partita, oppure è finita e si deve sentire la musichetta della vittoria. */
+export function stopMusic(): void {
+  theme = null;
+  halt();
+}
+
+/** Da chiamare quando cambia il volume: con la musica a zero non si suona niente (e il telefono fa meno fatica). */
+export function refreshMusic(): void {
+  const on = theme !== null && SaveManager.getSettings().musicVolume > 0 && audioContext() !== null;
+  if (on === (timer !== null)) return;
+  if (!on) {
+    halt();
+    return;
+  }
   nextTime = 0;
   timer = window.setInterval(schedule, 60);
   schedule();
 }
 
-/** Ferma la musica (si entra in partita o la si spegne nelle impostazioni). */
-export function stopMenuMusic(): void {
+function halt(): void {
   if (timer !== null) window.clearInterval(timer);
   timer = null;
   stopDrone?.();

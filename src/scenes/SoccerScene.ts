@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { playSfx, vibrate } from '../audio/Sound';
-import { stopMenuMusic } from '../audio/Music';
+import { setMusicLevel, startMatchMusic, stopMusic } from '../audio/Music';
+import { MATCH_MUSIC } from '../data/audio';
 import { TEX } from '../art';
 import { PALETTE, css } from '../art/palette';
 import { GOAL_ART_TOP } from '../art/soccer';
@@ -37,6 +38,7 @@ import { goTo, outlinedText } from '../ui/MenuKit';
 import { MapView } from './MapView';
 import { summarizeMatch } from './matchSummary';
 import type { MatchResult, ResultsData } from './ResultsScene';
+import { flashScreen } from '../ui/screenFx';
 
 /** Numero del primo bot (0-3 sono i posti degli amici). */
 const FIRST_BOT_ID = 10;
@@ -97,7 +99,7 @@ export class SoccerScene extends Phaser.Scene {
   }
 
   create(): void {
-    stopMenuMusic();
+    stopMusic();
     this.combat = new Combat();
     this.fighters = [];
     this.score = [0, 0];
@@ -389,6 +391,7 @@ export class SoccerScene extends Phaser.Scene {
         for (const f of this.fighters) f.untouchable = false;
         for (const b of bots) b.frozen = false;
         this.controls.setEnabled(this.player.isAlive());
+        startMatchMusic(this.golden ? 2 : 0);
       },
     });
   }
@@ -576,7 +579,7 @@ export class SoccerScene extends Phaser.Scene {
     this.pause = SOCCER.goalPause;
     this.freeze();
     const mine = team === this.player.team;
-    this.cameras.main.flash(250, mine ? 120 : 255, mine ? 255 : 120, mine ? 160 : 120);
+    flashScreen(this, 250, mine ? 120 : 255, mine ? 255 : 120, mine ? 160 : 120);
     this.bigText(mine ? (this.golden ? "GOL D'ORO!" : 'GOL!') : 'Gol degli avversari!', mine);
     playSfx(mine ? 'goal' : 'denied');
     if (mine) vibrate('goal');
@@ -691,6 +694,7 @@ export class SoccerScene extends Phaser.Scene {
   /** Salva subito le coppe e prepara i dati per i Risultati. */
   private saveResult(place: number): MatchResult {
     this.over = true;
+    stopMusic();
     this.freeze();
     this.pauseButton.setEnabled(false);
     const team = this.player.team;
@@ -783,6 +787,8 @@ export class SoccerScene extends Phaser.Scene {
     const t = Math.max(0, Math.ceil(this.timeLeft));
     const clock = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     this.hud.setStorm(this.golden ? `Gol d'oro! ${clock}` : clock, t <= 10);
+    const [warm, final] = MATCH_MUSIC.soccerSecondsLeft;
+    setMusicLevel(this.golden || t <= final ? 2 : t <= warm ? 1 : 0);
     if (this.timeLeft > 0 || !this.authority) return;
     if (this.golden || this.score[0] !== this.score[1]) this.endMatch();
     else this.startGolden();

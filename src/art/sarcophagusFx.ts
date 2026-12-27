@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { TEX } from './index';
 import { dustPuff } from './effects';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Bende che volano via girando (quando si esce dal sarcofago). */
 function bandageBurst(scene: Phaser.Scene, x: number, y: number, depth: number, count: number): void {
@@ -59,7 +60,7 @@ export function playImprison(
       onComplete: () => {
         dustPuff(scene, holder.x, holder.y, -Math.PI / 2, holder.depth - 1);
         dustPuff(scene, holder.x, holder.y, Math.PI / 2, holder.depth - 1);
-        if (shake) scene.cameras.main.shake(120, 0.005);
+        if (shake) shakeScreen(scene, 120, 0.005);
         wobble = scene.tweens.add({ targets: box, angle: { from: -2, to: 2 }, duration: 160, yoyo: true, repeat: -1 });
       },
     });

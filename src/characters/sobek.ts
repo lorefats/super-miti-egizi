@@ -3,6 +3,7 @@ import { TEX } from '../art';
 import { groundRing, hitSpark, isOnScreen, waterSplash } from '../art/effects';
 import { FieldEffect } from '../entities/FieldEffect';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Altezza da terra a cui si chiudono le fauci. */
 const BITE_HEIGHT = 44;
@@ -35,7 +36,7 @@ export const sobek: CharacterModule = {
     scene.time.delayedCall(110, () => waterSplash(scene, bx, by + BITE_HEIGHT, 6, user.y + 3));
 
     for (const h of hits) hitSpark(scene, h.x, h.y - 60, h.y + 2);
-    if (hits.length > 0 && (user.isHuman || hits.some((h) => h.isHuman))) scene.cameras.main.shake(90, 0.004);
+    if (hits.length > 0 && (user.isHuman || hits.some((h) => h.isHuman))) shakeScreen(scene, 90, 0.004);
   },
 
   /**
@@ -79,7 +80,7 @@ export const sobek: CharacterModule = {
           t.push?.(away.x, away.y);
           hitSpark(scene, t.x, t.y - 60, t.y + 2);
         }
-        if (user.isHuman || hits.some((h) => h.isHuman)) scene.cameras.main.shake(160, 0.007);
+        if (user.isHuman || hits.some((h) => h.isHuman)) shakeScreen(scene, 160, 0.007);
       },
     });
   },

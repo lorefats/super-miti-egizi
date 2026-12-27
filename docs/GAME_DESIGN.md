@@ -376,11 +376,16 @@ Al "VIA!" anche i bot ci mettono un attimo a partire. In una squadra di soli bot
 - **Effetti** generati dal codice (niente file, funzionano offline): attacchi diversi per tipo di arma
   (fruscio, tiro, lancio), colpi, super, "super carica", sconfitta in sabbia, gioielli, bauli, conto alla rovescia,
   vittoria/sconfitta, gol e calci, sarcofagi e premi, pulsanti. I suoni lontani dallo schermo si sentono più piano.
-- **Musica** solo nei menu: un motivetto originale con scala "egizia", corde pizzicate, bordone e tamburo. In partita c'è silenzio
-  di musica, così si sentono bene gli effetti.
+- **Musica** originale con scala "egizia" (`src/audio/themes.ts`). Nei menu un motivetto con corde pizzicate, bordone e tamburo.
+  **In partita** parte al "VIA!" e cresce in tre livelli: calma, si scalda (in Solo da 5 rimasti, in Duo da 3 squadre, nel Calcio a
+  75 secondi dalla fine) e finale (3 rimasti, 2 squadre, tempesta che copre tutto, ultimi 30 secondi o gol d'oro). Si ferma quando la
+  tua partita finisce e riparte se resti a guardare. In Allenamento e nel tutorial resta calma. Con il menu di pausa si abbassa.
 - **Vibrazione** quando vieni colpito, lanci la super, la super è carica, vinci, vieni sconfitto, fai gol, apri un sarcofago
   (solo Android: il browser di iPhone non permette la vibrazione).
-- **Impostazioni** (Lobby): interruttori Suoni, Musica, Vibrazione e **Gira schermo**, salvati sul telefono,
+- **Lampi** a tutto schermo (gol, super, premi): mai del tutto coprenti. Con **"Meno lampi"** spariscono, insieme alle scosse dello
+  schermo; è già acceso per chi sul telefono ha scelto "Riduci movimento".
+- **Impostazioni** (Lobby, e senza la colonna dei pulsanti anche nel menu di pausa): volume della **Musica** e degli **Effetti**
+  (10 tacche, 0 = spento), Vibrazione, **Meno lampi** e **Gira schermo**, salvati sul telefono,
   e i pulsanti **Codice regalo** (sezione 16), **Salva i progressi** e **Ripristina i progressi** (sezione 17),
   **Rifai il tutorial** (sezione 18).
 

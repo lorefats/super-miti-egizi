@@ -5,6 +5,7 @@
  */
 
 import { ROSTER, isPlayable } from '../data/characters';
+import { VOLUME } from '../data/audio';
 import { SOCCER } from '../data/soccer';
 import { getSkin, skinPrice, type Look, type SkinId } from '../data/skins';
 import { GIFT_CODES } from '../data/gifts';
@@ -69,7 +70,7 @@ export interface SaveData {
   roadClaimed: number[];
   /** sarcofagi di tipo deciso (dal Cammino o dal 2° posto), da aprire prima di quelli a sorpresa */
   sarcophagusQueue: SarcophagusTier[];
-  /** Impostazioni: suoni, musica, vibrazione e "Gira schermo" accesi o spenti */
+  /** Impostazioni di questo telefono (non fanno parte del codice di backup) */
   settings: Settings;
   /** nome scelto dal giocatore (vuoto = non l'ha ancora scelto) */
   playerName: string;
@@ -98,9 +99,12 @@ export interface ChristmasProgress {
 export type ChristmasPrize = { snowballs: number; characterId?: string; scarabs?: number };
 
 export interface Settings {
-  sound: boolean;
-  music: boolean;
+  /** volume di musica ed effetti: da 0 (spento) a VOLUME.steps */
+  musicVolume: number;
+  sfxVolume: number;
   vibration: boolean;
+  /** "Meno lampi": niente lampi né scosse a tutto schermo */
+  lessFlashes: boolean;
   /** "Gira schermo": col telefono in verticale il gioco si ruota da solo in orizzontale */
   rotateScreen: boolean;
 }
@@ -151,7 +155,14 @@ function emptySave(): SaveData {
     unlocked: [STARTER],
     roadClaimed: [],
     sarcophagusQueue: [],
-    settings: { sound: true, music: true, vibration: true, rotateScreen: false },
+    settings: {
+      musicVolume: VOLUME.normal,
+      sfxVolume: VOLUME.normal,
+      vibration: true,
+      // chi sul telefono ha già scelto "Riduci movimento" parte con meno lampi
+      lessFlashes: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+      rotateScreen: false,
+    },
     playerName: '',
     christmas: { season: christmasSeason(), snowballs: 0, claimed: [], snowMap: true },
     skins: { owned: [], equipped: {} },
@@ -200,9 +211,15 @@ function migrate(raw: unknown): SaveData {
   }
   // Versione 2 → 3: arrivano le impostazioni (se mancano: tutto acceso)
   // Versione 4 → 5: arriva "Gira schermo" (se manca: spento)
+  // Versione 8 → 9: "Suoni" e "Musica" non sono più sì/no ma volumi (chi li aveva spenti li ritrova a zero), e arriva "Meno lampi"
   if (r.settings && typeof r.settings === 'object') {
-    for (const k of ['sound', 'music', 'vibration', 'rotateScreen'] as const) {
-      if (typeof r.settings[k] === 'boolean') data.settings[k] = r.settings[k];
+    const s: Partial<Settings> & { sound?: unknown; music?: unknown } = r.settings;
+    const volume = (v: unknown, old: unknown) =>
+      typeof v === 'number' && v >= 0 ? Math.min(VOLUME.steps, Math.round(v)) : old === false ? 0 : VOLUME.normal;
+    data.settings.musicVolume = volume(s.musicVolume, s.music);
+    data.settings.sfxVolume = volume(s.sfxVolume, s.sound);
+    for (const k of ['vibration', 'lessFlashes', 'rotateScreen'] as const) {
+      if (typeof s[k] === 'boolean') data.settings[k] = s[k];
     }
   }
   // Versione 3 → 4: arriva il nome del giocatore (se manca: nessun nome, si mostra "Giocatore")
@@ -331,8 +348,8 @@ class SaveManagerImpl {
     return this.data.settings;
   }
 
-  setSetting(key: keyof Settings, on: boolean): void {
-    this.data.settings[key] = on;
+  setSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
+    this.data.settings[key] = value;
     this.save();
   }
 

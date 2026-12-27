@@ -3,6 +3,7 @@ import { TEX } from '../art';
 import { dustPuff, hitSpark, isOnScreen } from '../art/effects';
 import type { Player } from '../entities/Player';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Altezza da terra a cui chiude le fauci. */
 const BITE_HEIGHT = 56;
@@ -79,7 +80,7 @@ export const ammit: CharacterModule = {
           hitSpark(scene, t.x, t.y - 60, t.y + 2);
           if (t.kind === 'personaggio' && !t.isAlive()) ate = true;
         }
-        if (user.isHuman || hits.some((h) => h.isHuman)) scene.cameras.main.shake(140, 0.006);
+        if (user.isHuman || hits.some((h) => h.isHuman)) shakeScreen(scene, 140, 0.006);
         if (!ate || !user.isAlive()) return;
         // ha mangiato un cuore: vita piena e diventa più grande
         user.heal(1);

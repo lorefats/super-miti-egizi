@@ -5,6 +5,7 @@ import { DEPTH } from '../config';
 import { Projectile } from '../entities/Projectile';
 import type { Player } from '../entities/Player';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Altezza da terra a cui volano i geroglifici. */
 const GLYPH_HEIGHT = 66;
@@ -117,7 +118,7 @@ export const thoth: CharacterModule = {
       for (let i = 0; i < p.ringGlyphs; i++) {
         shootGlyph(user, (i / p.ringGlyphs) * Math.PI * 2, i, ring, p.ringRange);
       }
-      if (user.isHuman || near.some((h) => h.isHuman)) scene.cameras.main.shake(120, 0.005);
+      if (user.isHuman || near.some((h) => h.isHuman)) shakeScreen(scene, 120, 0.005);
     });
   },
 };

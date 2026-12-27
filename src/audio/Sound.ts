@@ -140,7 +140,7 @@ const lastPlayed = new Map<SfxName, number>();
 
 /** Suona un effetto (a volume pieno: pulsanti, cose del tuo personaggio, musichette). */
 export function playSfx(name: SfxName, volume = 1): void {
-  if (!SaveManager.getSettings().sound) return;
+  if (SaveManager.getSettings().sfxVolume <= 0) return;
   const c = audioContext();
   if (!c || !audioRunning()) return;
   // lo stesso suono tante volte insieme diventerebbe un frastuono

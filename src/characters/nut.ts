@@ -4,6 +4,7 @@ import { dustPuff, groundRing, hitSpark, isOnScreen } from '../art/effects';
 import { DEPTH } from '../config';
 import { LOB_MIN } from '../ui/AimIndicator';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Scoppio di scintille dorate. */
 function starBurst(scene: Phaser.Scene, x: number, y: number, count: number): void {
@@ -117,7 +118,7 @@ export const nut: CharacterModule = {
             groundRing(scene, x, y, p.meteorRadius, 0xff7b1c, 300);
             dustPuff(scene, x, y, -Math.PI / 2, y);
             starBurst(scene, x, y, 6);
-            if (user.isHuman && i % 3 === 0) scene.cameras.main.shake(80, 0.004);
+            if (user.isHuman && i % 3 === 0) shakeScreen(scene, 80, 0.004);
           },
         });
       });

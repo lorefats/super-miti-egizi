@@ -4,6 +4,7 @@ import { groundRing, hitSpark, isOnScreen } from '../art/effects';
 import { FieldEffect } from '../entities/FieldEffect';
 import type { Player } from '../entities/Player';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Altezza da terra da cui esce il fuoco (la bocca). */
 const MOUTH_HEIGHT = 110;
@@ -59,7 +60,7 @@ export const sekhmet: CharacterModule = {
     for (let i = 0; i < 3; i++) {
       scene.time.delayedCall(i * 120, () => groundRing(scene, user.x, user.y, p.roarRadius * (0.6 + i * 0.2), 0xff7b1c, 450));
     }
-    if (user.isHuman || scared.some((t) => t.isHuman)) scene.cameras.main.shake(300, 0.008);
+    if (user.isHuman || scared.some((t) => t.isHuman)) shakeScreen(scene, 300, 0.008);
 
     // criniera di fuoco finché dura la furia
     const aura = scene.add.particles(0, 0, TEX.fiamma, {

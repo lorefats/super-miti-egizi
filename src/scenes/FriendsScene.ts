@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { startMenuMusic } from '../audio/Music';
 import { playSfx } from '../audio/Sound';
 import { TEX, characterTexture } from '../art';
 import { lookFromNet } from '../data/skins';
@@ -34,6 +35,7 @@ export class FriendsScene extends Phaser.Scene {
   }
 
   create(): void {
+    startMenuMusic();
     const { width: W, height: H } = this.scale;
     this.goingToMatch = false;
     this.unsubscribe = [];

@@ -3,6 +3,7 @@ import { hitSpark } from '../art/effects';
 import { Obelisk } from '../entities/Obelisk';
 import { Projectile } from '../entities/Projectile';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Altezza da terra a cui vola il martello. */
 const HAMMER_HEIGHT = 60;
@@ -31,7 +32,7 @@ export const ptah: CharacterModule = {
         if (target.team === user.team) return;
         combat.damage(user, target, damage);
         hitSpark(scene, x, y - HAMMER_HEIGHT, y + 2);
-        if (user.isHuman) scene.cameras.main.shake(70, 0.003);
+        if (user.isHuman) shakeScreen(scene, 70, 0.003);
       },
     });
   },

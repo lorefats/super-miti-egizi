@@ -170,7 +170,7 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 - [x] **10. Dopo la sconfitta in Solo**: guarda la partita o torna alla Lobby
 - [x] **11. Calcio**: vita piena dopo il gol, conto alla rovescia, gol d'oro
 - [x] **12. Risultati** con danni, eliminazioni e miglior dio della partita
-- [ ] **13. Musica in partita**, volumi separati, "meno lampi"
+- [x] **13. Musica in partita**, volumi separati, "meno lampi"
 
 **D — Voglia di tornare**
 - [ ] **14. Tre missioni al giorno**

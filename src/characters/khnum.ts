@@ -4,6 +4,7 @@ import type { Damageable } from '../entities/Combat';
 import { Golem } from '../entities/Golem';
 import { Projectile } from '../entities/Projectile';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Altezza da terra a cui vola il vaso, e le schegge. */
 const POT_HEIGHT = 62;
@@ -90,6 +91,6 @@ export const khnum: CharacterModule = {
       punchDelay: p.punchDelay,
       sight: p.sight,
     });
-    if (user.isHuman) scene.cameras.main.shake(120, 0.004);
+    if (user.isHuman) shakeScreen(scene, 120, 0.004);
   },
 };

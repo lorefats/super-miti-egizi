@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { dustPuff, hitSpark, isOnScreen } from '../art/effects';
 import type { Player } from '../entities/Player';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** A che distanza dal nemico atterra (pixel). */
 const LAND_GAP = 85;
@@ -94,7 +95,7 @@ export const bastet: CharacterModule = {
             }
           });
         }
-        if (user.isHuman || near.some((h) => h.isHuman)) scene.cameras.main.shake(120, 0.005);
+        if (user.isHuman || near.some((h) => h.isHuman)) shakeScreen(scene, 120, 0.005);
       },
     });
   },

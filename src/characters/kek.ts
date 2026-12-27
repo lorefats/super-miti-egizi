@@ -2,6 +2,7 @@ import { TEX } from '../art';
 import { hitSpark } from '../art/effects';
 import { Projectile } from '../entities/Projectile';
 import type { CharacterModule } from './types';
+import { flashScreen } from '../ui/screenFx';
 
 /** Altezza da terra a cui galleggiano le bolle. */
 const BUBBLE_HEIGHT = 50;
@@ -46,7 +47,7 @@ export const kek: CharacterModule = {
       t.blind?.(p.seconds);
     }
     // le luci si spengono di colpo; restano i suoi occhi gialli
-    if (user.isHuman) scene.cameras.main.flash(350, 30, 15, 60);
+    if (user.isHuman) flashScreen(scene, 350, 30, 15, 60);
     for (const dx of [-12, 12]) {
       const eye = scene.add.image(user.x + dx, user.y - 140, TEX.bagliore).setTint(0xffd60a).setScale(0.2).setDepth(user.y + 10);
       scene.tweens.add({ targets: eye, scale: 0.7, alpha: 0, duration: 700, onComplete: () => eye.destroy() });

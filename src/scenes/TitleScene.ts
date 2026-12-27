@@ -9,6 +9,7 @@ import { createGoldButton } from '../ui/GoldButton';
 import { showToast } from '../ui/Toast';
 import { askInstall, canOfferInstall } from '../pwa/install';
 import { SaveManager } from '../save/SaveManager';
+import { shakeScreen } from '../ui/screenFx';
 
 /**
  * Schermata iniziale con il logo (sezione 1): il sarcofago cade giù, socchiude il coperchio
@@ -69,7 +70,7 @@ export class TitleScene extends Phaser.Scene {
       duration: 800,
       ease: 'Bounce.out',
       onComplete: () => {
-        this.cameras.main.shake(140, 0.006);
+        shakeScreen(this, 140, 0.006);
         this.dust(W / 2, cy + (LOGO_SIZE.height / 2) * scale);
         this.time.delayedCall(350, () => this.openAndWink());
       },

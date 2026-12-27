@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { stopMenuMusic } from '../audio/Music';
+import { setMusicLevel, startMatchMusic, stopMusic, type MusicLevel } from '../audio/Music';
+import { MATCH_MUSIC } from '../data/audio';
 import { COLOR_VARIANTS } from '../art/palette';
 import { CAMERA_LERP } from '../config';
 import type { MapData, ZoneData } from '../data/maps';
@@ -46,6 +47,7 @@ import { goTo, outlinedText } from '../ui/MenuKit';
 import { MapView } from './MapView';
 import { summarizeMatch } from './matchSummary';
 import type { MatchResult, ResultsData } from './ResultsScene';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Le mappe della battaglia (il nome serve per dirla agli amici). A ogni partita se ne sceglie una a caso. */
 const MAPS: Record<string, MapData> = { valle: MAPPA_VALLE, nilo: MAPPA_NILO };
@@ -129,7 +131,7 @@ export class MatchScene extends Phaser.Scene {
   }
 
   create(): void {
-    stopMenuMusic();
+    stopMusic();
     this.combat = new Combat();
     this.currentZone = null;
     this.fighters = [];
@@ -510,7 +512,9 @@ export class MatchScene extends Phaser.Scene {
       onGo: () => {
         this.intro = false;
         for (const b of bots) b.frozen = false;
-        if (!this.finished) this.controls.setEnabled(true);
+        if (this.finished) return;
+        this.controls.setEnabled(true);
+        startMatchMusic();
       },
     });
   }
@@ -528,6 +532,13 @@ export class MatchScene extends Phaser.Scene {
   private updateRemaining(): void {
     if (this.mode === 'duo') this.hud.setRemaining(this.aliveTeams(), 'Squadre');
     else this.hud.setRemaining(this.aliveCount());
+  }
+
+  /** La musica si scalda quando si resta in pochi e quando la tempesta copre tutto. */
+  private musicLevel(): MusicLevel {
+    const left = this.aliveTeams();
+    const [warm, final] = this.mode === 'duo' ? MATCH_MUSIC.duoLeft : MATCH_MUSIC.soloLeft;
+    return !this.storm.next || left <= final ? 2 : left <= warm ? 1 : 0;
   }
 
   /** Il compagno di squadra ancora in piedi (Duo), oppure null. */
@@ -647,6 +658,7 @@ export class MatchScene extends Phaser.Scene {
       onExit: this.net?.isHost ? null : () => this.leaveNow(),
     });
     this.watch(this.someoneToWatch());
+    if (!this.leaving) startMatchMusic(this.musicLevel());
   }
 
   // ------------------------------------------------------------------ fine partita
@@ -690,6 +702,7 @@ export class MatchScene extends Phaser.Scene {
   /** Salva subito coppe e premi e prepara i dati per i Risultati. */
   private saveResult(place: number): void {
     this.finished = true;
+    stopMusic();
     this.controls.setEnabled(false);
 
     const characterId = this.player.stats.id;
@@ -838,13 +851,14 @@ export class MatchScene extends Phaser.Scene {
     this.stormTick += dt;
     if (this.stormTick >= 1) {
       this.stormTick -= 1;
+      setMusicLevel(this.musicLevel());
       // Prima chi ha meno vita: quando la tempesta copre tutto e si cade insieme, vince chi ne ha di più.
       // Con gli amici la vita la toglie il capo stanza (sugli altri telefoni questo colpo non conta).
       const outside = this.fighters.filter((f) => storm.isInside(f.x, f.y)).sort((a, b) => a.healthLeft() - b.healthLeft());
       for (const f of outside) {
         if (!f.isTargetable()) continue;
         f.takeDamage(storm.damage);
-        if (f === this.player) this.cameras.main.shake(90, 0.004);
+        if (f === this.player) shakeScreen(this, 90, 0.004);
       }
     }
     const inStorm = this.player.isAlive() && storm.isInside(this.player.x, this.player.y);

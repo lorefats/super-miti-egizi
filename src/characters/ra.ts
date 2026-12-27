@@ -5,6 +5,7 @@ import { DEPTH } from '../config';
 import type { Damageable } from '../entities/Combat';
 import { Projectile } from '../entities/Projectile';
 import type { CharacterModule } from './types';
+import { flashScreen } from '../ui/screenFx';
 
 /** Altezza da terra a cui vola il disco solare, e a cui passa la barca. */
 const ORB_HEIGHT = 64;
@@ -93,7 +94,7 @@ export const ra: CharacterModule = {
         fireBurst(scene, t.x, t.y, 60);
       });
     }
-    if (user.isHuman) scene.cameras.main.flash(300, 255, 220, 140);
+    if (user.isHuman) flashScreen(scene, 300, 255, 220, 140);
 
     const beam = scene.add.graphics().setDepth(DEPTH.overhead - 50);
     const boat = scene.add

@@ -10,6 +10,7 @@ import { SaveManager } from '../save/SaveManager';
 import { createCharacterPose } from '../ui/CharacterPose';
 import { backButton, currencyPill, goTo, makePressable, outlinedText, sparkBurst, sunRays } from '../ui/MenuKit';
 import { showToast } from '../ui/Toast';
+import { flashScreen } from '../ui/screenFx';
 
 /** Distanza tra due tappe e margini della strada (pixel). */
 const STEP_GAP = 250;
@@ -400,7 +401,7 @@ export class TrophyRoadScene extends Phaser.Scene {
       });
     });
     this.time.delayedCall(2300, () => {
-      this.cameras.main.flash(500, 255, 230, 160);
+      flashScreen(this, 500, 255, 230, 160);
       this.tweens.add({ targets: rays, scale: 1, duration: 700, ease: 'Back.out' });
       this.tweens.add({ targets: rays, angle: 360, duration: 16000, repeat: -1 });
       const hero = createCharacterPose(this, characterId, W / 2, horizon - 10).container.setScale(0);

@@ -13,6 +13,7 @@ import { createCharacterPose } from '../ui/CharacterPose';
 import { addChristmasLook } from '../ui/ChristmasLook';
 import { SaveManager } from '../save/SaveManager';
 import type { MatchSummary } from './matchSummary';
+import { flashScreen } from '../ui/screenFx';
 
 /** Il mio risultato. `playerCount` = giocatori (Solo) o squadre (Duo). `score` = gol (tuoi, loro) nel Calcio. */
 export type MatchResult = MatchReward & {
@@ -284,7 +285,7 @@ export class ResultsScene extends Phaser.Scene {
     });
     snow.setDepth(9002);
     parts.push(snow);
-    this.cameras.main.flash(300, 255, 255, 255);
+    flashScreen(this, 300, 255, 255, 255);
     const ok = createGoldButton(this, W / 2, H / 2 + 208, 'Evviva!', () => {
       for (const p of parts) p.destroy();
       this.showChristmasPrizes(prizes.slice(1));
@@ -298,7 +299,7 @@ export class ResultsScene extends Phaser.Scene {
   /** Il personaggio ha appena raggiunto 1000 coppe: Prestigio 1 con il suo titolo. */
   private showPrestige(cx: number, hero: Phaser.GameObjects.Container): void {
     const data = getCharacter(this.result.characterId);
-    this.cameras.main.flash(400, 255, 230, 160);
+    flashScreen(this, 400, 255, 230, 160);
     const halo = this.add.image(hero.x, hero.y - 170, TEX.bagliore).setTint(PALETTE.oro).setBlendMode(Phaser.BlendModes.ADD).setScale(0);
     this.children.moveBelow(halo, hero);
     this.tweens.add({ targets: halo, scale: 5, alpha: 0.7, duration: 600, ease: 'Back.out' });

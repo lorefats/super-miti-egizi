@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { stopMenuMusic } from '../audio/Music';
+import { startMatchMusic, stopMusic } from '../audio/Music';
 import { playSfx, vibrate } from '../audio/Sound';
 import { TEX } from '../art';
 import { PALETTE, css } from '../art/palette';
@@ -21,6 +21,7 @@ import { HitArrows } from '../ui/HitArrows';
 import { PlayerControls } from '../ui/PlayerControls';
 import { TutorialGuide, type HandHint } from '../ui/TutorialGuide';
 import { MapView } from './MapView';
+import { shakeScreen } from '../ui/screenFx';
 
 type Point = { x: number; y: number };
 
@@ -66,7 +67,7 @@ export class TutorialScene extends Phaser.Scene {
   }
 
   create(): void {
-    stopMenuMusic();
+    startMatchMusic(); // resta al livello calmo
     this.storm = null;
     this.stormTick = 0;
     this.beacon = null;
@@ -311,7 +312,7 @@ export class TutorialScene extends Phaser.Scene {
     const s = TUTORIAL.storm;
     if (!this.finished && this.storm.isInside(me.x, me.y) && me.healthFraction() > s.minHealthFraction) {
       me.takeDamage(me.maxHealth * s.damageFraction);
-      this.cameras.main.shake(90, 0.004);
+      shakeScreen(this, 90, 0.004);
     }
   }
 
@@ -344,6 +345,7 @@ export class TutorialScene extends Phaser.Scene {
     SaveManager.finishTutorial();
     this.time.delayedCall(900, () => {
       this.guide.hide();
+      stopMusic();
       playSfx('victory');
       vibrate('victory');
       const { width: W, height: H } = this.scale;

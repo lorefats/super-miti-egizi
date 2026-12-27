@@ -6,6 +6,7 @@ import { FieldEffect } from '../entities/FieldEffect';
 import { Projectile } from '../entities/Projectile';
 import type { Player } from '../entities/Player';
 import type { CharacterModule } from './types';
+import { flashScreen } from '../ui/screenFx';
 
 /** Altezza da terra a cui vola l'ankh. */
 const ANKH_HEIGHT = 62;
@@ -89,7 +90,7 @@ export const iside: CharacterModule = {
     }
     dome.setScale(0.2);
     scene.tweens.add({ targets: dome, scale: 1, duration: 300, ease: 'Back.out' });
-    if (user.isHuman) scene.cameras.main.flash(200, 230, 210, 255);
+    if (user.isHuman) flashScreen(scene, 200, 230, 210, 255);
 
     const fx = new FieldEffect(
       scene,

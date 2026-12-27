@@ -50,6 +50,9 @@ export const SUPER_BUTTON = {
   deadZone: 0.25,
 };
 
+/** Lampi a tutto schermo (gol, super): quanto coprono all'inizio (0-1). */
+export const SCREEN_FLASH_ALPHA = 0.5;
+
 /** Pulsante di pausa (in alto a destra durante la partita). */
 export const PAUSE_BUTTON = {
   radius: 34,

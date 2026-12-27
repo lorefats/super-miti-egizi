@@ -5,6 +5,7 @@ import { DEPTH } from '../config';
 import { Projectile } from '../entities/Projectile';
 import { FieldEffect } from '../entities/FieldEffect';
 import type { CharacterModule } from './types';
+import { flashScreen } from '../ui/screenFx';
 
 /** Nome del potere dato dalla super (lo legge anche Player.seesAll). */
 const EYE = 'occhio';
@@ -58,7 +59,7 @@ export const horus: CharacterModule = {
     const seconds = user.stats.super.params.seconds;
     const scene = user.scene;
     user.addBuff(EYE, seconds);
-    if (user.isHuman) scene.cameras.main.flash(250, 255, 220, 140);
+    if (user.isHuman) flashScreen(scene, 250, 255, 220, 140);
     if (!isOnScreen(scene, user.x, user.y) && !user.isHuman) return;
 
     // un grande occhio appare nel cielo sopra di lui e lo segue

@@ -3,6 +3,7 @@ import { TEX } from '../art';
 import { dustPuff, hitSpark, isOnScreen } from '../art/effects';
 import { FieldEffect } from '../entities/FieldEffect';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Ogni quanti pixel spunta una roccia lungo l'onda d'urto. */
 const ROCK_STEP = 46;
@@ -41,7 +42,7 @@ export const geb: CharacterModule = {
         hitSpark(scene, t.x, t.y - 50, t.y + 2);
       });
     }
-    if (user.isHuman && hits.length > 0) scene.cameras.main.shake(80, 0.003);
+    if (user.isHuman && hits.length > 0) shakeScreen(scene, 80, 0.003);
     if (!isOnScreen(scene, user.x, user.y)) return;
     for (let d = 50; d <= length; d += ROCK_STEP) {
       popRock(scene, user.x + cos * d, user.y + sin * d, (d / w.params.waveSpeed) * 1000, 0.55 + (d / w.range) * 0.25);
@@ -62,7 +63,7 @@ export const geb: CharacterModule = {
       combat.damage(user, t, user.scaledDamage(p.damage));
       hitSpark(scene, t.x, t.y - 60, t.y + 2);
     }
-    if (user.isHuman || inside.some((t) => t.isHuman)) scene.cameras.main.shake(180, 0.006);
+    if (user.isHuman || inside.some((t) => t.isHuman)) shakeScreen(scene, 180, 0.006);
 
     // l'anello: rocce vere (muri) tutte attaccate, così non si passa
     const count = Math.ceil((Math.PI * 2 * r) / (PRISON_ROCK - 6));

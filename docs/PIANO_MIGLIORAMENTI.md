@@ -43,7 +43,7 @@ Regole da non dimenticare:
 | 10 | Dopo la sconfitta: guarda la partita o esci | ✅ |
 | 11 | Calcio: vita piena dopo il gol, gol d'oro, gol troppo veloci | ✅ |
 | 12 | Risultati con danni, eliminazioni e miglior dio | ✅ |
-| 13 | Musica in partita, volumi separati, "meno lampi" | |
+| 13 | Musica in partita, volumi separati, "meno lampi" | ✅ |
 | **D** | **Voglia di tornare** | |
 | 14 | Tre missioni al giorno | |
 | 15 | Statistiche per dio e medaglie | |
@@ -118,6 +118,9 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
 - **Miglior dio della partita:** conta quanto si combatte, non il posto: 1 punto per danno, 1500 per avversario sconfitto, 5000 per gol.
   Così anche chi arriva quinto può essere il migliore. Uscendo prima si vede il migliore "finora".
 - **Conti con gli amici:** i danni li sa solo il capo stanza, che li manda a tutti ogni secondo (messaggio `conti`) e subito quando un amico finisce.
+- **Musica in partita:** la stessa musica a tre livelli che si aggiungono, sempre a inizio battuta e con una rullata prima di salire.
+- **Volumi:** al posto di "Suoni sì/no" e "Musica sì/no" ci sono due barre. Chi li aveva spenti li ritrova a zero. Si cambiano anche dal menu di pausa.
+- **Meno lampi:** tutti i lampi e le scosse passano da `src/ui/screenFx.ts`. Anche con l'opzione spenta un lampo copre al massimo metà schermo.
 
 ## Come provare (per chi riprende il lavoro)
 

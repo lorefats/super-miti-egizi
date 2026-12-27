@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { stopMenuMusic } from '../audio/Music';
+import { startMatchMusic } from '../audio/Music';
 import { CAMERA_LERP, DEPTH } from '../config';
 import { ROSTER, getCharacter, isPlayable } from '../data/characters';
 import { MAPPA_ALLENAMENTO, TRAINING } from '../data/training';
@@ -73,7 +73,7 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   create(): void {
-    stopMenuMusic();
+    startMatchMusic(); // resta al livello calmo
     const map = MAPPA_ALLENAMENTO;
     this.combat = new Combat();
     this.view = new MapView(this, map, this.combat);

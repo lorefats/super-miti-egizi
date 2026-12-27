@@ -3,12 +3,15 @@
 // quindi funzionano anche offline. Quando arriveranno suoni veri in public/assets/ basterà cambiare
 // src/audio/Sound.ts, il resto del gioco non se ne accorge.
 
-import { AUDIO } from '../data/audio';
+import { AUDIO, VOLUME } from '../data/audio';
+import { SaveManager } from '../save/SaveManager';
 
 let ctx: AudioContext | null = null;
 let sfxBus: GainNode | null = null;
 let musicBus: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
+/** la musica è abbassata (menu di pausa) */
+let soft = false;
 
 /** Crea l'AudioContext la prima volta che serve. Restituisce null se il browser non ha l'audio. */
 export function audioContext(): AudioContext | null {
@@ -20,17 +23,45 @@ export function audioContext(): AudioContext | null {
   } catch {
     return null;
   }
+  // un "limitatore" prima dell'uscita: tanti suoni insieme a volume alto non gracchiano
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -8;
+  limiter.knee.value = 6;
+  limiter.ratio.value = 12;
+  limiter.attack.value = 0.003;
+  limiter.release.value = 0.15;
+  limiter.connect(ctx.destination);
   sfxBus = ctx.createGain();
-  sfxBus.gain.value = AUDIO.sfxVolume;
-  sfxBus.connect(ctx.destination);
+  sfxBus.gain.value = 0;
+  sfxBus.connect(limiter);
   musicBus = ctx.createGain();
-  musicBus.gain.value = AUDIO.musicVolume;
-  musicBus.connect(ctx.destination);
+  musicBus.gain.value = 0;
+  musicBus.connect(limiter);
+  applyVolumes();
   // un secondo di rumore bianco, riusato per sabbia, colpi, fruscii
   noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = noiseBuffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   return ctx;
+}
+
+/** Quanto suona forte un canale con la barra a `level` tacche, se a quella normale suona `normal`. */
+function gainAt(level: number, normal: number): number {
+  return normal * (level / VOLUME.normal) ** VOLUME.curve;
+}
+
+/** Mette effetti e musica ai volumi scelti nelle Impostazioni. */
+export function applyVolumes(): void {
+  if (!ctx || !sfxBus || !musicBus) return;
+  const { sfxVolume, musicVolume } = SaveManager.getSettings();
+  sfxBus.gain.setTargetAtTime(gainAt(sfxVolume, AUDIO.sfxVolume), ctx.currentTime, 0.03);
+  musicBus.gain.setTargetAtTime(gainAt(musicVolume, AUDIO.musicVolume) * (soft ? AUDIO.pausedMusic : 1), ctx.currentTime, 0.08);
+}
+
+/** Abbassa la musica (menu di pausa aperto) o la riporta al suo volume. */
+export function softenMusic(on: boolean): void {
+  soft = on;
+  applyVolumes();
 }
 
 /** L'audio è pronto a suonare (il browser lo sblocca solo dopo il primo tocco). */

@@ -5,6 +5,7 @@ import { DEPTH } from '../config';
 import { Projectile } from '../entities/Projectile';
 import { NUMBER_COLORS, showDamageNumber } from '../ui/DamageNumber';
 import type { CharacterModule } from './types';
+import { flashScreen } from '../ui/screenFx';
 
 /** Altezza da terra a cui vola la piuma. */
 const FEATHER_HEIGHT = 64;
@@ -75,7 +76,7 @@ export const maat: CharacterModule = {
         const pct = Math.round(diff * 100);
         showDamageNumber(scene, target.x, target.y - 160, pct, { color: NUMBER_COLORS.hurt, prefix: '−', suffix: '%' });
         showDamageNumber(scene, user.x, user.y - 160, pct, { color: NUMBER_COLORS.heal, prefix: '+', suffix: '%' });
-        if (user.isHuman || target.isHuman) scene.cameras.main.flash(200, 255, 230, 160);
+        if (user.isHuman || target.isHuman) flashScreen(scene, 200, 255, 230, 160);
       }
       scene.tweens.add({ targets: [scale, glow], alpha: 0, delay: 500, duration: 300, onComplete: () => (scale.destroy(), glow.destroy()) });
     });

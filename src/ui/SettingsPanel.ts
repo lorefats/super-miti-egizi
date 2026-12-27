@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { PALETTE, css } from '../art/palette';
 import { FONT_FAMILY } from '../config';
-import { startMenuMusic, stopMenuMusic } from '../audio/Music';
+import { applyVolumes } from '../audio/engine';
+import { refreshMusic } from '../audio/Music';
 import { playSfx, vibrate } from '../audio/Sound';
-import { SaveManager, type Settings } from '../save/SaveManager';
+import { VOLUME } from '../data/audio';
+import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
 import { GIFT_CODE_MAX_LENGTH } from '../data/gifts';
 import { goTo, makePressable, outlinedText } from './MenuKit';
@@ -11,20 +13,20 @@ import { askReplace, askText, showTextToCopy } from './TextDialog';
 import { applyScreenRotation } from './screenRotation';
 import { showToast } from './Toast';
 
-const PANEL_W = 1010;
-const PANEL_H = 560;
-/** Centro delle due colonne: a sinistra le impostazioni, a destra i pulsanti. */
-const LEFT_X = -245;
-const RIGHT_X = 252;
 const COLUMN_W = 420;
-const FIRST_ROW_Y = -PANEL_H / 2 + 134;
-const ROW_H = 78;
+const ROW_H = 76;
 const DEPTH = 5000;
 
-const ROWS: { key: keyof Settings; label: string }[] = [
-  { key: 'sound', label: 'Suoni' },
-  { key: 'music', label: 'Musica' },
+type VolumeKey = 'musicVolume' | 'sfxVolume';
+type SwitchKey = 'vibration' | 'lessFlashes' | 'rotateScreen';
+
+const VOLUMES: { key: VolumeKey; label: string }[] = [
+  { key: 'musicVolume', label: 'Musica' },
+  { key: 'sfxVolume', label: 'Effetti' },
+];
+const SWITCHES: { key: SwitchKey; label: string }[] = [
   { key: 'vibration', label: 'Vibrazione' },
+  { key: 'lessFlashes', label: 'Meno lampi' },
   { key: 'rotateScreen', label: 'Gira schermo' },
 ];
 
@@ -36,12 +38,19 @@ interface SettingsCallbacks {
 }
 
 /**
- * Pannello Impostazioni. A sinistra gli interruttori (suoni, musica, vibrazione, gira schermo), che si salvano subito;
- * a destra "Codice regalo", il backup ("Salva i progressi", "Ripristina i progressi") e "Rifai il tutorial".
+ * Pannello Impostazioni. A sinistra volumi e interruttori, che si salvano subito; a destra "Codice regalo", il backup
+ * ("Salva i progressi", "Ripristina i progressi") e "Rifai il tutorial".
+ * Senza `callbacks` (dal menu di pausa della partita) c'è solo la colonna di sinistra, senza "Gira schermo".
  */
-export function showSettingsPanel(scene: Phaser.Scene, callbacks: SettingsCallbacks): void {
+export function showSettingsPanel(scene: Phaser.Scene, callbacks?: SettingsCallbacks, onClose?: () => void): void {
   const { width: W, height: H } = scene.scale;
   const parts: Phaser.GameObjects.GameObject[] = [];
+  const switches = callbacks ? SWITCHES : SWITCHES.filter((s) => s.key !== 'rotateScreen');
+  const rows = VOLUMES.length + switches.length;
+  const panelW = callbacks ? 1010 : 530;
+  const panelH = 240 + rows * ROW_H;
+  const firstRowY = -panelH / 2 + 132;
+  const leftX = callbacks ? -245 : 0;
 
   // velo scuro che blocca i tocchi sotto il pannello
   const dim = scene.add.rectangle(0, 0, W, H, PALETTE.bluNotte, 0.65).setOrigin(0).setDepth(DEPTH).setInteractive();
@@ -50,26 +59,27 @@ export function showSettingsPanel(scene: Phaser.Scene, callbacks: SettingsCallba
   const box = scene.add.container(W / 2, H / 2).setDepth(DEPTH + 1);
   parts.push(box);
   const bg = scene.add.graphics();
-  bg.fillStyle(PALETTE.lapislazzuli, 1).fillRoundedRect(-PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 26);
-  bg.lineStyle(6, PALETTE.oro, 1).strokeRoundedRect(-PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 26);
-  bg.fillStyle(PALETTE.oro, 0.45).fillRect(-1.5, FIRST_ROW_Y - 30, 3, PANEL_H - 250);
+  bg.fillStyle(PALETTE.lapislazzuli, 1).fillRoundedRect(-panelW / 2, -panelH / 2, panelW, panelH, 26);
+  bg.lineStyle(6, PALETTE.oro, 1).strokeRoundedRect(-panelW / 2, -panelH / 2, panelW, panelH, 26);
+  if (callbacks) bg.fillStyle(PALETTE.oro, 0.45).fillRect(-1.5, firstRowY - 30, 3, panelH - 250);
   box.add(bg);
-  box.add(outlinedText(scene, 0, -PANEL_H / 2 + 46, 'Impostazioni', 42, css(PALETTE.oro)));
+  box.add(outlinedText(scene, 0, -panelH / 2 + 46, 'Impostazioni', 42, css(PALETTE.oro)));
 
-  ROWS.forEach((row, i) => {
-    const y = FIRST_ROW_Y + i * ROW_H;
-    box.add(scene.add.text(LEFT_X - COLUMN_W / 2, y, row.label, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#FFFFFF' }).setOrigin(0, 0.5));
-    box.add(makeSwitch(scene, LEFT_X + COLUMN_W / 2 - 65, y, row.key));
+  [...VOLUMES, ...switches].forEach((row, i) => {
+    const y = firstRowY + i * ROW_H;
+    const right = leftX + COLUMN_W / 2;
+    box.add(scene.add.text(leftX - COLUMN_W / 2, y, row.label, { fontFamily: FONT_FAMILY, fontSize: '34px', color: '#FFFFFF' }).setOrigin(0, 0.5));
+    box.add(row.key === 'musicVolume' || row.key === 'sfxVolume' ? makeVolume(scene, right - 125, y, row.key) : makeSwitch(scene, right - 65, y, row.key));
   });
 
-  const actions: [string, () => Promise<void> | void][] = [
+  const actions: [string, () => Promise<void> | void][] = callbacks ? [
     ['Codice regalo', () => redeemGift(scene, callbacks.onGift)],
     ['Salva i progressi', () => showBackup(scene)],
     ['Ripristina i progressi', () => restoreBackup(scene, callbacks.onRestored)],
     ['Rifai il tutorial', () => goTo(scene, 'Tutorial')],
-  ];
+  ] : [];
   actions.forEach(([label, onPress], i) => {
-    const b = scene.add.container(RIGHT_X, FIRST_ROW_Y + i * ROW_H);
+    const b = scene.add.container(252, firstRowY + i * ROW_H);
     const g = scene.add.graphics();
     g.fillStyle(PALETTE.turchese, 1).fillRoundedRect(-COLUMN_W / 2, -32, COLUMN_W, 64, 20);
     g.lineStyle(4, PALETTE.bluNotte, 1).strokeRoundedRect(-COLUMN_W / 2, -32, COLUMN_W, 64, 20);
@@ -78,8 +88,9 @@ export function showSettingsPanel(scene: Phaser.Scene, callbacks: SettingsCallba
     box.add(b);
   });
 
-  const close = createGoldButton(scene, W / 2, H / 2 + PANEL_H / 2 - 58, 'Chiudi', () => {
+  const close = createGoldButton(scene, W / 2, H / 2 + panelH / 2 - 58, 'Chiudi', () => {
     for (const p of parts) p.destroy();
+    onClose?.();
   }, 240, 72, 34);
   close.setDepth(DEPTH + 2);
   parts.push(close);
@@ -160,7 +171,7 @@ async function redeemGift(scene: Phaser.Scene, onGift: () => void): Promise<void
 }
 
 /** Interruttore a pillola: verde con "SÌ" quando è acceso, grigio con "NO" quando è spento. */
-function makeSwitch(scene: Phaser.Scene, x: number, y: number, key: keyof Settings): Phaser.GameObjects.Container {
+function makeSwitch(scene: Phaser.Scene, x: number, y: number, key: SwitchKey): Phaser.GameObjects.Container {
   const w = 130;
   const h = 56;
   const c = scene.add.container(x, y);
@@ -183,17 +194,59 @@ function makeSwitch(scene: Phaser.Scene, x: number, y: number, key: keyof Settin
     const on = !SaveManager.getSettings()[key];
     SaveManager.setSetting(key, on);
     draw();
-    if (key === 'music') {
-      if (on) startMenuMusic();
-      else stopMenuMusic();
-    }
-    // una piccola prova di come suona / vibra
-    if (key === 'sound' && on) playSfx('gem');
+    // una piccola prova di come vibra
     if (key === 'vibration' && on) vibrate('super');
+    if (key === 'lessFlashes' && on) showToast(scene, 'Niente più lampi e scosse\ndello schermo!');
     if (key === 'rotateScreen') {
       applyScreenRotation();
       if (on) showToast(scene, 'Con il telefono in verticale\nil gioco si gira da solo!');
     }
+  });
+  return c;
+}
+
+/** Barra del volume a gradini: si tocca o si trascina il dito; toccando l'altoparlante si spegne o si riaccende. */
+function makeVolume(scene: Phaser.Scene, x: number, y: number, key: VolumeKey): Phaser.GameObjects.Container {
+  const icon = 50;
+  const stepW = 21;
+  const w = icon + stepW * VOLUME.steps;
+  const h = 64;
+  const c = scene.add.container(x, y);
+  const g = scene.add.graphics();
+  c.add(g);
+
+  const draw = () => {
+    const level = SaveManager.getSettings()[key];
+    const left = -w / 2;
+    g.clear();
+    // altoparlante, con una croce rossa quando è spento
+    g.fillStyle(level ? 0xffffff : 0x8c94ad, 1);
+    g.fillRect(left + 2, -9, 10, 18).fillTriangle(left + 8, 0, left + 26, -17, left + 26, 17);
+    if (level) g.lineStyle(4, 0xffffff, 1).beginPath().arc(left + 26, 0, 9, -0.9, 0.9).strokePath();
+    else g.lineStyle(5, PALETTE.rossoDeserto, 1).lineBetween(left + 2, -16, left + 30, 16);
+    for (let i = 0; i < VOLUME.steps; i++) {
+      const barH = 14 + (i * 38) / (VOLUME.steps - 1);
+      g.fillStyle(i < level ? PALETTE.oro : 0x4a5578, 1).fillRoundedRect(left + icon + i * stepW, 26 - barH, stepW - 5, barH, 4);
+    }
+  };
+  draw();
+
+  const set = (level: number) => {
+    if (level === SaveManager.getSettings()[key]) return;
+    SaveManager.setSetting(key, level);
+    draw();
+    applyVolumes();
+    if (key === 'musicVolume') refreshMusic();
+    else playSfx('gem');
+  };
+  const touch = (localX: number) => set(Phaser.Math.Clamp(Math.ceil((localX - icon) / stepW), 0, VOLUME.steps));
+  c.setSize(w, h).setInteractive({ useHandCursor: true });
+  c.on('pointerdown', (_p: Phaser.Input.Pointer, localX: number) => {
+    if (localX < icon - 8) set(SaveManager.getSettings()[key] ? 0 : VOLUME.normal);
+    else touch(localX);
+  });
+  c.on('pointermove', (p: Phaser.Input.Pointer, localX: number) => {
+    if (p.isDown && localX >= icon - 8) touch(localX);
   });
   return c;
 }

@@ -13,6 +13,7 @@ import { createCharacterPose } from '../ui/CharacterPose';
 import { createGoldButton } from '../ui/GoldButton';
 import { backButton, currencyPill, goTo, makePressable, menuBackground, outlinedText, sparkBurst } from '../ui/MenuKit';
 import { showToast } from '../ui/Toast';
+import { flashScreen } from '../ui/screenFx';
 
 const COLS = 5;
 const ROWS = 2;
@@ -198,7 +199,7 @@ export class ShopScene extends Phaser.Scene {
     box.add(close);
 
     if (celebrate) {
-      this.cameras.main.flash(200, 255, 240, 190);
+      flashScreen(this, 200, 255, 240, 190);
       sparkBurst(this, box.x + hx, box.y + 20, 28, 240);
       this.tweens.add({ targets: hero, y: feetY - 34, duration: 200, yoyo: true, repeat: 1, ease: 'Quad.out' });
     }

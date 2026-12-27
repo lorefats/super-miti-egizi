@@ -4,6 +4,7 @@ import { groundRing, hitSpark } from '../art/effects';
 import { FieldEffect } from '../entities/FieldEffect';
 import { Projectile } from '../entities/Projectile';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Altezza della palla (all'inizio): rotola appoggiata a terra. */
 const BALL_HEIGHT = 20;
@@ -106,7 +107,7 @@ export const khepri: CharacterModule = {
       scene.time.delayedCall(900, () => burst.destroy());
       const sun = scene.add.image(x, y - 80, TEX.bagliore).setTint(0xffd166).setBlendMode(Phaser.BlendModes.ADD).setDepth(y + 6).setScale(0.5);
       scene.tweens.add({ targets: sun, scale: 3, alpha: 0, duration: 500, onComplete: () => sun.destroy() });
-      if (user.isHuman || hits.some((h) => h.isHuman)) scene.cameras.main.shake(160, 0.007);
+      if (user.isHuman || hits.some((h) => h.isHuman)) shakeScreen(scene, 160, 0.007);
     }
   },
 };

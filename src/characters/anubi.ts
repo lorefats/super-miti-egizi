@@ -3,6 +3,7 @@ import { TEX } from '../art';
 import { hitSpark, isOnScreen } from '../art/effects';
 import { Projectile } from '../entities/Projectile';
 import type { CharacterModule } from './types';
+import { shakeScreen } from '../ui/screenFx';
 
 /** Schiacciamento verticale degli effetti a terra (prospettiva 2.5D). */
 const GROUND_SQUASH = 0.62;
@@ -68,7 +69,7 @@ export const anubi: CharacterModule = {
     const hits = combat.hitArc(user, angle, w.range, w.arcDegrees, user.attackDamage());
     for (const h of hits) hitSpark(scene, h.x, h.y - 60, h.y + 2);
     // tremolio solo se c'entra il giocatore vero (non per i bot che si picchiano lontano)
-    if (hits.length > 0 && (user.isHuman || hits.some((h) => h.isHuman))) scene.cameras.main.shake(70, 0.003);
+    if (hits.length > 0 && (user.isHuman || hits.some((h) => h.isHuman))) shakeScreen(scene, 70, 0.003);
   },
 
   /**

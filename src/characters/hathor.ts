@@ -4,6 +4,7 @@ import { hitSpark, isOnScreen } from '../art/effects';
 import { FieldEffect } from '../entities/FieldEffect';
 import { Projectile } from '../entities/Projectile';
 import type { CharacterModule } from './types';
+import { flashScreen } from '../ui/screenFx';
 
 /** Altezza da terra a cui vola l'onda sonora. */
 const WAVE_HEIGHT = 60;
@@ -72,7 +73,7 @@ export const hathor: CharacterModule = {
     const r = p.radius;
     // cerchio rosa di musica attorno a lei (sul terreno, in prospettiva)
     const ring = scene.add.graphics().setDepth(-950).setScale(1, 0.62);
-    if (user.isHuman) scene.cameras.main.flash(200, 255, 200, 220);
+    if (user.isHuman) flashScreen(scene, 200, 255, 200, 220);
     let tick = 0;
     const fx = new FieldEffect(
       scene,

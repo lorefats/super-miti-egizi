@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { PALETTE, css } from '../art/palette';
+import { softenMusic } from '../audio/engine';
 import { FONT_FAMILY } from '../config';
 import { createGoldButton } from '../ui/GoldButton';
 import { outlinedText } from '../ui/MenuKit';
+import { showSettingsPanel } from '../ui/SettingsPanel';
 
 /** Quello che serve al menu di pausa per parlare con la partita che sta sotto. */
 export interface PauseData {
@@ -18,11 +20,12 @@ export interface PauseData {
 }
 
 const PANEL_W = 620;
-const PANEL_H = 400;
+const MENU_H = 480;
+const CONFIRM_H = 400;
 
 /**
- * Menu di pausa, sopra la partita: "Continua" oppure "Esci", che chiede sempre conferma dicendo quante coppe
- * si perdono. È una scena a parte: così la partita sotto si può fermare del tutto.
+ * Menu di pausa, sopra la partita: "Continua", "Impostazioni" (volumi) oppure "Esci", che chiede sempre conferma
+ * dicendo quante coppe si perdono. È una scena a parte: così la partita sotto si può fermare del tutto.
  */
 export class PauseScene extends Phaser.Scene {
   private info!: PauseData;
@@ -40,6 +43,7 @@ export class PauseScene extends Phaser.Scene {
   create(): void {
     this.box = undefined;
     this.closing = false;
+    softenMusic(true);
     const veil = this.add.rectangle(0, 0, 10, 10, PALETTE.bluNotte, 0.6).setOrigin(0).setInteractive();
     const layout = () => {
       veil.setSize(this.scale.width, this.scale.height);
@@ -56,20 +60,21 @@ export class PauseScene extends Phaser.Scene {
     parent.events.once(Phaser.Scenes.Events.SHUTDOWN, onParentGone);
     this.input.keyboard?.on('keydown-ESC', () => this.close());
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      softenMusic(false);
       this.scale.off(Phaser.Scale.Events.RESIZE, layout);
       parent.events.off(Phaser.Scenes.Events.SHUTDOWN, onParentGone);
     });
   }
 
   /** Il riquadro blu con il bordo d'oro e il titolo. */
-  private newBox(title: string): Phaser.GameObjects.Container {
+  private newBox(title: string, h: number): Phaser.GameObjects.Container {
     this.box?.destroy();
     const box = this.add.container(this.scale.width / 2, this.scale.height / 2);
     this.box = box;
     const g = this.add.graphics();
-    g.fillStyle(PALETTE.lapislazzuli, 1).fillRoundedRect(-PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 28);
-    g.lineStyle(6, PALETTE.oro, 1).strokeRoundedRect(-PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 28);
-    box.add([g, outlinedText(this, 0, -PANEL_H / 2 + 56, title, 50, css(PALETTE.oro))]);
+    g.fillStyle(PALETTE.lapislazzuli, 1).fillRoundedRect(-PANEL_W / 2, -h / 2, PANEL_W, h, 28);
+    g.lineStyle(6, PALETTE.oro, 1).strokeRoundedRect(-PANEL_W / 2, -h / 2, PANEL_W, h, 28);
+    box.add([g, outlinedText(this, 0, -h / 2 + 56, title, 50, css(PALETTE.oro))]);
     box.setScale(0.85);
     this.tweens.add({ targets: box, scale: 1, duration: 160, ease: 'Back.out' });
     return box;
@@ -85,18 +90,25 @@ export class PauseScene extends Phaser.Scene {
 
   private showMenu(): void {
     const online = this.info.online;
-    const box = this.newBox(online ? 'Menu' : 'Pausa');
-    if (online) this.addText(box, -76, 'Con gli amici la partita non si ferma!', 26);
-    box.add(createGoldButton(this, 0, online ? 6 : -24, 'Continua', () => this.close(), 360, 90, 44));
-    box.add(createGoldButton(this, 0, online ? 122 : 104, 'Esci dalla partita', () => this.showConfirm(), 360, 76, 32, 'blu'));
+    const box = this.newBox(online ? 'Menu' : 'Pausa', MENU_H);
+    if (online) this.addText(box, -128, 'Con gli amici la partita non si ferma!', 26);
+    box.add(createGoldButton(this, 0, online ? -58 : -72, 'Continua', () => this.close(), 360, 90, 44));
+    box.add(createGoldButton(this, 0, 46, 'Impostazioni', () => this.openSettings(), 360, 76, 32, 'blu'));
+    box.add(createGoldButton(this, 0, 150, 'Esci dalla partita', () => this.showConfirm(), 360, 76, 32, 'blu'));
+  }
+
+  /** Volumi, vibrazione e "Meno lampi" senza uscire dalla partita. */
+  private openSettings(): void {
+    softenMusic(false); // così si sente il volume vero
+    showSettingsPanel(this, undefined, () => softenMusic(true));
   }
 
   /** "Esci" chiede sempre conferma e dice cosa succede. */
   private showConfirm(): void {
-    const box = this.newBox('Vuoi uscire?');
+    const box = this.newBox('Vuoi uscire?', CONFIRM_H);
     this.addText(box, -26, this.info.quitText());
-    box.add(createGoldButton(this, -140, PANEL_H / 2 - 68, 'Resta', () => this.close(), 250, 82, 40));
-    box.add(createGoldButton(this, 140, PANEL_H / 2 - 68, 'Esci', () => this.close(true), 250, 82, 40, 'blu'));
+    box.add(createGoldButton(this, -140, CONFIRM_H / 2 - 68, 'Resta', () => this.close(), 250, 82, 40));
+    box.add(createGoldButton(this, 140, CONFIRM_H / 2 - 68, 'Esci', () => this.close(true), 250, 82, 40, 'blu'));
   }
 
   /** Chiude il menu: si torna a giocare oppure (`quit`) si esce dalla partita. */
