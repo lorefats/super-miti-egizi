@@ -100,6 +100,15 @@ export const BOT_TACTICS = {
   edgeMargin: 320,
 };
 
+/** Come si comportano con la tempesta (distanze in pixel). */
+export const BOT_STORM = {
+  /** rientrano quando sono così vicini al bordo, ma mai più di questa parte del raggio */
+  margin: 80,
+  marginPart: 0.25,
+  /** cerchio più piccolo di così: non c'è più dove scappare, si combatte e basta */
+  ignoreBelow: 60,
+};
+
 /** Come girano attorno agli ostacoli (distanze in pixel). */
 export const BOT_STEERING = {
   /** quanto più avanti guardano, e quanto sono larghi */

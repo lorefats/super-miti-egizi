@@ -175,7 +175,7 @@ export const ROSTER: RosterEntry[] = [
   { id: 'geb', name: 'Geb', rarity: 'turchese', roles: ['tank', 'controllo'], maxHealth: 4800, speed: 'lento', color: 0x6b8f3a, title: 'Padre della Terra' },
   { id: 'bastet', name: 'Bastet', rarity: 'bronzo', roles: ['assassino'], maxHealth: 3200, speed: 'moltoVeloce', color: 0xf4a261, title: 'Regina dei Gatti' },
   { id: 'sekhmet', name: 'Sekhmet', rarity: 'lapislazzuli', roles: ['assalto'], maxHealth: 3800, speed: 'normale', color: 0xd62828, title: 'Leonessa Furiosa' },
-  { id: 'kek', name: 'Kek', rarity: 'oro', roles: ['controllo'], maxHealth: 3200, speed: 'normale', color: 0x6a4c93, title: 'Signore del Buio' },
+  { id: 'kek', name: 'Kek', rarity: 'oro', roles: ['controllo'], maxHealth: 3300, speed: 'normale', color: 0x6a4c93, title: 'Signore del Buio' },
   { id: 'khonsu', name: 'Khonsu', rarity: 'lapislazzuli', roles: ['assalto', 'controllo'], maxHealth: 3200, speed: 'normale', color: 0xbfc8e8, title: 'Viaggiatore della Luna' },
   { id: 'thoth', name: 'Thoth', rarity: 'oro', roles: ['tiratore'], maxHealth: 2800, speed: 'normale', color: 0x48cae4, title: 'Maestro della Sapienza' },
   { id: 'tefnut', name: 'Tefnut', rarity: 'bronzo', roles: ['assalto', 'supporto'], maxHealth: 3400, speed: 'normale', color: 0x00b4d8, title: 'Signora della Pioggia' },
@@ -243,7 +243,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Arco del Falco',
       kind: 'linea',
-      damage: 710, // da vicino; più vola lontano, più fa danno
+      damage: 730, // da vicino; più vola lontano, più fa danno
       range: 900,
       arcDegrees: 0,
       aimWidth: 26,
@@ -277,7 +277,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Fauci del Fiume',
       kind: 'ventaglio',
-      damage: 1250,
+      damage: 1200,
       range: 160,
       arcDegrees: 70,
       aimWidth: 0,
@@ -954,7 +954,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: "Bolle d'Ombra",
       kind: 'linea',
-      damage: 820,
+      damage: 850,
       range: 580,
       arcDegrees: 0,
       aimWidth: 60,

@@ -97,6 +97,13 @@ export const HIT_ARROW = {
   mergeAngle: 0.45,
 };
 
+/** Freccia d'oro attorno al giocatore: dice da che parte andare (tutorial, tempesta). */
+export const GUIDE_ARROW = {
+  /** quanto è lontana dal petto del personaggio, e di quanto va avanti e indietro (pixel) */
+  distance: 118,
+  swing: 9,
+};
+
 /** Avvisi "X ha sconfitto Y" in alto a destra. */
 export const DEFEAT_FEED = {
   /** distanza dal bordo destro e dall'alto (pixel) */

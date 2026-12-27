@@ -20,7 +20,7 @@ import { Bot } from '../entities/Bot';
 import { BigPyramid } from '../entities/BigPyramid';
 import { Chest, CHEST_BROKEN_EVENT } from '../entities/Chest';
 import { Gem } from '../entities/Gem';
-import { Storm } from '../entities/Storm';
+import { Storm, firstCircle, pickStormCenters, stormStops } from '../entities/Storm';
 import { GEM, MATCH_INTRO, STORM } from '../data/match';
 import { BushPatch } from '../entities/BushPatch';
 import { Camel } from '../entities/Camel';
@@ -28,6 +28,7 @@ import { Minimap } from '../ui/Minimap';
 import { addFpsMeter } from '../ui/FpsMeter';
 import { Target } from '../entities/Target';
 import { DefeatFeed } from '../ui/DefeatFeed';
+import { GuideArrow } from '../ui/GuideArrow';
 import { HitArrows } from '../ui/HitArrows';
 import { MatchHud } from '../ui/MatchHud';
 import { showEndOverlay } from '../ui/EndOverlay';
@@ -71,6 +72,8 @@ export class MatchScene extends Phaser.Scene {
   private gems: Gem[] = [];
   private storm!: Storm;
   private stormTick = 0;
+  /** quando sei nella tempesta indica la zona sicura */
+  private wayOut!: GuideArrow;
   private controls!: PlayerControls;
   private hud!: MatchHud;
   private feed!: DefeatFeed;
@@ -169,7 +172,13 @@ export class MatchScene extends Phaser.Scene {
         ? 'duo'
         : 'solo';
     this.buildWorld(mapKey, mode);
-    const setup: SetupMsg = { t: 'partita', mode, map: mapKey, fighters: this.makeFighters(mode) };
+    const setup: SetupMsg = {
+      t: 'partita',
+      mode,
+      map: mapKey,
+      fighters: this.makeFighters(mode),
+      storm: pickStormCenters(this.map, (x, y) => this.goodForLastFight(x, y)),
+    };
     s?.send(setup);
     this.buildFighters(setup);
   }
@@ -183,7 +192,7 @@ export class MatchScene extends Phaser.Scene {
     this.buildFighters(setup);
   }
 
-  /** La mappa con tutto quello che c'è sopra: ostacoli, piramidi, bauli, cammelli, tempesta. */
+  /** La mappa con tutto quello che c'è sopra: ostacoli, piramidi, bauli, cammelli. */
   private buildWorld(mapKey: string, mode: 'solo' | 'duo'): void {
     const map = ALL_MAPS[mapKey] ?? MAPPA_VALLE;
     this.map = map;
@@ -204,20 +213,25 @@ export class MatchScene extends Phaser.Scene {
         if (authority) this.spawnGems(x, y, n);
         // Natale: dal regalo esce anche una palla di neve (ognuno raccoglie le sue)
         if (map.christmas) for (let k = 0; k < SNOWBALLS.perGift; k++) this.addSnowball(x + Phaser.Math.Between(-70, 70), y + Phaser.Math.Between(20, 60), { x, y });
+        this.showChests();
       });
       if (this.net) chest.net = { authority, onHit: authority ? (hp) => this.outChests.set(i, Math.round(hp)) : undefined };
       this.view.culler.addCustom(new Phaser.Geom.Rectangle(c.x - 60, c.y - 130, 120, 140), (on) => chest.setInView(on));
       return chest;
     });
     for (const b of map.snowballs ?? []) this.addSnowball(b.x, b.y);
-    this.storm = new Storm(
-      this,
-      map.width,
-      map.height,
-      map.stormCenter ?? { x: map.width / 2, y: map.height / 2 },
-      map.storm ?? STORM,
-    );
-    this.stormTick = 0;
+  }
+
+  /** Un buon posto per l'ultimo cerchio della tempesta: all'asciutto, con spazio attorno e fuori dalle piramidi. */
+  private goodForLastFight(x: number, y: number): boolean {
+    const r = STORM.endClearance;
+    const wet = this.view.waterAt(x, y) || this.view.waterAt(x - r, y) || this.view.waterAt(x + r, y) || this.view.waterAt(x, y - r) || this.view.waterAt(x, y + r);
+    return !wet && !this.combat.isBlocked(x, y, r) && !this.pyramids.some((p) => p.contains(x, y));
+  }
+
+  /** Sulla minimappa restano solo i bauli ancora interi. */
+  private showChests(): void {
+    this.minimap.setChests(this.chests.filter((c) => c.isAlive()));
   }
 
   /**
@@ -291,6 +305,8 @@ export class MatchScene extends Phaser.Scene {
     const myTeam = mine.team;
     const level = this.botLevel();
     this.humanIds = setup.fighters.filter((f) => f.id < FIRST_BOT_ID).map((f) => f.id);
+    this.storm = new Storm(this, map, firstCircle(map), stormStops(map, setup.storm));
+    this.stormTick = 0;
 
     for (const f of setup.fighters) {
       const isMe = f.id === mine.id;
@@ -345,6 +361,7 @@ export class MatchScene extends Phaser.Scene {
     this.hud = new MatchHud(this);
     this.feed = new DefeatFeed(this, this.player);
     new HitArrows(this, this.player);
+    this.wayOut = new GuideArrow(this, this.player);
     this.pauseButton = new PauseButton(this, {
       online: !!s,
       quitText: () => this.quitText(),
@@ -356,6 +373,7 @@ export class MatchScene extends Phaser.Scene {
     this.hud.setDefeats(0);
     if (map.snowballs?.length) this.hud.setSnowballs(0);
     this.minimap = new Minimap(this, map);
+    this.showChests();
     // all'inizio il nome della mappa, poi quello delle zone
     this.zoneCheck = 0;
     if (map.name) {
@@ -396,7 +414,7 @@ export class MatchScene extends Phaser.Scene {
       height: map.height,
       stayClose: DUO_SETUP.stayClose,
       teammate: duo ? () => this.fighters.find((x) => x !== bot && x.team === f.team && x.isAlive()) ?? null : undefined,
-      safeZone: () => ({ x: this.storm.cx, y: this.storm.cy, r: this.storm.radius }),
+      storm: () => this.storm,
       nearestGem: (x, y, maxDist) => {
         let best: Gem | null = null;
         let bestD = maxDist;
@@ -524,6 +542,8 @@ export class MatchScene extends Phaser.Scene {
     // chi viene sconfitto lascia cadere i suoi gioielli (con gli amici li fa uscire il capo stanza)
     if (who.gems > 0 && authority) this.spawnGems(who.x, who.y, who.gems);
     this.updateRemaining();
+    // la battaglia è finita: chi ha vinto non rischia più niente (tempesta, colpi ancora in volo...)
+    if (this.aliveTeams() <= 1) for (const f of this.fighters) f.untouchable = true;
 
     if (authority) {
       // chi ha finito la sua battaglia? (da soli: solo io; con gli amici: tutti gli amici)
@@ -727,25 +747,28 @@ export class MatchScene extends Phaser.Scene {
 
   /** La tempesta si stringe; ogni secondo toglie vita a chi è fuori dal cerchio. */
   private updateStorm(dt: number): void {
-    this.storm.update(dt, this.cameras.main.worldView);
+    const storm = this.storm;
+    storm.update(dt, this.cameras.main.worldView);
     this.stormTick += dt;
     if (this.stormTick >= 1) {
       this.stormTick -= 1;
-      // con gli amici la vita la toglie il capo stanza (sugli altri telefoni questo colpo non conta)
-      for (const f of this.fighters) {
-        if (f.isTargetable() && this.storm.isInside(f.x, f.y)) {
-          f.takeDamage(STORM.damagePerSecond);
-          if (f === this.player) this.cameras.main.shake(90, 0.004);
-        }
+      // Prima chi ha meno vita: quando la tempesta copre tutto e si cade insieme, vince chi ne ha di più.
+      // Con gli amici la vita la toglie il capo stanza (sugli altri telefoni questo colpo non conta).
+      const outside = this.fighters.filter((f) => storm.isInside(f.x, f.y)).sort((a, b) => a.healthLeft() - b.healthLeft());
+      for (const f of outside) {
+        if (!f.isTargetable()) continue;
+        f.takeDamage(storm.damage);
+        if (f === this.player) this.cameras.main.shake(90, 0.004);
       }
     }
-    const inStorm = this.player.isAlive() && this.storm.isInside(this.player.x, this.player.y);
+    const inStorm = this.player.isAlive() && storm.isInside(this.player.x, this.player.y);
+    this.wayOut.point(inStorm ? storm.next : null);
     let msg: string;
     if (!this.player.isAlive() && this.aliveTeammate()) msg = 'Il tuo compagno combatte ancora!';
+    else if (!storm.next) msg = 'La tempesta ha coperto tutto!';
     else if (inStorm) msg = 'Esci dalla tempesta!';
-    else if (this.storm.secondsToStart > 0) msg = `Tempesta tra ${Math.ceil(this.storm.secondsToStart)}`;
-    else if (!this.storm.finished) msg = 'La tempesta si stringe!';
-    else msg = '';
+    else if (!storm.moving) msg = `Tempesta tra ${Math.ceil(storm.secondsLeft)}`;
+    else msg = storm.next.r > 0 ? 'La tempesta si stringe!' : 'La tempesta copre tutto: resisti!';
     this.hud.setStorm(msg, inStorm);
   }
 

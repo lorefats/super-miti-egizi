@@ -109,6 +109,8 @@ export interface SetupMsg {
   mode: 'solo' | 'duo' | 'calcio';
   map: string;
   fighters: FighterSetup[];
+  /** battaglia: i centri dei cerchi della tempesta, uno per tappa (i raggi sono in data/match.ts) */
+  storm?: [x: number, y: number][];
 }
 
 /** Capo stanza → tutti: tempesta (secondi passati) e bauli colpiti ([numero del baule, vita]). */

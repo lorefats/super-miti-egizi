@@ -43,8 +43,10 @@ dal menu si può solo uscire. "Esci" chiede sempre conferma e dice quante coppe 
 **ultimo posto** (−4 in Solo e Duo, −2 nel Calcio; le coppe di un dio non vanno mai sotto zero).
 
 ## 3. Mappa: "Valle dei Due Egitti"
-Mappa quadrata vista dall'alto. Una **tempesta di sabbia** si restringe dai bordi verso il centro
-e chi ci resta dentro perde vita.
+Mappa quadrata vista dall'alto. Una **tempesta di sabbia** si chiude dai bordi e chi ci resta dentro perde vita.
+Si stringe a **cinque tappe**: un po' di calma, poi si muove fino al cerchio dopo, sempre più piccolo, finché **copre tutto** (dopo circa
+3 minuti e mezzo). Il punto dove si chiude cambia a ogni partita. Quando non c'è più un posto sicuro la vita scende sempre più in fretta:
+se si cade insieme, vince chi ne ha di più. Così ogni partita ha una fine. Numeri in `src/data/match.ts`.
 
 Zone (ognuna con colori e ostacoli propri):
 | Zona | Epoca | Cosa c'è |
@@ -170,7 +172,7 @@ Legenda ruoli: 🛡️ Tank · ⚔️ Assalto · 🎯 Tiratore · 🗡️ Assass
 | 12 | Geb | Turchese | 🛡️🌀 | 4800 | lento |
 | 13 | Bastet | Bronzo | 🗡️ | 3200 | molto veloce |
 | 14 | Sekhmet | Lapislazzuli | ⚔️ | 3800 | normale |
-| 15 | Kek | Oro | 🌀 | 3200 | normale |
+| 15 | Kek | Oro | 🌀 | 3300 | normale |
 | 16 | Khonsu | Lapislazzuli | ⚔️🌀 | 3200 | normale |
 | 17 | Thoth | Oro | 🎯 | 2800 | normale |
 | 18 | Tefnut | Bronzo | ⚔️💚 | 3400 | normale |
@@ -326,7 +328,8 @@ Legenda ruoli: 🛡️ Tank · ⚔️ Assalto · 🎯 Tiratore · 🗡️ Assass
 
 ## 11. Bot (intelligenza artificiale)
 Cosa fa un bot in Battaglia, in ordine di priorità:
-1. Se è nella tempesta → va verso il centro, e intanto colpisce chi ha a tiro.
+1. Se è nella tempesta (o la tempesta sta arrivando) → va verso la zona sicura, e intanto colpisce chi ha a tiro. Quando ha coperto
+   tutto combatte e basta.
 2. Se ha meno del 30% di vita → scappa e si nasconde nei cespugli finché non si riprende. Resta a combattere solo se il nemico
    è quasi sconfitto, o è vicinissimo e ha meno vita di lui.
 3. Se vede un nemico, o qualcuno lo ha appena colpito da lontano → combatte (vedi sotto). Chi tira da un cespuglio resta un mistero.
@@ -505,6 +508,10 @@ Alla fine: "Sei pronto!" e si va nella Lobby. Numeri e mappa in `src/data/tutori
   "La tempesta ha sconfitto Neb". Spariscono dopo 4 secondi.
 - **Freccia dei colpi:** quando vieni colpito, una freccia rossa attorno al tuo dio indica da che parte è arrivato il colpo, anche
   se chi ha tirato è fuori dallo schermo. Vale anche per i pugni del golem e i raggi dell'obelisco.
+- **Minimappa** (in alto a sinistra): tu (pallino bianco), il compagno (azzurro), i bauli ancora interi (quadratini d'oro), il bordo della
+  tempesta (cerchio rosso) e la **prossima zona sicura** (cerchio bianco). Se ne sei fuori, una linea bianca mostra la strada più corta.
+  Se il tuo dio finisce sotto la minimappa, lei diventa trasparente.
+- **Freccia d'oro:** se sei nella tempesta indica da che parte uscire.
 - **Numeri di danni e cure:** partono sopra il nome e non si coprono: i colpi ravvicinati sulla stessa persona si sommano in un numero solo
   che cresce, e quelli vecchi salgono per fare posto. I colpi tra altri sono più piccoli.
 - Con gli amici tutto questo si vede uguale su ogni telefono (lo racconta il capo stanza).

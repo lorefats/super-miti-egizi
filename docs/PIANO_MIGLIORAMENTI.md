@@ -39,7 +39,7 @@ Regole da non dimenticare:
 | 7 | Equilibrio degli dèi (`docs/BILANCIAMENTO.md`) | ✅ |
 | **C** | **La partita** | |
 | 8 | Freccia dei colpi, numeri che non si coprono, "X ha sconfitto Y", eliminazioni | ✅ |
-| 9 | Minimappa con la prossima zona e i bauli, tempesta che si chiude del tutto | |
+| 9 | Minimappa con la prossima zona e i bauli, tempesta che si chiude del tutto | ✅ |
 | 10 | Dopo la sconfitta: guarda la partita o esci | |
 | 11 | Calcio: vita piena dopo il gol, gol d'oro, gol troppo veloci | |
 | 12 | Risultati con danni, eliminazioni e miglior dio | |
@@ -93,14 +93,17 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
   Usa fino a 8 processi insieme (circa 1,4 GB di memoria per il minuto in cui lavora).
 - **Trovato con la simulazione:** due bot potevano inseguirsi in tondo attorno a un ostacolo per sempre (1 partita su 3000): ora dopo
   qualche secondo provano dall'altra parte.
-- **Equilibrio:** cinque piccoli passi, ognuno controllato con 1000-1600 partite, poi una verifica con 3000. 21 dèi su 24 sono tra il 5%
-  e il 18% (prima 14). Anubi è stato frenato soprattutto rallentando la carica della super, non cambiando come funziona. Sobek, Anubi e
-  Horus sono appena fuori: il perché è in `docs/BILANCIAMENTO.md`.
+- **Equilibrio:** sei piccoli passi, ognuno controllato con 1000-1600 partite, e una verifica con 3000 rifatta dopo i punti 8 e 9 (bot e
+  tempesta cambiano il risultato). 23 dèi su 24 sono tra il 5% e il 18% (prima 14). Anubi è stato frenato soprattutto rallentando la
+  carica della super, non cambiando come funziona. Sobek resta appena fuori (19%): il perché è in `docs/BILANCIAMENTO.md`.
 - **Numeri del danno:** i colpi ravvicinati sulla stessa persona diventano un numero solo che cresce; gli scontri tra altri hanno numeri
   più piccoli. Quando toglie vita la tempesta non c'è la freccia (non arriva da nessuno) e l'avviso dice "La tempesta ha sconfitto X".
 - **Bot colpiti da lontano:** adesso per qualche secondo sanno chi è stato e reagiscono; se chi ha tirato è nascosto in un cespuglio no.
 - **Partite con amici:** i messaggi tra telefoni sono cambiati (protocollo 5): serve la stessa versione del gioco su tutti i telefoni. Chi ha
   quella vecchia viene avvisato.
+- **Tempesta:** cinque tappe (calma, poi si stringe), circa 3 minuti e mezzo in tutto. Il centro cambia a ogni partita, ma l'ultimo punto
+  è sempre su terreno libero. Quando copre tutto toglie sempre più vita, e se due cadono insieme vince chi ne ha di più.
+- **Chi ha vinto non può più essere sconfitto:** prima la tempesta o un colpo ancora in volo potevano farlo sparire sotto la scritta VITTORIA.
 
 ## Come provare (per chi riprende il lavoro)
 

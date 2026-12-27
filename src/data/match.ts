@@ -23,18 +23,24 @@ export const GEM = {
   pickupDelay: 0.45,
 };
 
-/** Tempesta di sabbia: un cerchio sicuro che si restringe; fuori si perde vita. */
+/** Tempesta di sabbia: un cerchio sicuro che si restringe a tappe finché non resta più niente; fuori si perde vita. */
 export const STORM = {
-  /** secondi di calma prima che inizi a stringersi */
-  startDelaySeconds: 30,
-  /** secondi per arrivare al cerchio finale */
-  shrinkSeconds: 120,
-  /** raggio iniziale (pixel): copre tutta la mappa */
-  startRadius: 2100,
-  /** raggio finale (pixel) */
-  endRadius: 260,
-  /** danno ogni secondo a chi è fuori dal cerchio */
+  /** ogni tappa: secondi di calma, secondi per stringersi, e il raggio del cerchio a cui arriva (pixel) */
+  steps: [
+    { waitSeconds: 35, shrinkSeconds: 40, radius: 2300 },
+    { waitSeconds: 15, shrinkSeconds: 30, radius: 1400 },
+    { waitSeconds: 12, shrinkSeconds: 25, radius: 750 },
+    { waitSeconds: 10, shrinkSeconds: 20, radius: 350 },
+    { waitSeconds: 8, shrinkSeconds: 20, radius: 0 },
+  ],
+  /** il punto dove si chiude cambia a ogni partita: al massimo così lontano dal centro della mappa (pixel) */
+  endDrift: 900,
+  /** e con almeno questo spazio attorno senza muri né acqua (pixel) */
+  endClearance: 130,
+  /** vita che toglie ogni secondo a chi è fuori dal cerchio */
   damagePerSecond: 500,
+  /** quando ha coperto tutto, ogni secondo toglie anche tanta vita in più di quello prima: così la partita finisce */
+  closedExtraDamage: 150,
 };
 
 /** Acqua (Nilo, laghetto dell'oasi): chi ci cammina va più piano. */

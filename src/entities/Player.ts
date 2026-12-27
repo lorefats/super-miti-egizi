@@ -123,6 +123,8 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
   /** Chi l'ha colpito per ultimo, e quanti secondi fa. (Sul telefono di un amico si sa solo di chi viene sconfitto.) */
   lastAttacker: Player | null = null;
   sinceHit = Infinity;
+  /** Ha vinto: nessuno può più fargli niente. */
+  untouchable = false;
   /** Vite extra (si resuscita dal sarcofago) e con quanta vita. */
   extraLives = 0;
   private reviveHealth = 0.5;
@@ -325,7 +327,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
   }
 
   isTargetable(): boolean {
-    return this.isAlive() && !this.reviving && !this.dashing && !this.isUnderground();
+    return this.isAlive() && !this.untouchable && !this.reviving && !this.dashing && !this.isUnderground();
   }
 
   /** È sotto terra (super di Khepri)? */

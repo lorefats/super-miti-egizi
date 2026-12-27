@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { BOT_FLEE_HEALTH, BOT_RECOVER_HEALTH, BOT_TACTICS, type BotLevel } from '../data/bots';
+import { BOT_FLEE_HEALTH, BOT_RECOVER_HEALTH, BOT_STORM, BOT_TACTICS, type BotLevel } from '../data/bots';
 import { BLIND } from '../data/combat';
 import type { Combat, Damageable } from '../entities/Combat';
 import type { Player } from '../entities/Player';
 import { BotCombat } from './BotCombat';
+import type { StormCircle } from '../entities/Storm';
 import { Steering } from './Steering';
 
 type Mode = 'tempesta' | 'scappa' | 'nascondi' | 'combatti' | 'baule' | 'gioiello' | 'esplora' | 'segui';
@@ -17,8 +18,8 @@ export interface BotWorld {
    * restituisce il punto verso cui andare prima; altrimenti null.
    */
   routeVia?(fx: number, fy: number, tx: number, ty: number): { x: number; y: number } | null;
-  /** Cerchio sicuro della tempesta (fuori si perde vita). */
-  safeZone?(): { x: number; y: number; r: number };
+  /** La tempesta (fuori dal cerchio sicuro si perde vita). */
+  storm?(): { zone: StormCircle; next: StormCircle | null; moving: boolean };
   /** Centro del cespuglio più vicino entro maxDist, oppure null. */
   nearestBush?(x: number, y: number, maxDist: number): { x: number; y: number } | null;
   /** Gioiello a terra più vicino entro maxDist, oppure null. */
@@ -29,12 +30,9 @@ export interface BotWorld {
   stayClose?: number;
 }
 
-/** Margine (pixel) dal bordo della tempesta entro cui il bot comincia già a rientrare. */
-const STORM_MARGIN = 80;
-
 /**
  * Il "cervello" di un bot in Battaglia (sezione 11 di GAME_DESIGN.md), in ordine di priorità:
- * 1. nella tempesta → verso il centro (e intanto colpisce chi ha a tiro)
+ * 1. nella tempesta → verso la zona sicura (e intanto colpisce chi ha a tiro)
  * 2. poca vita → scappa e si nasconde nei cespugli, a meno che convenga finire il nemico
  * 3. nemico in vista → combatte
  * 4. in squadra → non si allontana dal compagno
@@ -150,7 +148,7 @@ export class BotBrain {
     let bestDist = Infinity;
     for (const c of this.combat.enemiesInSight(bot.x, bot.y, bot.team, sight, bot.hideout, ['baule'])) {
       const d = Phaser.Math.Distance.Between(bot.x, bot.y, c.x, c.y);
-      if (d < bestDist && !this.skipped.has(c)) {
+      if (d < bestDist && !this.skipped.has(c) && this.isSafe(c)) {
         best = c;
         bestDist = d;
       }
@@ -176,7 +174,7 @@ export class BotBrain {
     const v = this.wanted.set(bot.x - t.x, bot.y - t.y);
     if (v.lengthSq() < 1) v.set(1, 0);
     v.normalize();
-    const zone = this.world.safeZone?.();
+    const zone = this.goodZone();
     if (zone) {
       const d = Phaser.Math.Distance.Between(bot.x, bot.y, zone.x, zone.y);
       const k = 1.5 * Phaser.Math.Clamp((d - (zone.r - m)) / m, 0, 1);
@@ -195,11 +193,10 @@ export class BotBrain {
     // nella tempesta di sabbia si vede solo vicino
     const sight = bot.hasBuff('accecato') ? BLIND.sight : this.level.sightRange;
 
-    // 1) tempesta: rientra verso il centro del cerchio sicuro
-    const zone = this.world.safeZone?.();
-    const inStorm = !!zone && Phaser.Math.Distance.Between(bot.x, bot.y, zone.x, zone.y) > zone.r - STORM_MARGIN;
+    // 1) tempesta: rientra verso la zona sicura
     const enemy = this.skills.chooseTarget(sight, this.target) ?? this.skills.whoHitMe();
-    if (inStorm) {
+    const zone = this.goodZone();
+    if (zone && !this.isSafe(bot)) {
       this.mode = 'tempesta';
       this.goal.set(zone.x, zone.y);
       this.target = enemy;
@@ -213,7 +210,7 @@ export class BotBrain {
       const bush = this.world.nearestBush?.(bot.x, bot.y, 800);
       const enemyClose = enemy && Phaser.Math.Distance.Between(bot.x, bot.y, enemy.x, enemy.y) < 180;
       // va al cespuglio solo se non deve passare vicino al nemico
-      if (bush && !enemyClose && (!enemy || Phaser.Math.Distance.Between(enemy.x, enemy.y, bush.x, bush.y) > Phaser.Math.Distance.Between(bot.x, bot.y, bush.x, bush.y))) {
+      if (bush && this.isSafe(bush) && !enemyClose && (!enemy || Phaser.Math.Distance.Between(enemy.x, enemy.y, bush.x, bush.y) > Phaser.Math.Distance.Between(bot.x, bot.y, bush.x, bush.y))) {
         this.mode = 'nascondi';
         this.goal.set(bush.x, bush.y);
         this.target = enemy;
@@ -246,7 +243,7 @@ export class BotBrain {
 
     // 5) gioielli a terra, poi bauli
     const gem = this.world.nearestGem?.(bot.x, bot.y, sight);
-    if (gem) {
+    if (gem && this.isSafe(gem)) {
       this.mode = 'gioiello';
       this.goal.set(gem.x, gem.y);
       this.target = null;
@@ -273,14 +270,41 @@ export class BotBrain {
     this.wanted.normalize();
   }
 
+  /** Il cerchio in cui conviene stare: mentre la tempesta si muove, già quello nuovo. */
+  private goodZone(): StormCircle | null {
+    const storm = this.world.storm?.();
+    if (!storm) return null;
+    return storm.moving && storm.next ? storm.next : storm.zone;
+  }
+
+  /** Il punto è al sicuro dalla tempesta, con un po' di margine? Quando ha coperto quasi tutto non conta più: si combatte. */
+  private isSafe(p: { x: number; y: number }): boolean {
+    const zone = this.world.storm?.().zone;
+    if (!zone || zone.r < BOT_STORM.ignoreBelow) return true;
+    return Phaser.Math.Distance.BetweenPoints(p, zone) < zone.r - stormMargin(zone.r);
+  }
+
   /** Punto a caso dove andare, dentro la mappa e dentro il cerchio sicuro. */
   private pickWanderPoint(): void {
     const m = 200;
-    const zone = this.world.safeZone?.();
-    for (let i = 0; i < 10; i++) {
+    const zone = this.goodZone();
+    if (!zone) {
       this.wander.set(Phaser.Math.Between(m, this.world.width - m), Phaser.Math.Between(m, this.world.height - m));
-      if (!zone || Phaser.Math.Distance.Between(this.wander.x, this.wander.y, zone.x, zone.y) < zone.r - STORM_MARGIN * 2) return;
+      return;
     }
-    if (zone) this.wander.set(zone.x + Phaser.Math.Between(-80, 80), zone.y + Phaser.Math.Between(-80, 80));
+    const r = zone.r - stormMargin(zone.r) * 2;
+    for (let i = 0; i < 10; i++) {
+      this.wander.set(
+        Phaser.Math.Between(Math.max(m, zone.x - r), Math.min(this.world.width - m, zone.x + r)),
+        Phaser.Math.Between(Math.max(m, zone.y - r), Math.min(this.world.height - m, zone.y + r)),
+      );
+      if (Phaser.Math.Distance.BetweenPoints(this.wander, zone) < r) return;
+    }
+    this.wander.set(zone.x + Phaser.Math.Between(-80, 80), zone.y + Phaser.Math.Between(-80, 80));
   }
+}
+
+/** A quanti pixel dal bordo comincia già a rientrare: meno, quando il cerchio è piccolo. */
+function stormMargin(radius: number): number {
+  return Math.min(BOT_STORM.margin, radius * BOT_STORM.marginPart);
 }

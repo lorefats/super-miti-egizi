@@ -268,7 +268,6 @@ function buildValley(snowy = false): MapData {
     bigPyramids: [{ x: 900, y: 1150 }],
     chests,
     stormCenter: { x: 2800, y: 2800 },
-    storm: { startRadius: 4100, endRadius: 320, shrinkSeconds: 150 },
     zones,
     water: [NILE, POND],
     bushes,

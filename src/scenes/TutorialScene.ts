@@ -16,6 +16,7 @@ import { Target } from '../entities/Target';
 import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from '../ui/GoldButton';
 import { goTo, outlinedText, sparkBurst } from '../ui/MenuKit';
+import { GuideArrow } from '../ui/GuideArrow';
 import { HitArrows } from '../ui/HitArrows';
 import { PlayerControls } from '../ui/PlayerControls';
 import { TutorialGuide, type HandHint } from '../ui/TutorialGuide';
@@ -58,7 +59,7 @@ export class TutorialScene extends Phaser.Scene {
   private started = false;
   private finished = false;
   private beacon: Phaser.GameObjects.Container | null = null;
-  private arrow!: Phaser.GameObjects.Graphics;
+  private arrow!: GuideArrow;
 
   constructor() {
     super('Tutorial');
@@ -99,7 +100,7 @@ export class TutorialScene extends Phaser.Scene {
     this.controls.ignoreArea = (x, y) => this.guide.covers(x, y);
     this.guide.say(`Ciao! Sono il Sarcofago.\nTi insegno a giocare con ${getCharacter(TUTORIAL.characterId).name}!`);
     this.pause = 2.2;
-    this.arrow = this.add.graphics().setDepth(DEPTH.groundMarks);
+    this.arrow = new GuideArrow(this, this.player);
   }
 
   // ------------------------------------------------------------------ le prove
@@ -206,16 +207,12 @@ export class TutorialScene extends Phaser.Scene {
         start: () => {
           const c = MAPPA_TUTORIAL.stormCenter!;
           const s = TUTORIAL.storm;
-          this.storm = new Storm(this, MAPPA_TUTORIAL.width, MAPPA_TUTORIAL.height, c, {
-            startRadius: Phaser.Math.Distance.BetweenPoints(me, c) + s.behind,
-            endRadius: s.endRadius,
-            shrinkSeconds: s.shrinkSeconds,
-            startDelaySeconds: 0,
-          });
+          const r = Phaser.Math.Distance.BetweenPoints(me, c) + s.behind;
+          this.storm = new Storm(this, MAPPA_TUTORIAL, { ...c, r }, [{ ...c, r: s.endRadius, waitSeconds: 0, shrinkSeconds: s.shrinkSeconds }]);
           goal = c;
           playSfx('beep');
         },
-        done: () => !!this.storm?.finished && !this.storm.isInside(me.x, me.y),
+        done: () => !!this.storm && !this.storm.next && !this.storm.isInside(me.x, me.y),
         goal: () => (Phaser.Math.Distance.BetweenPoints(me, goal) > TUTORIAL.storm.endRadius * 0.8 ? goal : null),
       },
     ];
@@ -297,25 +294,10 @@ export class TutorialScene extends Phaser.Scene {
     this.tweens.add({ targets: t, alpha: 0, y: t.y - 30, delay: 750, duration: 300, onComplete: () => t.destroy() });
   }
 
-  /** Freccia d'oro ai piedi del giocatore, che indica dove andare (se è lontano). */
+  /** La freccia d'oro indica dove andare, se è lontano. */
   private updateArrow(): void {
-    const g = this.arrow;
-    g.clear();
     const goal = this.started && !this.finished ? this.steps[this.index]?.goal() : null;
-    const me = this.player;
-    if (!goal || Phaser.Math.Distance.BetweenPoints(me, goal) < 190) return;
-    const a = Phaser.Math.Angle.BetweenPoints(me, goal);
-    const r = 92 + Math.sin(this.time.now / 130) * 10;
-    const at = (d: number, side: number) => ({
-      x: me.x + Math.cos(a) * d - Math.sin(a) * side,
-      y: me.y + (Math.sin(a) * d + Math.cos(a) * side) * 0.75,
-    });
-    const tip = at(r + 58, 0);
-    const p1 = at(r, -38);
-    const p2 = at(r + 17, 0);
-    const p3 = at(r, 38);
-    g.fillStyle(PALETTE.oro, 1).lineStyle(5, PALETTE.bluNotte, 1);
-    g.beginPath().moveTo(tip.x, tip.y).lineTo(p1.x, p1.y).lineTo(p2.x, p2.y).lineTo(p3.x, p3.y).closePath().fillPath().strokePath();
+    this.arrow.point(goal && Phaser.Math.Distance.BetweenPoints(this.player, goal) > 190 ? goal : null);
   }
 
   /** Nella tempesta si perde un po' di vita, ma qui non si può essere sconfitti. */

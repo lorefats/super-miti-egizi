@@ -222,7 +222,6 @@ function buildNile(): MapData {
     obstacles,
     chests,
     stormCenter: { x: BIG_ISLAND.x + BIG_ISLAND.w / 2, y: BIG_ISLAND.y + BIG_ISLAND.h / 2 },
-    storm: { startRadius: 3600, endRadius: 300, shrinkSeconds: 140 },
     zones: ZONES,
     water: [NILE],
     bridges: BRIDGES,

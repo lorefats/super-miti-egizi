@@ -45,7 +45,7 @@ export interface MapData {
   bigPyramids?: { x: number; y: number }[];
   /** Bauli del tesoro (x, y = base). */
   chests?: { x: number; y: number }[];
-  /** Centro del cerchio sicuro della tempesta (di solito il centro della mappa). */
+  /** Attorno a questo punto si chiude la tempesta (se manca: il centro della mappa). */
   stormCenter?: { x: number; y: number };
   /** Bersagli fermi d'allenamento (x, y = base). */
   targets: { x: number; y: number }[];
@@ -65,8 +65,6 @@ export interface MapData {
   christmas?: boolean;
   /** Evento di Natale: palle di neve da raccogliere (x, y = a terra). */
   snowballs?: { x: number; y: number }[];
-  /** Tempesta di questa mappa (se manca si usano i valori di STORM). */
-  storm?: { startRadius: number; endRadius: number; shrinkSeconds: number };
 }
 
 /** Piccola mappa di prova del Passo 1. */
