@@ -161,21 +161,21 @@ export interface RosterEntry {
 
 /** I 24 personaggi, nell'ordine della tabella della sezione 10. */
 export const ROSTER: RosterEntry[] = [
-  { id: 'anubi', name: 'Anubi', rarity: 'sabbia', roles: ['tank', 'supporto'], maxHealth: 4200, speed: 'normale', color: 0x2b2d42, title: 'Guardiano Eterno' },
+  { id: 'anubi', name: 'Anubi', rarity: 'sabbia', roles: ['tank', 'supporto'], maxHealth: 4000, speed: 'normale', color: 0x2b2d42, title: 'Guardiano Eterno' },
   { id: 'horus', name: 'Horus', rarity: 'bronzo', roles: ['tiratore'], maxHealth: 2800, speed: 'normale', color: 0x3a86ff, title: 'Occhio del Cielo' },
   { id: 'osiride', name: 'Osiride', rarity: 'turchese', roles: ['supporto'], maxHealth: 3600, speed: 'lento', color: 0x4caf50, title: "Re dell'Aldilà" },
-  { id: 'iside', name: 'Iside', rarity: 'lapislazzuli', roles: ['supporto'], maxHealth: 3200, speed: 'normale', color: 0x9b5de5, title: 'Grande Maga' },
+  { id: 'iside', name: 'Iside', rarity: 'lapislazzuli', roles: ['supporto'], maxHealth: 3300, speed: 'normale', color: 0x9b5de5, title: 'Grande Maga' },
   { id: 'ra', name: 'Rà', rarity: 'sole', roles: ['lanciatore'], maxHealth: 3400, speed: 'normale', color: 0xff9f1c, title: 'Signore del Sole' },
   { id: 'ammit', name: 'Ammit', rarity: 'oro', roles: ['assassino'], maxHealth: 3600, speed: 'veloce', color: 0x8d6e3f, title: 'Divoratrice Implacabile' },
   { id: 'amon', name: 'Amon', rarity: 'oro', roles: ['assassino'], maxHealth: 3000, speed: 'veloce', color: 0x1f3a93, title: 'Re Nascosto' },
   { id: 'seth', name: 'Seth', rarity: 'lapislazzuli', roles: ['controllo'], maxHealth: 3600, speed: 'normale', color: 0xe63946, title: 'Signore delle Tempeste' },
-  { id: 'sobek', name: 'Sobek', rarity: 'bronzo', roles: ['tank'], maxHealth: 5200, speed: 'lento', color: 0x2a9d8f, title: 'Re del Nilo' },
-  { id: 'hathor', name: 'Hathor', rarity: 'turchese', roles: ['supporto'], maxHealth: 3200, speed: 'normale', color: 0xff8fab, title: 'Dama della Gioia' },
-  { id: 'maat', name: 'Maat', rarity: 'oro', roles: ['tiratore', 'controllo'], maxHealth: 3000, speed: 'normale', color: 0xf1faee, title: 'Custode della Verità' },
-  { id: 'geb', name: 'Geb', rarity: 'turchese', roles: ['tank', 'controllo'], maxHealth: 5000, speed: 'lento', color: 0x6b8f3a, title: 'Padre della Terra' },
+  { id: 'sobek', name: 'Sobek', rarity: 'bronzo', roles: ['tank'], maxHealth: 4600, speed: 'lento', color: 0x2a9d8f, title: 'Re del Nilo' },
+  { id: 'hathor', name: 'Hathor', rarity: 'turchese', roles: ['supporto'], maxHealth: 3300, speed: 'normale', color: 0xff8fab, title: 'Dama della Gioia' },
+  { id: 'maat', name: 'Maat', rarity: 'oro', roles: ['tiratore', 'controllo'], maxHealth: 3200, speed: 'normale', color: 0xf1faee, title: 'Custode della Verità' },
+  { id: 'geb', name: 'Geb', rarity: 'turchese', roles: ['tank', 'controllo'], maxHealth: 4800, speed: 'lento', color: 0x6b8f3a, title: 'Padre della Terra' },
   { id: 'bastet', name: 'Bastet', rarity: 'bronzo', roles: ['assassino'], maxHealth: 3200, speed: 'moltoVeloce', color: 0xf4a261, title: 'Regina dei Gatti' },
   { id: 'sekhmet', name: 'Sekhmet', rarity: 'lapislazzuli', roles: ['assalto'], maxHealth: 3800, speed: 'normale', color: 0xd62828, title: 'Leonessa Furiosa' },
-  { id: 'kek', name: 'Kek', rarity: 'oro', roles: ['controllo'], maxHealth: 3000, speed: 'normale', color: 0x6a4c93, title: 'Signore del Buio' },
+  { id: 'kek', name: 'Kek', rarity: 'oro', roles: ['controllo'], maxHealth: 3200, speed: 'normale', color: 0x6a4c93, title: 'Signore del Buio' },
   { id: 'khonsu', name: 'Khonsu', rarity: 'lapislazzuli', roles: ['assalto', 'controllo'], maxHealth: 3200, speed: 'normale', color: 0xbfc8e8, title: 'Viaggiatore della Luna' },
   { id: 'thoth', name: 'Thoth', rarity: 'oro', roles: ['tiratore'], maxHealth: 2800, speed: 'normale', color: 0x48cae4, title: 'Maestro della Sapienza' },
   { id: 'tefnut', name: 'Tefnut', rarity: 'bronzo', roles: ['assalto', 'supporto'], maxHealth: 3400, speed: 'normale', color: 0x00b4d8, title: 'Signora della Pioggia' },
@@ -183,8 +183,8 @@ export const ROSTER: RosterEntry[] = [
   { id: 'nut', name: 'Nut', rarity: 'lapislazzuli', roles: ['lanciatore'], maxHealth: 2800, speed: 'normale', color: 0x3c096c, title: 'Madre delle Stelle' },
   { id: 'shu', name: 'Shu', rarity: 'bronzo', roles: ['controllo'], maxHealth: 3000, speed: 'veloce', color: 0xa8dadc, title: 'Respiro del Vento' },
   { id: 'khnum', name: 'Khnum', rarity: 'turchese', roles: ['lanciatore'], maxHealth: 3600, speed: 'normale', color: 0xb5651d, title: 'Vasaio degli Dèi' },
-  { id: 'ptah', name: 'Ptah', rarity: 'lapislazzuli', roles: ['tank', 'lanciatore'], maxHealth: 3800, speed: 'lento', color: 0x588157, title: 'Grande Costruttore' },
-  { id: 'nefti', name: 'Nefti', rarity: 'oro', roles: ['assassino'], maxHealth: 3000, speed: 'veloce', color: 0x5a189a, title: 'Signora della Notte' },
+  { id: 'ptah', name: 'Ptah', rarity: 'lapislazzuli', roles: ['tank', 'lanciatore'], maxHealth: 4000, speed: 'lento', color: 0x588157, title: 'Grande Costruttore' },
+  { id: 'nefti', name: 'Nefti', rarity: 'oro', roles: ['assassino'], maxHealth: 3300, speed: 'veloce', color: 0x5a189a, title: 'Signora della Notte' },
 ];
 
 export function getRosterEntry(id: string): RosterEntry {
@@ -205,7 +205,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Scettro Uas',
       kind: 'ventaglio',
-      damage: 1000,
+      damage: 850,
       range: 190,
       arcDegrees: 110,
       aimWidth: 0,
@@ -216,7 +216,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     },
     super: {
       name: 'Bende del Sarcofago',
-      chargeDamage: 4000, // 4 colpi a segno
+      chargeDamage: 5200, // 6-7 colpi a segno
       range: 620,
       aim: 'linea',
       aimWidth: 56,
@@ -243,12 +243,12 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Arco del Falco',
       kind: 'linea',
-      damage: 560, // da vicino; più vola lontano, più fa danno
+      damage: 710, // da vicino; più vola lontano, più fa danno
       range: 900,
       arcDegrees: 0,
       aimWidth: 26,
       maxAmmo: 3,
-      reloadSeconds: 1.6,
+      reloadSeconds: 1.5,
       attackDelay: 0.45,
       params: {
         /** velocità della freccia (pixel al secondo) */
@@ -277,7 +277,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Fauci del Fiume',
       kind: 'ventaglio',
-      damage: 1400,
+      damage: 1250,
       range: 160,
       arcDegrees: 70,
       aimWidth: 0,
@@ -288,7 +288,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     },
     super: {
       name: 'Ondata del Nilo',
-      chargeDamage: 4200, // 3 morsi a segno
+      chargeDamage: 4200, // 4 morsi a segno
       range: 650,
       aim: 'zona',
       aimWidth: 400,
@@ -355,7 +355,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: "Getto d'Acqua",
       kind: 'linea',
-      damage: 640,
+      damage: 670,
       range: 360,
       arcDegrees: 0,
       aimWidth: 54,
@@ -428,8 +428,8 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Flagello e Pastorale',
       kind: 'ventaglio',
-      damage: 780,
-      range: 230,
+      damage: 820,
+      range: 245,
       arcDegrees: 80,
       aimWidth: 0,
       maxAmmo: 3,
@@ -465,7 +465,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Sistro Sonoro',
       kind: 'linea',
-      damage: 620,
+      damage: 720,
       range: 760, // strada totale, anche dopo i rimbalzi
       arcDegrees: 0,
       aimWidth: 40,
@@ -504,7 +504,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Pugno di Roccia',
       kind: 'linea',
-      damage: 900,
+      damage: 850,
       range: 420,
       arcDegrees: 0,
       aimWidth: 70,
@@ -579,7 +579,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: "Vasi d'Argilla",
       kind: 'linea',
-      damage: 700,
+      damage: 740,
       range: 520,
       arcDegrees: 0,
       aimWidth: 34,
@@ -623,7 +623,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Ankh Luminoso',
       kind: 'linea',
-      damage: 640,
+      damage: 740,
       range: 620,
       arcDegrees: 0,
       aimWidth: 34,
@@ -642,7 +642,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     },
     super: {
       name: 'Ali Protettrici',
-      chargeDamage: 3400,
+      chargeDamage: 3000,
       range: 400,
       aim: 'sestesso',
       aimWidth: 0,
@@ -699,8 +699,8 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Soffio Ardente',
       kind: 'ventaglio',
-      damage: 300, // per ogni fiammata
-      range: 230,
+      damage: 315, // per ogni fiammata
+      range: 240,
       arcDegrees: 36,
       aimWidth: 0,
       maxAmmo: 3,
@@ -768,10 +768,10 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Stelle Cadenti',
       kind: 'lancio',
-      damage: 820,
+      damage: 930,
       range: 560,
       arcDegrees: 0,
-      aimWidth: 140, // diametro dello scoppio
+      aimWidth: 150, // diametro dello scoppio
       maxAmmo: 3,
       reloadSeconds: 1.5,
       attackDelay: 0.5,
@@ -881,7 +881,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Piume del Vento',
       kind: 'linea',
-      damage: 420, // per ogni piuma
+      damage: 360, // per ogni piuma
       range: 600,
       arcDegrees: 0,
       aimWidth: 40,
@@ -901,7 +901,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     },
     super: {
       name: 'Il Nascosto',
-      chargeDamage: 3200,
+      chargeDamage: 3500,
       range: 500,
       aim: 'sestesso',
       aimWidth: 0,
@@ -920,12 +920,12 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Piuma della Verità',
       kind: 'linea',
-      damage: 620,
+      damage: 740,
       range: 860,
       arcDegrees: 0,
       aimWidth: 24,
       maxAmmo: 3,
-      reloadSeconds: 1.6,
+      reloadSeconds: 1.5,
       attackDelay: 0.45,
       params: {
         speed: 1500,
@@ -954,17 +954,17 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: "Bolle d'Ombra",
       kind: 'linea',
-      damage: 640,
-      range: 540,
+      damage: 820,
+      range: 580,
       arcDegrees: 0,
-      aimWidth: 52,
+      aimWidth: 60,
       maxAmmo: 3,
-      reloadSeconds: 1.3,
+      reloadSeconds: 1.2,
       attackDelay: 0.45,
       params: {
         /** le bolle sono lente */
-        speed: 460,
-        radius: 26,
+        speed: 520,
+        radius: 30,
         /** chi viene colpito va più piano */
         slowSeconds: 1.5,
         slowFactor: 0.6,
@@ -988,7 +988,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Raffica di Geroglifici',
       kind: 'linea',
-      damage: 330, // per ogni geroglifico
+      damage: 315, // per ogni geroglifico
       range: 680,
       arcDegrees: 0,
       aimWidth: 30,
@@ -1029,7 +1029,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
     weapon: {
       name: 'Lame del Crepuscolo',
       kind: 'linea',
-      damage: 360, // per ogni lama
+      damage: 410, // per ogni lama
       range: 400,
       arcDegrees: 0,
       aimWidth: 90,

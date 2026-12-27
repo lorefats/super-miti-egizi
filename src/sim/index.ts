@@ -23,14 +23,16 @@ export function createGame(onReady: () => void): Phaser.Game {
 /** Gioca una partita di soli bot fino alla fine. `step` fa passare un fotogramma. */
 export function playMatch(game: Phaser.Game, match: SimMatch, step: () => void): SimResult {
   SimulationScene.request = match;
-  game.scene.add('Match', SimulationScene, true);
-  const scene = () => game.scene.getScene('Match') as SimulationScene;
-  let result: SimResult | null = null;
+  // la scena si riusa da una partita all'altra, come nel gioco vero
+  if (game.scene.getScene('Match')) game.scene.start('Match');
+  else game.scene.add('Match', SimulationScene, true);
+  step(); // l'aggiunta della prima scena avviene al primo fotogramma
+  const scene = game.scene.getScene('Match') as SimulationScene;
+  let result = scene.result();
   while (!result) {
     step();
-    result = scene()?.result?.() ?? null;
+    result = scene.result();
   }
-  game.scene.remove('Match');
-  step();
+  game.scene.stop('Match');
   return result;
 }

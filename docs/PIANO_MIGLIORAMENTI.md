@@ -36,7 +36,7 @@ Regole da non dimenticare:
 | **B** | **Bot ed equilibrio** (in quest'ordine) | |
 | 5 | Bot più furbi | ✅ |
 | 6 | Comando che simula le partite (`npm run simula`) | ✅ |
-| 7 | Equilibrio degli dèi (`docs/BILANCIAMENTO.md`) | |
+| 7 | Equilibrio degli dèi (`docs/BILANCIAMENTO.md`) | ✅ |
 | **C** | **La partita** | |
 | 8 | Freccia dei colpi, numeri che non si coprono, "X ha sconfitto Y", eliminazioni | |
 | 9 | Minimappa con la prossima zona e i bauli, tempesta che si chiude del tutto | |
@@ -90,9 +90,12 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
   Ogni partita ha 10 bot con dèi diversi e tutti dello stesso livello; il livello cambia da una partita all'altra, da principiante a
   leggenda, così i numeri valgono per tutti. Lo stesso seme dà sempre gli stessi risultati. I risultati grezzi (`simulazioni/`) non
   vanno su GitHub; le tabelle sono in `docs/BILANCIAMENTO.md`.
-  Usa fino a 8 processi insieme (circa 2 GB di memoria per il minuto in cui lavora).
+  Usa fino a 8 processi insieme (circa 1,4 GB di memoria per il minuto in cui lavora).
 - **Trovato con la simulazione:** due bot potevano inseguirsi in tondo attorno a un ostacolo per sempre (1 partita su 3000): ora dopo
   qualche secondo provano dall'altra parte.
+- **Equilibrio:** cinque piccoli passi, ognuno controllato con 1000-1600 partite, poi una verifica con 3000. 21 dèi su 24 sono tra il 5%
+  e il 18% (prima 14). Anubi è stato frenato soprattutto rallentando la carica della super, non cambiando come funziona. Sobek, Anubi e
+  Horus sono appena fuori: il perché è in `docs/BILANCIAMENTO.md`.
 
 ## Come provare (per chi riprende il lavoro)
 

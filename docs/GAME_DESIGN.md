@@ -156,21 +156,21 @@ Legenda ruoli: 🛡️ Tank · ⚔️ Assalto · 🎯 Tiratore · 🗡️ Assass
 
 | # | Personaggio | Rarità | Ruolo | Vita | Velocità |
 |---|---|---|---|---|---|
-| 1 | Anubi | Sabbia (iniziale) | 🛡️💚 | 4200 | normale |
+| 1 | Anubi | Sabbia (iniziale) | 🛡️💚 | 4000 | normale |
 | 2 | Horus | Bronzo | 🎯 | 2800 | normale |
 | 3 | Osiride | Turchese | 💚 | 3600 | lento |
-| 4 | Iside | Lapislazzuli | 💚 | 3200 | normale |
+| 4 | Iside | Lapislazzuli | 💚 | 3300 | normale |
 | 5 | Rà | **Sole** (6000 coppe) | 💣 | 3400 | normale |
 | 6 | Ammit | Oro | 🗡️ | 3600 | veloce |
 | 7 | Amon | Oro | 🗡️ | 3000 | veloce |
 | 8 | Seth | Lapislazzuli | 🌀 | 3600 | normale |
-| 9 | Sobek | Bronzo | 🛡️ | 5200 | lento |
-| 10 | Hathor | Turchese | 💚 | 3200 | normale |
-| 11 | Maat | Oro | 🎯🌀 | 3000 | normale |
-| 12 | Geb | Turchese | 🛡️🌀 | 5000 | lento |
+| 9 | Sobek | Bronzo | 🛡️ | 4600 | lento |
+| 10 | Hathor | Turchese | 💚 | 3300 | normale |
+| 11 | Maat | Oro | 🎯🌀 | 3200 | normale |
+| 12 | Geb | Turchese | 🛡️🌀 | 4800 | lento |
 | 13 | Bastet | Bronzo | 🗡️ | 3200 | molto veloce |
 | 14 | Sekhmet | Lapislazzuli | ⚔️ | 3800 | normale |
-| 15 | Kek | Oro | 🌀 | 3000 | normale |
+| 15 | Kek | Oro | 🌀 | 3200 | normale |
 | 16 | Khonsu | Lapislazzuli | ⚔️🌀 | 3200 | normale |
 | 17 | Thoth | Oro | 🎯 | 2800 | normale |
 | 18 | Tefnut | Bronzo | ⚔️💚 | 3400 | normale |
@@ -178,8 +178,8 @@ Legenda ruoli: 🛡️ Tank · ⚔️ Assalto · 🎯 Tiratore · 🗡️ Assass
 | 20 | Nut (Nout) | Lapislazzuli | 💣 | 2800 | normale |
 | 21 | Shu | Bronzo | 🌀 | 3000 | veloce |
 | 22 | Khnum | Turchese | 💣 | 3600 | normale |
-| 23 | Ptah (Eptah) | Lapislazzuli | 🛡️💣 | 3800 | lento |
-| 24 | Nefti | Oro | 🗡️ | 3000 | veloce |
+| 23 | Ptah (Eptah) | Lapislazzuli | 🛡️💣 | 4000 | lento |
+| 24 | Nefti | Oro | 🗡️ | 3300 | veloce |
 
 ### Schede personaggio
 

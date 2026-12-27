@@ -6,8 +6,9 @@
 //
 // Altre opzioni: --livello campione (o "tutti": un livello diverso a ogni partita), --mappe valle,nilo,
 //                --seme 1 (lo stesso seme dà sempre le stesse partite), --operai 8 (quante insieme).
-import { availableParallelism } from 'node:os';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { availableParallelism, tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Worker } from 'node:worker_threads';
@@ -15,7 +16,6 @@ import { build } from 'vite';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = `${ROOT}simulazioni/`;
-const CACHE = `${ROOT}node_modules/.cache/simula/`;
 /** Giocatori in una partita Solo. */
 const PLAYERS = 10;
 /** Una partita non dura mai così tanto (secondi): se succede, qualcosa si è bloccato. */
@@ -36,18 +36,20 @@ const { values: opt } = parseArgs({
 });
 
 // ---------------------------------------------------------------- il gioco in un file solo, da far girare in Node
+const temp = await mkdtemp(join(tmpdir(), 'simula-'));
 await build({
   root: ROOT,
   configFile: false,
   logLevel: 'warn',
   resolve: { alias: { phaser: `${ROOT}node_modules/phaser/dist/phaser.js` } },
-  build: { ssr: 'src/sim/index.ts', outDir: CACHE, emptyOutDir: true, minify: false, rollupOptions: { output: { entryFileNames: 'partite.mjs' } } },
+  build: { ssr: 'src/sim/index.ts', outDir: temp, emptyOutDir: true, minify: false, rollupOptions: { output: { entryFileNames: 'partite.mjs' } } },
   ssr: { noExternal: true },
 });
-const bundle = pathToFileURL(`${CACHE}partite.mjs`).href;
+const bundle = pathToFileURL(join(temp, 'partite.mjs')).href;
 
 // ---------------------------------------------------------------- operai
 const workers = await Promise.all(Array.from({ length: Number(opt.operai) }, startWorker));
+await rm(temp, { recursive: true }); // gli operai l'hanno già letto
 const { gods, levels } = workers[0].info;
 const chosen = opt.livello === 'tutti' ? levels.map((_, i) => i) : [levels.indexOf(opt.livello)];
 if (chosen.includes(-1)) {
