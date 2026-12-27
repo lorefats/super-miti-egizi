@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { Combat, Hazard } from './Combat';
 
 /**
  * Un effetto che resta sulla mappa per qualche secondo (pioggia, tornado, scia sotto terra...).
@@ -9,6 +10,7 @@ export class FieldEffect extends Phaser.GameObjects.Container {
   age = 0;
   private ended = false;
   private readonly owned: Phaser.GameObjects.GameObject[] = [];
+  private clearDanger: (() => void) | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -27,6 +29,16 @@ export class FieldEffect extends Phaser.GameObjects.Container {
     this.owned.push(...objs);
   }
 
+  /**
+   * Finché dura, qui attorno è pericoloso per i nemici di `team` (i bot più bravi cercano di uscirne).
+   * Se l'effetto si sposta, si aggiornano x e y della zona restituita.
+   */
+  danger(combat: Combat, team: number, radius: number): Hazard {
+    const zone: Hazard = { x: this.x, y: this.y, radius, team };
+    this.clearDanger = combat.addHazard(zone);
+    return zone;
+  }
+
   preUpdate(_t: number, delta: number): void {
     if (this.ended) return;
     const dt = delta / 1000;
@@ -39,6 +51,7 @@ export class FieldEffect extends Phaser.GameObjects.Container {
   finish(): void {
     if (this.ended) return;
     this.ended = true;
+    this.clearDanger?.();
     this.onEnd?.(this);
     const things = [this, ...this.owned];
     this.scene.tweens.add({

@@ -114,5 +114,6 @@ export const tefnut: CharacterModule = {
       }
     });
     fx.own(puddle, cloud, rain);
+    fx.danger(combat, user.team, r);
   },
 };

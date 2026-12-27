@@ -107,7 +107,7 @@ export const thoth: CharacterModule = {
       glyphPuff(scene, spot.x, spot.y);
       groundRing(scene, spot.x, spot.y, p.burstRadius, 0xffd27a);
       const near = combat.inCircle(spot.x, spot.y, p.burstRadius, (t) => t.team !== user.team);
-      const burst = user.scaledDamage(p.burstDamage);
+      const burst = user.scaledDamage(p.damage);
       for (const t of near) {
         combat.damage(user, t, burst);
         if (t.kind !== 'baule') t.stun?.(p.stunSeconds, 'stelle');

@@ -86,5 +86,6 @@ export const khonsu: CharacterModule = {
       },
     );
     fx.own(shade, moon);
+    fx.danger(combat, user.team, r);
   },
 };

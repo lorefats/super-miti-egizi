@@ -115,5 +115,6 @@ export const seth: CharacterModule = {
       },
     );
     fx.own(ground);
+    fx.danger(combat, user.team, r);
   },
 };

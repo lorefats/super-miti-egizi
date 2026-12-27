@@ -80,6 +80,10 @@ export class Chest extends Phaser.GameObjects.Container implements Damageable {
     return this.health > 0;
   }
 
+  healthLeft(): number {
+    return this.health;
+  }
+
   takeDamage(amount: number): void {
     if (!this.isAlive()) return;
     if (this.net && !this.net.authority) return;

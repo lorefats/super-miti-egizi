@@ -74,7 +74,7 @@ export const hathor: CharacterModule = {
     const ring = scene.add.graphics().setDepth(-950).setScale(1, 0.62);
     if (user.isHuman) scene.cameras.main.flash(200, 255, 200, 220);
     let tick = 0;
-    new FieldEffect(
+    const fx = new FieldEffect(
       scene,
       user.x,
       user.y,
@@ -84,6 +84,8 @@ export const hathor: CharacterModule = {
           f.finish();
           return;
         }
+        zone.x = user.x;
+        zone.y = user.y;
         ring.setPosition(user.x, user.y);
         ring.clear();
         const pulse = 1 + Math.sin(f.age * 8) * 0.03;
@@ -108,5 +110,6 @@ export const hathor: CharacterModule = {
       },
       () => ring.destroy(),
     );
+    const zone = fx.danger(combat, user.team, r);
   },
 };

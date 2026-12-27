@@ -34,7 +34,7 @@ Regole da non dimenticare:
 | 3 | Codice di backup | ✅ |
 | 4 | Tutorial | ✅ |
 | **B** | **Bot ed equilibrio** (in quest'ordine) | |
-| 5 | Bot più furbi | |
+| 5 | Bot più furbi | ✅ |
 | 6 | Comando che simula le partite | |
 | 7 | Equilibrio degli dèi (`docs/BILANCIAMENTO.md`) | |
 | **C** | **La partita** | |
@@ -80,6 +80,12 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
   restano usati anche dopo un ripristino. Il codice non è segreto né "a prova di furbo": serve a non perdere i progressi.
 - **Tutorial:** sempre con Anubi (è il primo dio di tutti e la sua super si capisce subito). Parte da solo solo a chi non ha mai
   finito una partita. Non dà premi: così chi lo salta non perde niente.
+- **Palle di neve:** quelle raccolte prima di uscire dalla partita restano.
+- **Bot, livelli:** da tre a sei: principiante 0, esperto 150, campione 500, maestro 1200, eroe 2500, leggenda 4500 coppe. Siccome sono
+  più furbi, il loro dio è di un livello più basso di prima a 150 e 500 coppe (3 e 6 invece di 4 e 7): così chi gioca già non
+  trova di colpo una partita più dura (misurato con un giocatore di prova: vince 34% contro 39%, e 7% contro 9%).
+- **Bot, principianti:** non anticipano, non schivano e usano la super quasi a caso: vincono quanto i vecchi (50% testa a testa).
+- **Bot, difetti vecchi corretti:** restavano a tirare a vuoto contro certi bauli (8% del loro tempo) e si incastravano in un angolo della Valle.
 
 ## Come provare (per chi riprende il lavoro)
 

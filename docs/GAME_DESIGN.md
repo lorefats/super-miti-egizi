@@ -97,7 +97,7 @@ In Duo: 1ª squadra +10, 2ª +6, 3ª +2, 4ª −2, 5ª −4.
 Nel Calcio: partita vinta come il 1° posto, pareggio 20 scarabei, partita persa niente.
 Le coppe si guadagnano **per personaggio**; il totale del giocatore è la somma.
 Le coppe di un personaggio non scendono mai sotto zero. I bot diventano più bravi con le coppe totali:
-principiante fino a 149, esperto da 150, campione da 500 (numeri in `src/data/progression.ts`).
+sei livelli, da principiante a leggenda (vedi sezione 11).
 
 ## 5. Sarcofagi (premio vittoria)
 Quando **vinci una partita** ricevi un sarcofago a sorpresa (al 2° posto uno di legno). Nella lobby si apre con
@@ -325,12 +325,36 @@ Legenda ruoli: 🛡️ Tank · ⚔️ Assalto · 🎯 Tiratore · 🗡️ Assass
 - **Animazione speciale:** si dissolve in fumo viola e riappare con le ali aperte, petali scuri che cadono.
 
 ## 11. Bot (intelligenza artificiale)
-Comportamento base, in ordine di priorità:
-1. Se nella tempesta → vai verso il centro.
-2. Se la vita è sotto il 30% → scappa e nasconditi nei cespugli.
-3. Se un nemico è a tiro → attacca (mira con un piccolo errore casuale, minore per i bot più bravi).
-4. Se la super è carica e c'è un buon bersaglio → usala.
-5. Altrimenti → vai verso il baule o i gioielli più vicini, poi esplora.
+Cosa fa un bot in Battaglia, in ordine di priorità:
+1. Se è nella tempesta → va verso il centro, e intanto colpisce chi ha a tiro.
+2. Se ha meno del 30% di vita → scappa e si nasconde nei cespugli finché non si riprende. Resta a combattere solo se il nemico
+   è quasi sconfitto, o è vicinissimo e ha meno vita di lui.
+3. Se vede un nemico → combatte (vedi sotto).
+4. In squadra → non si allontana dal compagno.
+5. Altrimenti → gioielli e bauli più vicini, poi esplora. Se non riesce a colpire un baule, ne cerca un altro.
+
+Cammina guardando avanti: segue i muri invece di sbatterci contro.
+
+**Come combatte**
+- **Bersaglio:** il più vicino, ma i bot bravi preferiscono chi ha poca vita. Nel Calcio, prima di tutto chi porta la palla.
+- **Distanza:** chi tira più lontano del nemico resta dove i colpi nemici non arrivano; gli altri vanno vicino. Finiti i colpi fa
+  un passo indietro mentre si ricaricano.
+- **Mira:** anticipa chi si muove, ma con un errore a caso. Prima di attaccare chi ha appena visto aspetta un attimo.
+- **Schivate:** a volte vede arrivare un colpo e si sposta di lato, o esce da una zona pericolosa.
+- **Super:** la tiene per quello a cui serve: attacco, colpo finale, controllo, aiutante, cura, scudo, scambio di vita, fuga.
+  Lo scopo di ogni super è scritto nei dati del personaggio (`tactic` in `src/data/characters.ts`): un dio nuovo non richiede di
+  toccare il cervello dei bot.
+
+**Sei livelli di bravura**, secondo le coppe totali del giocatore (numeri in `src/data/bots.ts` e `src/data/progression.ts`):
+
+| Livello | Da quante coppe | Livello del dio | Come gioca |
+|---|---|---|---|
+| Principiante | 0 | 1 | Mira male, non anticipa, non schiva, usa la super a caso |
+| Esperto | 150 | 3 | Comincia ad anticipare e a tenere la distanza |
+| Campione | 500 | 6 | Sceglie i deboli e usa bene la super |
+| Maestro | 1200 | 7 | Più preciso, schiva un colpo su tre |
+| Eroe | 2500 | 8 | Quasi sempre alla distanza giusta |
+| Leggenda | 4500 | 9 | Il più veloce e preciso, ma sempre con qualche errore |
 
 ## 12. Suoni, musica e vibrazione
 - **Effetti** generati dal codice (niente file, funzionano offline): attacchi diversi per tipo di arma

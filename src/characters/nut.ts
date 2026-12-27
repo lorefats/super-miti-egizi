@@ -91,6 +91,9 @@ export const nut: CharacterModule = {
       },
     });
 
+    const clear = combat.addHazard({ x: cx, y: cy, radius: r, team: user.team });
+    scene.time.delayedCall((p.warnSeconds + p.rainSeconds) * 1000, clear);
+
     for (let i = 0; i < p.meteors; i++) {
       const delay = (p.warnSeconds + (p.rainSeconds * i) / p.meteors) * 1000;
       scene.time.delayedCall(delay, () => {

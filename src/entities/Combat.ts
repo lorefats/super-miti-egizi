@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Look } from '../data/skins';
 import { HIDEOUT_REVEAL_DISTANCE } from '../data/combat';
+import { WallGrid } from './WallGrid';
 
 /** Come si resta storditi: chiusi nel sarcofago (Anubi) o con le stelline che girano sulla testa. */
 export type StunStyle = 'sarcofago' | 'stelle';
@@ -51,6 +52,36 @@ export interface Damageable {
   healthFraction?(): number;
   /** Mette la vita a una frazione della vita massima (la Bilancia di Maat). */
   setHealthFraction?(f: number): void;
+  /** Vita rimasta, in punti. */
+  healthLeft?(): number;
+  /** Velocità con cui si sta muovendo adesso (pixel al secondo). */
+  readonly motion?: { readonly x: number; readonly y: number };
+  /** Fin dove arrivano i suoi colpi (pixel). */
+  readonly reach?: number;
+  /** I suoi colpi volano (frecce, palle...)? Allora una cupola li ferma. */
+  readonly shoots?: boolean;
+}
+
+/** Un colpo che vola: i bot più bravi lo vedono arrivare e provano a schivarlo. */
+export interface Shot {
+  readonly x: number;
+  readonly y: number;
+  readonly team: number;
+  /** direzione (radianti) e velocità (pixel al secondo) */
+  readonly heading: number;
+  readonly speed: number;
+  /** raggio con cui colpisce (pixel) */
+  readonly hitSize: number;
+  /** quanta strada può ancora fare (pixel) */
+  readonly reachLeft: number;
+}
+
+/** Una zona pericolosa per i nemici di `team` (tempesta di Seth, meteore di Nut...): i bot più bravi ne escono. */
+export interface Hazard {
+  x: number;
+  y: number;
+  radius: number;
+  team: number;
 }
 
 /** Cupola che ferma i proiettili dei nemici (super di Iside). */
@@ -74,12 +105,31 @@ const targetable = (d: Damageable) => d.isAlive() && (d.isTargetable ? d.isTarge
 /** Tiene la lista di tutto ciò che si può colpire e risponde alle domande "chi colpisco?". */
 export class Combat {
   private readonly list: Damageable[] = [];
-  /** Muri e ostacoli della mappa (i proiettili si fermano contro di loro). */
-  walls: Phaser.Physics.Arcade.StaticGroup | null = null;
+  private wallGroup: Phaser.Physics.Arcade.StaticGroup | null = null;
+  private wallGrid: WallGrid | null = null;
   /** Bordi della mappa (per non saltare o tuffarsi fuori). */
   bounds: Phaser.Geom.Rectangle | null = null;
   /** Cupole che fermano i proiettili. */
   readonly shields: Shield[] = [];
+  /** Colpi in volo e zone pericolose: li guardano i bot. */
+  readonly shots = new Set<Shot>();
+  readonly hazards = new Set<Hazard>();
+
+  /** Muri e ostacoli della mappa (i proiettili si fermano contro di loro). */
+  get walls(): Phaser.Physics.Arcade.StaticGroup | null {
+    return this.wallGroup;
+  }
+
+  set walls(group: Phaser.Physics.Arcade.StaticGroup | null) {
+    this.wallGroup = group;
+    this.wallGrid = group && new WallGrid(group);
+  }
+
+  /** Segnala una zona pericolosa. Restituisce la funzione per toglierla. */
+  addHazard(h: Hazard): () => void {
+    this.hazards.add(h);
+    return () => this.hazards.delete(h);
+  }
 
   /** Un proiettile della squadra `team` in (x, y) è fermato da una cupola dei nemici? */
   shieldedAt(x: number, y: number, team: number): Shield | null {
@@ -114,16 +164,43 @@ export class Combat {
     let best: Damageable | null = null;
     let bestDist = maxDist;
     for (const d of this.list) {
-      if (d.team === team || !targetable(d)) continue;
-      if (kinds && !kinds.includes(d.kind)) continue;
-      const dist = Phaser.Math.Distance.Between(x, y, d.x, d.y) - d.hitRadius;
-      if (!seeAll && d.hideout && d.hideout !== viewerHideout && dist > HIDEOUT_REVEAL_DISTANCE) continue;
+      const dist = this.sightDistance(d, x, y, team, viewerHideout, kinds, seeAll);
       if (dist < bestDist) {
         bestDist = dist;
         best = d;
       }
     }
     return best;
+  }
+
+  /** Tutti i nemici che si vedono entro maxDist (stesse regole di `nearestEnemy`). */
+  enemiesInSight(
+    x: number,
+    y: number,
+    team: number,
+    maxDist: number,
+    viewerHideout: object | null = null,
+    kinds?: DamageableKind[],
+    seeAll = false,
+  ): Damageable[] {
+    return this.list.filter((d) => this.sightDistance(d, x, y, team, viewerHideout, kinds, seeAll) < maxDist);
+  }
+
+  /** Quanto è lontano `d` per chi guarda da (x, y): infinito se è un compagno, se non si può colpire o se è nascosto. */
+  private sightDistance(
+    d: Damageable,
+    x: number,
+    y: number,
+    team: number,
+    viewerHideout: object | null,
+    kinds: DamageableKind[] | undefined,
+    seeAll: boolean,
+  ): number {
+    if (d.team === team || !targetable(d)) return Infinity;
+    if (kinds && !kinds.includes(d.kind)) return Infinity;
+    const dist = Phaser.Math.Distance.Between(x, y, d.x, d.y) - d.hitRadius;
+    if (!seeAll && d.hideout && d.hideout !== viewerHideout && dist > HIDEOUT_REVEAL_DISTANCE) return Infinity;
+    return dist;
   }
 
   /** Colpisce tutti i nemici dentro un ventaglio. Restituisce chi è stato colpito. */
@@ -220,32 +297,28 @@ export class Combat {
 
   /** Tra (x1, y1) e (x2, y2) c'è un muro in mezzo? */
   lineBlocked(x1: number, y1: number, x2: number, y2: number): boolean {
-    if (!this.walls) return false;
-    const line = new Phaser.Geom.Line(x1, y1, x2, y2);
-    const rect = new Phaser.Geom.Rectangle();
-    for (const child of this.walls.getChildren()) {
-      const body = (child as Phaser.GameObjects.Zone).body as Phaser.Physics.Arcade.StaticBody | null;
-      if (!body) continue;
-      rect.setTo(body.x, body.y, body.width, body.height);
-      if (Phaser.Geom.Intersects.LineToRectangle(line, rect)) return true;
-    }
-    return false;
+    return !!this.wallGrid?.crossesLine(x1, y1, x2, y2);
+  }
+
+  /** Un colpo largo `width` pixel che va da (x1, y1) a (x2, y2) sbatte contro un muro? */
+  shotBlocked(x1: number, y1: number, x2: number, y2: number, width: number): boolean {
+    const len = Phaser.Math.Distance.Between(x1, y1, x2, y2);
+    if (len < 1) return false;
+    const nx = ((y1 - y2) / len) * (width / 2);
+    const ny = ((x2 - x1) / len) * (width / 2);
+    return this.lineBlocked(x1 + nx, y1 + ny, x2 + nx, y2 + ny) || this.lineBlocked(x1 - nx, y1 - ny, x2 - nx, y2 - ny);
+  }
+
+  /** Il cerchio (x, y, r) tocca un muro? */
+  touchesWall(x: number, y: number, r: number): boolean {
+    return !!this.wallGrid?.touchesCircle(x, y, r);
   }
 
   /** Il cerchio (x, y, r) tocca un muro o esce dalla mappa? */
   isBlocked(x: number, y: number, r: number): boolean {
     const b = this.bounds;
     if (b && (x - r < b.x || y - r < b.y || x + r > b.right || y + r > b.bottom)) return true;
-    if (!this.walls) return false;
-    const circle = new Phaser.Geom.Circle(x, y, r);
-    for (const child of this.walls.getChildren()) {
-      const body = (child as Phaser.GameObjects.Zone).body as Phaser.Physics.Arcade.StaticBody | null;
-      if (!body) continue;
-      if (Phaser.Geom.Intersects.CircleToRectangle(circle, new Phaser.Geom.Rectangle(body.x, body.y, body.width, body.height))) {
-        return true;
-      }
-    }
-    return false;
+    return this.touchesWall(x, y, r);
   }
 
   /**

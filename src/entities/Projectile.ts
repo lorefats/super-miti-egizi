@@ -3,7 +3,7 @@ import { TEX } from '../art';
 import { SKIN_ART, type SkinShotArt } from '../art/skins';
 import { isOnScreen } from '../art/effects';
 import type { SkinId } from '../data/skins';
-import type { Combat, Damageable } from './Combat';
+import type { Combat, Damageable, Shot } from './Combat';
 
 /** Ogni quanti secondi un colpo con la skin lascia una stellina dietro di sé. */
 const SKIN_TRAIL_EVERY = 0.03;
@@ -46,7 +46,7 @@ export interface ProjectileOptions {
  * Si ferma contro i muri, colpisce il primo personaggio che tocca, o sparisce a fine portata.
  * La posizione (x, y) è a terra: il disegno sta più in alto di `height`.
  */
-export class Projectile extends Phaser.GameObjects.Container {
+export class Projectile extends Phaser.GameObjects.Container implements Shot {
   private readonly head: Phaser.GameObjects.Image;
   private readonly shadow: Phaser.GameObjects.Image;
   private readonly trail: Phaser.GameObjects.Graphics | null;
@@ -56,7 +56,7 @@ export class Projectile extends Phaser.GameObjects.Container {
   private time = 0;
   private done = false;
   private readonly alreadyHit = new Set<Damageable>();
-  private heading: number;
+  heading: number;
   private bouncesLeft: number;
   private returning = false;
   /** Colpo diverso dato da una skin del Sole (solo aspetto). */
@@ -82,6 +82,23 @@ export class Projectile extends Phaser.GameObjects.Container {
     this.add([this.shadow, this.head]);
     this.trail = opt.drawTrail ? scene.add.graphics() : null;
     scene.add.existing(this);
+    opt.combat.shots.add(this);
+  }
+
+  get team(): number {
+    return this.opt.owner.team;
+  }
+
+  get speed(): number {
+    return this.opt.speed;
+  }
+
+  get hitSize(): number {
+    return this.opt.radius * (1 + (this.opt.grow ?? 0));
+  }
+
+  get reachLeft(): number {
+    return this.returning ? this.opt.range : this.opt.range - this.travelled;
   }
 
   preUpdate(_t: number, delta: number): void {
@@ -178,17 +195,7 @@ export class Projectile extends Phaser.GameObjects.Container {
   }
 
   private hitsWall(x: number, y: number): boolean {
-    const walls = this.opt.combat.walls;
-    if (!walls) return false;
-    const circle = new Phaser.Geom.Circle(x, y, this.opt.radius * 0.5);
-    for (const child of walls.getChildren()) {
-      const body = (child as Phaser.GameObjects.Zone).body as Phaser.Physics.Arcade.StaticBody | null;
-      if (!body) continue;
-      if (Phaser.Geom.Intersects.CircleToRectangle(circle, new Phaser.Geom.Rectangle(body.x, body.y, body.width, body.height))) {
-        return true;
-      }
-    }
-    return false;
+    return this.opt.combat.touchesWall(x, y, this.opt.radius * 0.5);
   }
 
   /** Una stellina colorata della skin, che si allontana di `spread` pixel e svanisce. */
@@ -213,6 +220,7 @@ export class Projectile extends Phaser.GameObjects.Container {
 
   private finish(): void {
     this.done = true;
+    this.opt.combat.shots.delete(this);
     if (this.skinShot) for (let i = 0; i < 10; i++) this.skinSpark(70, 0.45);
     this.opt.onEnd?.(this.x, this.y);
     // la scia si ritira e tutto svanisce

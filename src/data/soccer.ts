@@ -52,6 +52,8 @@ export const SOCCER = {
   },
   /** i bot tirano in porta da questa distanza (pixel) */
   botShootRange: 720,
+  /** chi porta la palla è un bersaglio così tante volte più interessante degli altri: colpito, la perde */
+  botHolderInterest: 2,
   /** un nemico più vicino di così al bot con la palla: meglio passarla */
   botPassPressure: 260,
 };

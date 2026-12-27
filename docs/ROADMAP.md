@@ -160,7 +160,7 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 - [x] **4. Tutorial** breve, saltabile e rigiocabile (parte da solo la prima volta)
 
 **B — Bot ed equilibrio**
-- [ ] **5. Bot più furbi**, facili per chi inizia
+- [x] **5. Bot più furbi**, facili per chi inizia e in crescita fino a 4500 coppe
 - [ ] **6. Comando che simula le partite** tra bot
 - [ ] **7. Equilibrio degli dèi** (tabella in `docs/BILANCIAMENTO.md`)
 

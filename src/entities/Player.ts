@@ -389,6 +389,25 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     return this.health / this.maxHealth;
   }
 
+  healthLeft(): number {
+    return this.health;
+  }
+
+  /** Velocità con cui si sta muovendo adesso (i bot la guardano per anticiparlo). */
+  get motion(): Phaser.Math.Vector2 {
+    return this.netDriven ? this.netVel : (this.body.velocity as Phaser.Math.Vector2);
+  }
+
+  /** Fin dove arrivano i suoi colpi (pixel). */
+  get reach(): number {
+    return this.stats.weapon.range;
+  }
+
+  /** I suoi colpi volano (frecce, palle...)? */
+  get shoots(): boolean {
+    return this.stats.weapon.kind === 'linea';
+  }
+
   /** Mette la vita a una frazione della vita massima (la Bilancia di Maat). */
   setHealthFraction(f: number): void {
     if (!this.isTargetable() || this.netBlocked()) return;

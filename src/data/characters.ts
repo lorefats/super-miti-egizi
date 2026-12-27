@@ -58,6 +58,39 @@ export interface WeaponData {
 export type SuperAim = 'linea' | 'zona' | 'sestesso';
 
 /**
+ * A cosa serve una super. I bot la tengono per il momento giusto:
+ * - "attacco": per fare danno a un nemico alla distanza giusta
+ * - "finale": per sconfiggere un nemico a cui resta poca vita
+ * - "controllo": per fermare, rallentare o confondere un nemico, mentre si combatte o mentre si scappa
+ * - "aiutante": chiama qualcuno che combatte da solo, appena c'è un nemico vicino
+ * - "cura": quando si è feriti, o lo è il compagno
+ * - "scudo": contro chi tira colpi che volano
+ * - "scambio": quando il nemico ha molta più vita, in percentuale
+ * - "fuga": per andarsene quando si ha poca vita
+ */
+export type SuperUse = 'attacco' | 'finale' | 'controllo' | 'aiutante' | 'cura' | 'scudo' | 'scambio' | 'fuga';
+
+/** Quando conviene usare una super (lo leggono i bot, vedi src/ai/BotCombat.ts). */
+export interface SuperTactic {
+  /** Gli scopi, dal più importante. */
+  uses: SuperUse[];
+  /** Per attaccare: il nemico deve essere tra queste distanze (pixel). */
+  near: [number, number];
+  /** Secondi prima che faccia effetto (per indovinare dove sarà il nemico). */
+  delay?: number;
+  /** Porta addosso al nemico: con poca vita non conviene. */
+  risky?: boolean;
+  /** I muri non la fermano. */
+  overWalls?: boolean;
+  /** Si mette al massimo a questa distanza da sé (pixel), verso il nemico. */
+  placeWithin?: number;
+  /** Scappando si mette almeno a questa distanza da sé (pixel), per non restarci dentro. */
+  placeBeyond?: number;
+  /** Finché dura conviene restare lì attorno, entro questi pixel. */
+  stay?: number;
+}
+
+/**
  * Super (si carica colpendo i nemici). `params` contiene i numeri propri della super di ogni personaggio
  * (ognuno ha una super diversa), così restano tutti qui nei dati.
  */
@@ -65,13 +98,28 @@ export interface SuperData {
   name: string;
   /** Danno da fare con l'attacco base per caricare la super al 100%. */
   chargeDamage: number;
-  /** Portata in pixel (per la mira e per i bot: la usano quando un nemico è più vicino di così). */
+  /** Portata in pixel. */
   range: number;
   /** Forma dell'indicatore di mira. */
   aim: SuperAim;
   /** Larghezza della linea di mira, o diametro della zona (pixel). */
   aimWidth: number;
+  /** A cosa serve e quando conviene: lo leggono i bot. */
+  tactic: SuperTactic;
   params: Record<string, number>;
+}
+
+/** Secondi che un colpo ci mette per arrivare a `distance` pixel (0 = colpisce subito chi è davanti, come l'onda di Geb). */
+export function shotSeconds(w: WeaponData, distance: number): number {
+  const p = w.params;
+  if (p.flightSeconds) return p.flightSeconds;
+  const speed = p.speed ?? p.arrowSpeed;
+  return speed ? distance / speed : 0;
+}
+
+/** Quanto è largo un colpo quando sfiora i muri (pixel): un proiettile passa se ci sta almeno la sua metà. */
+export function shotWidth(w: WeaponData): number {
+  return w.params.radius ?? w.params.arrowRadius ?? 0;
 }
 
 export type Role = 'tank' | 'assalto' | 'tiratore' | 'assassino' | 'supporto' | 'controllo' | 'lanciatore';
@@ -172,6 +220,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 620,
       aim: 'linea',
       aimWidth: 56,
+      tactic: { uses: ['controllo', 'cura'], near: [0, 480] },
       params: {
         /** velocità del fascio di bende (pixel al secondo) */
         projectileSpeed: 950,
@@ -216,6 +265,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 900,
       aim: 'sestesso',
       aimWidth: 0,
+      tactic: { uses: ['attacco'], near: [0, 900] },
       params: {
         /** secondi in cui vede tutti i nemici (anche nei cespugli) e le frecce li attraversano */
         seconds: 5,
@@ -242,6 +292,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 650,
       aim: 'zona',
       aimWidth: 400,
+      tactic: { uses: ['attacco', 'fuga'], near: [170, 560], delay: 0.35, risky: true, overWalls: true },
       params: {
         /** distanza minima del tuffo (pixel) */
         minDistance: 120,
@@ -281,6 +332,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 600,
       aim: 'linea',
       aimWidth: 70,
+      tactic: { uses: ['attacco', 'fuga'], near: [140, 560], delay: 0.4, risky: true, overWalls: true },
       params: {
         /** durata del salto (secondi) */
         leapSeconds: 0.4,
@@ -321,6 +373,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 620,
       aim: 'zona',
       aimWidth: 460,
+      tactic: { uses: ['cura'], near: [0, 420], overWalls: true, stay: 150 },
       params: {
         /** quanto dura la pioggia (secondi) */
         seconds: 5,
@@ -355,6 +408,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 700,
       aim: 'linea',
       aimWidth: 110,
+      tactic: { uses: ['controllo'], near: [0, 420], delay: 0.6, overWalls: true },
       params: {
         /** velocità del tornado (pixel al secondo) */
         speed: 170,
@@ -394,6 +448,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 600,
       aim: 'zona',
       aimWidth: 480,
+      tactic: { uses: ['cura'], near: [0, 420], overWalls: true, stay: 160 },
       params: {
         /** quanto dura il campo di grano (secondi) */
         seconds: 6,
@@ -428,9 +483,10 @@ export const CHARACTERS: Record<string, CharacterData> = {
     super: {
       name: 'Danza della Gioia',
       chargeDamage: 3400,
-      range: 320, // i bot la usano quando un nemico è più vicino di così
+      range: 320,
       aim: 'sestesso',
       aimWidth: 0,
+      tactic: { uses: ['controllo', 'cura'], near: [0, 270], overWalls: true },
       params: {
         /** quanto dura la musica (secondi) */
         seconds: 5,
@@ -466,6 +522,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 600,
       aim: 'zona',
       aimWidth: 340,
+      tactic: { uses: ['finale', 'controllo'], near: [0, 130], delay: 0.1, overWalls: true, placeBeyond: 220 },
       params: {
         /** raggio dell'anello di rocce */
         radius: 170,
@@ -501,9 +558,10 @@ export const CHARACTERS: Record<string, CharacterData> = {
     super: {
       name: "Rinascita dell'Alba",
       chargeDamage: 3400,
-      range: 500, // i bot la usano quando un nemico è più vicino di così
+      range: 500,
       aim: 'sestesso',
       aimWidth: 0,
+      tactic: { uses: ['attacco', 'fuga'], near: [0, 500], overWalls: true },
       params: {
         /** secondi sotto terra (non si può colpire) */
         seconds: 3,
@@ -545,6 +603,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 400,
       aim: 'zona',
       aimWidth: 120,
+      tactic: { uses: ['aiutante'], near: [0, 600], overWalls: true },
       params: {
         /** quanto resta il golem (secondi) */
         seconds: 10,
@@ -584,9 +643,10 @@ export const CHARACTERS: Record<string, CharacterData> = {
     super: {
       name: 'Ali Protettrici',
       chargeDamage: 3400,
-      range: 400, // i bot la usano quando un nemico è più vicino di così
+      range: 400,
       aim: 'sestesso',
       aimWidth: 0,
+      tactic: { uses: ['scudo'], near: [0, 700], stay: 120 },
       params: {
         /** quanto dura la cupola che blocca i proiettili (secondi) */
         seconds: 3,
@@ -624,6 +684,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 620,
       aim: 'zona',
       aimWidth: 520,
+      tactic: { uses: ['controllo'], near: [0, 620], delay: 0.2, overWalls: true },
       params: {
         /** quanto dura la tempesta (secondi) */
         seconds: 5,
@@ -654,9 +715,10 @@ export const CHARACTERS: Record<string, CharacterData> = {
     super: {
       name: 'Furia della Leonessa',
       chargeDamage: 3600,
-      range: 300, // i bot la usano quando un nemico è più vicino di così
+      range: 300,
       aim: 'sestesso',
       aimWidth: 0,
+      tactic: { uses: ['attacco', 'fuga'], near: [0, 250] },
       params: {
         /** i nemici entro questo raggio scappano per un po' */
         roarRadius: 320,
@@ -691,6 +753,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 600,
       aim: 'zona',
       aimWidth: 500,
+      tactic: { uses: ['controllo'], near: [0, 480], delay: 0.2, overWalls: true },
       params: {
         /** quanto dura il rallentatore (secondi) */
         seconds: 3,
@@ -725,6 +788,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 650,
       aim: 'zona',
       aimWidth: 560,
+      tactic: { uses: ['attacco'], near: [0, 650], delay: 1.3, overWalls: true },
       params: {
         /** secondi di avviso prima che cadano le meteore */
         warnSeconds: 1,
@@ -763,6 +827,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 350,
       aim: 'zona',
       aimWidth: 120,
+      tactic: { uses: ['aiutante'], near: [0, 480], placeWithin: 110, stay: 260 },
       params: {
         /** quanto resta l'obelisco (secondi) */
         seconds: 12,
@@ -798,6 +863,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 460,
       aim: 'linea',
       aimWidth: 90,
+      tactic: { uses: ['finale'], near: [0, 440], delay: 0.35, overWalls: true },
       params: {
         /** durata dello scatto (secondi) */
         dashSeconds: 0.35,
@@ -836,9 +902,10 @@ export const CHARACTERS: Record<string, CharacterData> = {
     super: {
       name: 'Il Nascosto',
       chargeDamage: 3200,
-      range: 500, // i bot la usano quando un nemico è più vicino di così
+      range: 500,
       aim: 'sestesso',
       aimWidth: 0,
+      tactic: { uses: ['fuga', 'attacco'], near: [200, 600] },
       params: {
         /** secondi da invisibile */
         seconds: 4,
@@ -873,6 +940,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 650,
       aim: 'linea',
       aimWidth: 80,
+      tactic: { uses: ['scambio'], near: [0, 620], overWalls: true },
       params: {
         /** cerca un nemico entro questo angolo dalla mira (gradi) */
         aimCone: 30,
@@ -905,9 +973,10 @@ export const CHARACTERS: Record<string, CharacterData> = {
     super: {
       name: 'Notte Primordiale',
       chargeDamage: 3800,
-      range: 700, // i bot la usano quando un nemico è più vicino di così
+      range: 700,
       aim: 'sestesso',
       aimWidth: 0,
+      tactic: { uses: ['controllo'], near: [0, 560], overWalls: true },
       params: {
         /** secondi di buio per i nemici (Kek vede tutto) */
         seconds: 5,
@@ -939,12 +1008,13 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 650,
       aim: 'zona',
       aimWidth: 340, // diametro dell'esplosione all'arrivo (cerchio della mira)
+      tactic: { uses: ['finale', 'fuga', 'attacco'], near: [0, 620], delay: 0.35, risky: true, overWalls: true },
       params: {
         /** secondi tra quando scrive il geroglifico per terra e quando ci compare sopra */
         writeSeconds: 0.35,
         /** all'arrivo il geroglifico esplode: raggio e danno */
         burstRadius: 170,
-        burstDamage: 900,
+        damage: 900,
         /** chi è nell'esplosione resta stordito (secondi) */
         stunSeconds: 0.6,
         /** poi partono geroglifici tutto attorno */
@@ -979,6 +1049,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 650,
       aim: 'sestesso',
       aimWidth: 0,
+      tactic: { uses: ['attacco'], near: [0, 620], risky: true, overWalls: true },
       params: {
         /** atterra dietro al nemico, a questa distanza */
         behindGap: 75,
@@ -1014,6 +1085,7 @@ export const CHARACTERS: Record<string, CharacterData> = {
       range: 2400, // attraversa tutta la mappa
       aim: 'linea',
       aimWidth: 130,
+      tactic: { uses: ['attacco'], near: [0, 1100], delay: 0.25, overWalls: true },
       params: {
         /** velocità della barca che porta il raggio (pixel al secondo) */
         speed: 2600,

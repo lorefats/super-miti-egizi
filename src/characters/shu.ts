@@ -99,6 +99,8 @@ export const shu: CharacterModule = {
         pos.x = Phaser.Math.Clamp(pos.x, bounds.x + 40, bounds.right - 40);
         pos.y = Phaser.Math.Clamp(pos.y, bounds.y + 40, bounds.bottom - 40);
       }
+      zone.x = pos.x;
+      zone.y = pos.y;
       const wobble = Math.sin(f.age * 9) * 8;
       funnel.setPosition(pos.x + wobble, pos.y + 6).setDepth(pos.y + 2);
       funnel.setFlipX(Math.floor(f.age * 12) % 2 === 0);
@@ -123,5 +125,6 @@ export const shu: CharacterModule = {
       }
     });
     fx.own(funnel, shadow, dust);
+    const zone = fx.danger(combat, user.team, p.pullRadius);
   },
 };

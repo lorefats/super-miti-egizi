@@ -110,5 +110,6 @@ export const osiride: CharacterModule = {
       }
     });
     fx.own(ground, ...plants);
+    fx.danger(combat, user.team, r);
   },
 };

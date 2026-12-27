@@ -38,9 +38,9 @@ function clamp(v: number, min: number, max: number): number {
 
 /**
  * Livello dei bot in base alle coppe totali del giocatore (sezione 2: "crescono con le coppe").
- * Si usa l'ultimo livello la cui soglia è raggiunta: 0 principiante, 1 esperto, 2 campione.
+ * Si usa l'ultimo livello la cui soglia è raggiunta: principiante, esperto, campione, maestro, eroe, leggenda.
  */
-export const BOT_LEVEL_BY_TROPHIES = [0, 150, 500];
+export const BOT_LEVEL_BY_TROPHIES = [0, 150, 500, 1200, 2500, 4500];
 
 // ---------------------------------------------------------------- sarcofagi (sezione 5)
 

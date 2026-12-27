@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
-import { BOT_FLEE_HEALTH, BOT_RECOVER_HEALTH, type BotLevel } from '../data/bots';
+import { BOT_FLEE_HEALTH, BOT_RECOVER_HEALTH, BOT_TACTICS, type BotLevel } from '../data/bots';
 import { BLIND } from '../data/combat';
 import type { Combat, Damageable } from '../entities/Combat';
 import type { Player } from '../entities/Player';
+import { BotCombat } from './BotCombat';
+import { Steering } from './Steering';
 
 type Mode = 'tempesta' | 'scappa' | 'nascondi' | 'combatti' | 'baule' | 'gioiello' | 'esplora' | 'segui';
 
@@ -22,41 +24,38 @@ export interface BotWorld {
   /** Gioiello a terra più vicino entro maxDist, oppure null. */
   nearestGem?(x: number, y: number, maxDist: number): { x: number; y: number } | null;
   /** Compagno di squadra da non lasciare solo (Duo), oppure null. */
-  teammate?(): { x: number; y: number } | null;
+  teammate?(): Damageable | null;
   /** Entro quanti pixel restare vicino al compagno quando non si combatte. */
   stayClose?: number;
 }
-
-/** Da questa portata in su (pixel) un'arma "a linea" è da tiratore: il bot tiene i nemici lontani. */
-const SNIPER_RANGE = 600;
 
 /** Margine (pixel) dal bordo della tempesta entro cui il bot comincia già a rientrare. */
 const STORM_MARGIN = 80;
 
 /**
- * Il "cervello" di un bot (sezione 11 di GAME_DESIGN.md), in ordine di priorità:
- * 1. nella tempesta → verso il centro
- * 2. vita sotto il 30% → scappa e nasconditi nei cespugli
- * 3. nemico a tiro → attacca con un piccolo errore di mira
- * 4. super carica e buon bersaglio → usala
+ * Il "cervello" di un bot in Battaglia (sezione 11 di GAME_DESIGN.md), in ordine di priorità:
+ * 1. nella tempesta → verso il centro (e intanto colpisce chi ha a tiro)
+ * 2. poca vita → scappa e si nasconde nei cespugli, a meno che convenga finire il nemico
+ * 3. nemico in vista → combatte
+ * 4. in squadra → non si allontana dal compagno
  * 5. altrimenti → gioielli e bauli più vicini, poi esplora
+ * Come combatte (mira, distanza, schivate, super) lo sa BotCombat.
  */
 export class BotBrain {
   private mode: Mode = 'esplora';
   private thinkTimer = 0;
   private target: Damageable | null = null;
+  private readonly skills: BotCombat;
   private readonly goal = new Phaser.Math.Vector2();
   private readonly wanted = new Phaser.Math.Vector2();
   private readonly wander = new Phaser.Math.Vector2();
-  private attackWait = 0;
-  private strafeSign = 1;
-  private strafeTimer = 0;
-  // per capire se è bloccato contro un muro
-  private readonly lastPos = new Phaser.Math.Vector2();
-  private stuckCheck = 0;
-  private detourTimer = 0;
-  private readonly detour = new Phaser.Math.Vector2();
-  private readonly out = new Phaser.Math.Vector2();
+  /** il baule che sta rompendo: da quanto non perde vita; quelli che non riesce a colpire li lascia stare */
+  private chestHealth = 0;
+  private chestTime = 0;
+  private readonly skipped = new WeakSet<Damageable>();
+  /** quanto manca al punto verso cui cammina (pixel) */
+  private wayLeft = Infinity;
+  private readonly steering: Steering;
 
   constructor(
     private readonly bot: Player,
@@ -64,25 +63,35 @@ export class BotBrain {
     private readonly level: BotLevel,
     private readonly world: BotWorld,
   ) {
+    this.skills = new BotCombat(bot, combat, level, () => {
+      const mate = world.teammate?.();
+      return mate ? [mate] : [];
+    });
+    this.steering = new Steering(bot, combat);
     this.pickWanderPoint();
-    this.lastPos.set(bot.x, bot.y);
     this.thinkTimer = Math.random() * level.thinkSeconds;
-    this.attackWait = this.randomPause();
   }
 
   /** Restituisce la direzione in cui il bot vuole camminare (lunghezza 0 o 1). */
   update(dt: number): Phaser.Math.Vector2 {
     const bot = this.bot;
+    const skills = this.skills;
+    skills.update(dt);
     this.thinkTimer -= dt;
-    if (this.thinkTimer <= 0) {
+    if (this.thinkTimer <= 0 || (this.target && !this.target.isAlive())) {
       this.thinkTimer = this.level.thinkSeconds;
       this.think();
     }
-    this.attackWait -= dt;
+    const t = this.target;
     this.wanted.set(0, 0);
+    this.wayLeft = Infinity;
 
     switch (this.mode) {
       case 'tempesta':
+        // rientra; intanto colpisce chi gli capita a tiro
+        this.headTo(this.goal.x, this.goal.y);
+        if (t && !skills.useSuper(t)) skills.attack(t);
+        break;
       case 'gioiello':
       case 'segui':
         this.headTo(this.goal.x, this.goal.y);
@@ -92,13 +101,25 @@ export class BotBrain {
         if (Phaser.Math.Distance.Between(bot.x, bot.y, this.goal.x, this.goal.y) > 24) this.headTo(this.goal.x, this.goal.y);
         break;
       case 'scappa':
-        if (this.target) this.wanted.set(bot.x - this.target.x, bot.y - this.target.y).normalize();
+        if (t) {
+          this.runFrom(t);
+          // i più bravi, mentre scappano, usano la super e tirano indietro qualche colpo
+          if (!skills.useSuper(t, this.wanted) && this.level.spacing > 0) skills.attack(t);
+        }
         break;
       case 'combatti':
-        if (this.target) this.fight(this.target, dt, true);
+        if (t) {
+          this.fight(t);
+          if (!skills.useSuper(t)) skills.attack(t);
+        }
         break;
       case 'baule':
-        if (this.target) this.fight(this.target, dt, false);
+        if (t) {
+          const far = Phaser.Math.Distance.Between(bot.x, bot.y, t.x, t.y) - t.hitRadius > bot.stats.weapon.range * 0.6;
+          if (far || skills.wallBefore(t)) this.headTo(t.x, t.y);
+          skills.attack(t);
+          this.checkChest(t, dt);
+        }
         break;
       default:
         // esplora: cammina verso un punto a caso (dentro il cerchio sicuro)
@@ -106,74 +127,89 @@ export class BotBrain {
         this.headTo(this.wander.x, this.wander.y);
     }
 
-    return this.avoidGettingStuck(dt);
+    if (this.mode !== 'tempesta' && !bot.isUnderground()) skills.avoidDanger(this.wanted);
+    return this.steering.steer(this.wanted, dt, this.wayLeft);
   }
 
-  /** Avvicinati e colpisci. Con un nemico gira anche attorno a lui; con un baule sta fermo e picchia. */
-  private fight(t: Damageable, dt: number, strafe: boolean): void {
-    const bot = this.bot;
-    const range = bot.stats.weapon.range;
-    const dist = Phaser.Math.Distance.Between(bot.x, bot.y, t.x, t.y);
-    const toTarget = new Phaser.Math.Vector2(t.x - bot.x, t.y - bot.y).normalize();
-    this.strafeTimer -= dt;
-    if (this.strafeTimer <= 0) {
-      this.strafeTimer = Phaser.Math.FloatBetween(0.6, 1.4);
-      this.strafeSign = Math.random() < 0.5 ? -1 : 1;
+  /** Se il baule non perde vita (non riesce a colpirlo o ad arrivarci) dopo un po' ne cerca un altro. */
+  private checkChest(chest: Damageable, dt: number): void {
+    const left = chest.healthLeft?.() ?? 0;
+    this.chestTime = left === this.chestHealth ? this.chestTime + dt : 0;
+    this.chestHealth = left;
+    if (this.chestTime > BOT_TACTICS.giveUpChest) {
+      this.chestTime = 0;
+      this.skipped.add(chest);
+      this.think();
     }
-    // chi tira da lontano (es. Horus con l'arco) non si fa venire addosso: indietreggia girando attorno
-    const sniper = bot.stats.weapon.kind === 'linea' && range >= SNIPER_RANGE;
-    // con un muro in mezzo i colpi non passano: prima bisogna girarci attorno
-    const wallBetween = this.combat.lineBlocked(bot.x, bot.y, t.x, t.y);
-    // sotto terra (Khepri) corre dritto verso il nemico per riemergere addosso a lui
-    if (bot.isUnderground() || wallBetween || dist - t.hitRadius > range * 0.6) this.headTo(t.x, t.y);
-    else if (strafe && sniper && dist < range * 0.35) {
-      this.wanted
-        .set(-toTarget.y * this.strafeSign, toTarget.x * this.strafeSign)
-        .subtract(toTarget.clone().scale(0.8))
-        .normalize();
-    } else if (strafe) {
-      this.wanted
-        .set(-toTarget.y * this.strafeSign, toTarget.x * this.strafeSign)
-        .add(toTarget.clone().scale(0.2))
-        .normalize();
-    }
+  }
 
-    const angle = Phaser.Math.Angle.Between(bot.x, bot.y, t.x, t.y);
-    const error = () => Phaser.Math.DegToRad(Phaser.Math.FloatBetween(-this.level.aimErrorDeg, this.level.aimErrorDeg));
-    if (this.attackWait > 0 || wallBetween) return;
-    // 4) super carica e bersaglio a portata (solo contro i personaggi)
-    if (strafe && bot.canUseSuper() && dist < bot.stats.super.range * 0.85) {
-      bot.tryUseSuper(angle + error() * 0.5, dist);
-      this.attackWait = this.randomPause();
-      return;
+  /** Il baule più vicino tra quelli che vede. */
+  private nearestChest(sight: number): Damageable | null {
+    const bot = this.bot;
+    let best: Damageable | null = null;
+    let bestDist = Infinity;
+    for (const c of this.combat.enemiesInSight(bot.x, bot.y, bot.team, sight, bot.hideout, ['baule'])) {
+      const d = Phaser.Math.Distance.Between(bot.x, bot.y, c.x, c.y);
+      if (d < bestDist && !this.skipped.has(c)) {
+        best = c;
+        bestDist = d;
+      }
     }
-    // 3) attacca quando è a tiro, dopo un piccolo "tempo di reazione"
-    if (dist - t.hitRadius < range * 0.95 && bot.canAttack()) {
-      bot.tryAttack(angle + (strafe ? error() : 0), dist);
-      this.attackWait = strafe ? this.randomPause() : 0.15;
+    return best;
+  }
+
+  /** Dove camminare mentre combatte. */
+  private fight(t: Damageable): void {
+    const refuge = this.skills.refuge;
+    // dopo una super che cura o protegge resta lì vicino
+    if (refuge && Phaser.Math.Distance.Between(this.bot.x, this.bot.y, refuge.x, refuge.y) > refuge.radius) this.headTo(refuge.x, refuge.y);
+    // sotto terra (Khepri) corre dritto verso il nemico per riemergergli addosso;
+    // con un muro in mezzo prima bisogna girarci attorno
+    else if (this.bot.isUnderground() || this.skills.wallBefore(t)) this.headTo(t.x, t.y);
+    else this.skills.stepAround(t, this.wanted);
+  }
+
+  /** Scappa lontano da `t`, girando al largo dal bordo della tempesta e della mappa. */
+  private runFrom(t: Damageable): void {
+    const bot = this.bot;
+    const m = BOT_TACTICS.edgeMargin;
+    const v = this.wanted.set(bot.x - t.x, bot.y - t.y);
+    if (v.lengthSq() < 1) v.set(1, 0);
+    v.normalize();
+    const zone = this.world.safeZone?.();
+    if (zone) {
+      const d = Phaser.Math.Distance.Between(bot.x, bot.y, zone.x, zone.y);
+      const k = 1.5 * Phaser.Math.Clamp((d - (zone.r - m)) / m, 0, 1);
+      if (d > 1) v.add({ x: ((zone.x - bot.x) / d) * k, y: ((zone.y - bot.y) / d) * k });
     }
+    v.x += 1.5 * (Math.max(0, m - bot.x) - Math.max(0, bot.x - (this.world.width - m))) / m;
+    v.y += 1.5 * (Math.max(0, m - bot.y) - Math.max(0, bot.y - (this.world.height - m))) / m;
+    // il nemico è proprio dalla parte del centro: gli scivola di fianco
+    if (v.lengthSq() < 0.1) v.set(-(bot.y - t.y), bot.x - t.x);
+    v.normalize();
   }
 
   private think(): void {
     const bot = this.bot;
-    const lifeFrac = bot.health / bot.maxHealth;
+    const lifeFrac = bot.healthFraction();
     // nella tempesta di sabbia si vede solo vicino
     const sight = bot.hasBuff('accecato') ? BLIND.sight : this.level.sightRange;
 
     // 1) tempesta: rientra verso il centro del cerchio sicuro
     const zone = this.world.safeZone?.();
-    if (zone && Phaser.Math.Distance.Between(bot.x, bot.y, zone.x, zone.y) > zone.r - STORM_MARGIN) {
+    const inStorm = !!zone && Phaser.Math.Distance.Between(bot.x, bot.y, zone.x, zone.y) > zone.r - STORM_MARGIN;
+    const enemy = this.skills.chooseTarget(sight, this.target);
+    if (inStorm) {
       this.mode = 'tempesta';
       this.goal.set(zone.x, zone.y);
-      this.target = null;
+      this.target = enemy;
       return;
     }
 
-    const enemy = this.combat.nearestEnemy(bot.x, bot.y, bot.team, sight, bot.hideout, ['personaggio', 'bersaglio'], bot.seesAll());
-
     // 2) poca vita: scappa e nasconditi in un cespuglio (e continua finché non si è ripreso)
     const hiding = this.mode === 'scappa' || this.mode === 'nascondi';
-    if (lifeFrac < BOT_FLEE_HEALTH || (hiding && lifeFrac < BOT_RECOVER_HEALTH)) {
+    const weak = lifeFrac < BOT_FLEE_HEALTH || (hiding && lifeFrac < BOT_RECOVER_HEALTH);
+    if (weak && !(enemy && this.skills.standsGround(enemy))) {
       const bush = this.world.nearestBush?.(bot.x, bot.y, 800);
       const enemyClose = enemy && Phaser.Math.Distance.Between(bot.x, bot.y, enemy.x, enemy.y) < 180;
       // va al cespuglio solo se non deve passare vicino al nemico
@@ -192,7 +228,7 @@ export class BotBrain {
 
     // 3) nemico in vista: combatti
     if (enemy) {
-      if (this.mode !== 'combatti' || this.target !== enemy) this.attackWait = Math.max(this.attackWait, this.randomPause());
+      if (this.mode !== 'combatti' || this.target !== enemy) this.skills.notice();
       this.mode = 'combatti';
       this.target = enemy;
       return;
@@ -216,7 +252,7 @@ export class BotBrain {
       this.target = null;
       return;
     }
-    const chest = this.combat.nearestEnemy(bot.x, bot.y, bot.team, sight, bot.hideout, ['baule']);
+    const chest = this.nearestChest(sight);
     if (chest) {
       this.mode = 'baule';
       this.target = chest;
@@ -232,30 +268,9 @@ export class BotBrain {
   private headTo(x: number, y: number): void {
     const via = this.world.routeVia?.(this.bot.x, this.bot.y, x, y);
     const p = via ?? { x, y };
-    this.wanted.set(p.x - this.bot.x, p.y - this.bot.y).normalize();
-  }
-
-  /** Se il bot cammina ma non si sposta (muro davanti), prova ad aggirare l'ostacolo per un attimo. */
-  private avoidGettingStuck(dt: number): Phaser.Math.Vector2 {
-    const bot = this.bot;
-    if (this.detourTimer > 0) {
-      this.detourTimer -= dt;
-      return this.out.copy(this.detour);
-    }
-    this.stuckCheck += dt;
-    if (this.stuckCheck >= 0.4) {
-      const moved = Phaser.Math.Distance.Between(bot.x, bot.y, this.lastPos.x, this.lastPos.y);
-      this.lastPos.set(bot.x, bot.y);
-      this.stuckCheck = 0;
-      if (this.wanted.lengthSq() > 0 && moved < 20) {
-        const side = Math.random() < 0.5 ? -1 : 1;
-        this.detour.set(-this.wanted.y * side, this.wanted.x * side);
-        this.detourTimer = Phaser.Math.FloatBetween(0.5, 0.9);
-        if (this.mode === 'esplora') this.pickWanderPoint();
-        return this.out.copy(this.detour);
-      }
-    }
-    return this.out.copy(this.wanted);
+    this.wanted.set(p.x - this.bot.x, p.y - this.bot.y);
+    this.wayLeft = this.wanted.length();
+    this.wanted.normalize();
   }
 
   /** Punto a caso dove andare, dentro la mappa e dentro il cerchio sicuro. */
@@ -267,10 +282,5 @@ export class BotBrain {
       if (!zone || Phaser.Math.Distance.Between(this.wander.x, this.wander.y, zone.x, zone.y) < zone.r - STORM_MARGIN * 2) return;
     }
     if (zone) this.wander.set(zone.x + Phaser.Math.Between(-80, 80), zone.y + Phaser.Math.Between(-80, 80));
-  }
-
-  private randomPause(): number {
-    const [a, b] = this.level.attackPause;
-    return Phaser.Math.FloatBetween(a, b);
   }
 }

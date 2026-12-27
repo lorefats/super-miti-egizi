@@ -2,9 +2,11 @@ import Phaser from 'phaser';
 import type { BotLevel } from '../data/bots';
 import { SOCCER } from '../data/soccer';
 import type { Brain } from '../entities/Bot';
-import type { Combat } from '../entities/Combat';
+import type { Combat, Damageable } from '../entities/Combat';
 import type { Player } from '../entities/Player';
 import type { SoccerBall } from '../entities/SoccerBall';
+import { BotCombat } from './BotCombat';
+import { Steering } from './Steering';
 
 /** Cosa sa un bot del campo di calcio. */
 export interface SoccerWorld {
@@ -29,7 +31,8 @@ type Role = 'palla' | 'difesa' | 'appoggio';
  * - con la palla → corre verso la porta, tira quando è vicino, passa se un nemico lo pressa;
  * - palla libera → il compagno più vicino la insegue, uno resta in difesa, uno si smarca avanti;
  * - palla ai nemici → il più vicino attacca chi la porta, uno si mette davanti alla porta;
- * - intanto colpisce i nemici a tiro e usa la super quando è carica.
+ * - intanto colpisce i nemici a tiro (prima di tutto chi porta la palla) e usa la super per quello a cui serve.
+ * Come combatte (mira, schivate, super) lo sa BotCombat.
  */
 export class SoccerBrain implements Brain {
   private thinkTimer = 0;
@@ -37,14 +40,12 @@ export class SoccerBrain implements Brain {
   private readonly goal = new Phaser.Math.Vector2();
   private readonly wanted = new Phaser.Math.Vector2();
   private readonly out = new Phaser.Math.Vector2();
-  private attackWait = 0;
+  private readonly skills: BotCombat;
+  private target: Damageable | null = null;
   private holdTime = 0;
   /** di quanto si sposta in alto o in basso quando si smarca (ognuno il suo) */
   private readonly laneY = Phaser.Math.Between(-280, 280);
-  private readonly lastPos = new Phaser.Math.Vector2();
-  private stuckCheck = 0;
-  private detourTimer = 0;
-  private readonly detour = new Phaser.Math.Vector2();
+  private readonly steering: Steering;
 
   constructor(
     private readonly bot: Player,
@@ -53,14 +54,14 @@ export class SoccerBrain implements Brain {
     private readonly world: SoccerWorld,
   ) {
     this.thinkTimer = Math.random() * level.thinkSeconds;
-    this.attackWait = this.randomPause();
-    this.lastPos.set(bot.x, bot.y);
+    this.skills = new BotCombat(bot, combat, level, () => world.players().filter((p) => p !== bot && p.team === bot.team));
+    this.steering = new Steering(bot, combat);
   }
 
   update(dt: number): Phaser.Math.Vector2 {
     const bot = this.bot;
     if (this.world.paused()) return this.out.set(0, 0);
-    this.attackWait -= dt;
+    this.skills.update(dt);
     this.thinkTimer -= dt;
     if (this.thinkTimer <= 0) {
       this.thinkTimer = this.level.thinkSeconds;
@@ -76,14 +77,20 @@ export class SoccerBrain implements Brain {
       if (this.role === 'palla' && !ball.holder) this.goal.set(ball.x, ball.y);
       this.headTo(this.goal.x, this.goal.y, 30);
       this.fightNearby();
+      // chi corre verso la palla non si ferma a schivare
+      if (this.role !== 'palla') this.skills.avoidDanger(this.wanted);
     }
-    return this.avoidGettingStuck(dt);
+    return this.steering.steer(this.wanted, dt);
   }
 
   /** Decide il ruolo e il punto dove andare. */
   private think(): void {
     const bot = this.bot;
     const ball = this.world.ball;
+    const reach = Math.max(bot.stats.weapon.range, bot.stats.super.tactic.near[1]);
+    const enemy = this.skills.chooseTarget(reach, this.target, (d) => (d === ball.holder ? SOCCER.botHolderInterest : 1));
+    if (enemy && enemy !== this.target) this.skills.notice();
+    this.target = enemy;
     const mates = this.world.players().filter((p) => p.team === bot.team && p.isAlive());
     const own = this.world.ownGoal(bot.team);
     const att = this.world.attackGoal(bot.team);
@@ -169,22 +176,10 @@ export class SoccerBrain implements Brain {
     this.headTo(att.x, att.y, 0);
   }
 
-  /** Colpisce i nemici a tiro (e usa la super quando è carica). */
+  /** Colpisce i nemici a tiro e usa la super. */
   private fightNearby(): void {
-    const bot = this.bot;
-    if (this.attackWait > 0) return;
-    const t = this.combat.nearestEnemy(bot.x, bot.y, bot.team, Math.max(bot.stats.weapon.range, bot.stats.super.range), bot.hideout, ['personaggio'], bot.seesAll());
-    if (!t || this.combat.lineBlocked(bot.x, bot.y, t.x, t.y)) return;
-    const dist = Phaser.Math.Distance.Between(bot.x, bot.y, t.x, t.y);
-    const angle = Phaser.Math.Angle.Between(bot.x, bot.y, t.x, t.y);
-    const error = () => Phaser.Math.DegToRad(Phaser.Math.FloatBetween(-this.level.aimErrorDeg, this.level.aimErrorDeg));
-    if (bot.canUseSuper() && dist < bot.stats.super.range * 0.85) {
-      bot.tryUseSuper(angle + error() * 0.5, dist);
-      this.attackWait = this.randomPause();
-    } else if (dist - t.hitRadius < bot.stats.weapon.range * 0.95 && bot.canAttack()) {
-      bot.tryAttack(angle + error(), dist);
-      this.attackWait = this.randomPause();
-    }
+    const t = this.target;
+    if (t?.isAlive() && !this.skills.useSuper(t)) this.skills.attack(t);
   }
 
   /** Cammina verso (x, y), passando dal ponte se c'è il fiume in mezzo. */
@@ -196,32 +191,5 @@ export class SoccerBrain implements Brain {
     }
     const via = this.world.bridgeVia(bot.x, bot.y, x, y) ?? { x, y };
     this.wanted.set(via.x - bot.x, via.y - bot.y).normalize();
-  }
-
-  /** Se cammina ma non si sposta (muro davanti), aggira l'ostacolo per un attimo. */
-  private avoidGettingStuck(dt: number): Phaser.Math.Vector2 {
-    const bot = this.bot;
-    if (this.detourTimer > 0) {
-      this.detourTimer -= dt;
-      return this.out.copy(this.detour);
-    }
-    this.stuckCheck += dt;
-    if (this.stuckCheck >= 0.4) {
-      const moved = Phaser.Math.Distance.Between(bot.x, bot.y, this.lastPos.x, this.lastPos.y);
-      this.lastPos.set(bot.x, bot.y);
-      this.stuckCheck = 0;
-      if (this.wanted.lengthSq() > 0 && moved < 20) {
-        const side = Math.random() < 0.5 ? -1 : 1;
-        this.detour.set(-this.wanted.y * side, this.wanted.x * side);
-        this.detourTimer = Phaser.Math.FloatBetween(0.4, 0.7);
-        return this.out.copy(this.detour);
-      }
-    }
-    return this.out.copy(this.wanted);
-  }
-
-  private randomPause(): number {
-    const [a, b] = this.level.attackPause;
-    return Phaser.Math.FloatBetween(a, b);
   }
 }
