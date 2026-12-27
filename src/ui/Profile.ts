@@ -7,6 +7,7 @@ import { PRESTIGE_TROPHIES, PROFILE } from '../data/progression';
 import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
 import { makePressable } from './MenuKit';
+import { showMedalsPanel } from './MedalsPanel';
 import { askPlayerName } from './TextDialog';
 
 const CARD_W = 350;
@@ -201,6 +202,9 @@ export function showProfilePanel(scene: Phaser.Scene, onChange: () => void): voi
       dim.destroy();
     }, s(200), s(64), s(30));
     add(close);
+    const medals = SaveManager.getMedals();
+    const won = medals.filter((m) => m.earned).length;
+    add(createGoldButton(scene, cx + s(PANEL_W / 2 - 372), T + s(PANEL_H - 50), `Medaglie ${won}/${medals.length}`, () => showMedalsPanel(scene), s(256), s(64), s(28), 'blu'));
   };
   build();
 }

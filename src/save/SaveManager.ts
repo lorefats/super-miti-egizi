@@ -6,6 +6,7 @@
 
 import { ROSTER, isPlayable } from '../data/characters';
 import { VOLUME } from '../data/audio';
+import { MEDALS, type Medal, type MedalId, type MedalProgress } from '../data/medals';
 import { dayNumber, missionsOf, type MatchDeeds, type Mission } from '../data/missions';
 import { SOCCER } from '../data/soccer';
 import { getSkin, skinPrice, type Look, type SkinId } from '../data/skins';
@@ -85,6 +86,21 @@ export interface SaveData {
   tutorialDone: boolean;
   /** missioni del giorno `day`: a che punto è ognuna delle tre */
   missions: { day: number; progress: number[] };
+  /** statistiche di ogni dio con cui si è giocato */
+  godStats: Record<string, GodStats>;
+  /** medaglie già vinte: restano anche se poi si perdono coppe */
+  medals: MedalId[];
+}
+
+/** Cosa si è fatto con un dio (contano le partite giocate da quando ci sono le statistiche). */
+export interface GodStats {
+  matches: number;
+  victories: number;
+  damage: number;
+  defeats: number;
+  goals: number;
+  /** record di danni in una sola partita (Solo o Duo: nel Calcio si riappare e i danni sono molti di più) */
+  bestDamage: number;
 }
 
 export interface ChristmasProgress {
@@ -127,6 +143,8 @@ export interface MatchReward {
   prestigeReached: boolean;
   /** missioni del giorno compiute con questa partita (gli scarabei sono già stati dati) */
   missions: Mission[];
+  /** medaglie vinte con questa partita */
+  medals: Medal[];
 }
 
 /** Risultato di un tentativo di potenziamento. */
@@ -174,6 +192,8 @@ function emptySave(): SaveData {
     giftsUsed: [],
     tutorialDone: false,
     missions: { day: 0, progress: [0, 0, 0] },
+    godStats: {},
+    medals: [],
   };
 }
 
@@ -255,6 +275,21 @@ function migrate(raw: unknown): SaveData {
   if (r.missions && Array.isArray(r.missions.progress)) {
     data.missions = { day: count(r.missions.day), progress: data.missions.progress.map((_, i) => count(r.missions!.progress[i])) };
   }
+  // Versione 8 → 9: arrivano le statistiche per dio (si comincia da zero) e le medaglie (quelle già meritate si danno nella Lobby)
+  if (r.godStats && typeof r.godStats === 'object') {
+    for (const [id, s] of Object.entries(r.godStats)) {
+      if (!validIds.has(id)) continue;
+      data.godStats[id] = {
+        matches: count(s?.matches),
+        victories: count(s?.victories),
+        damage: count(s?.damage),
+        defeats: count(s?.defeats),
+        goals: count(s?.goals),
+        bestDamage: count(s?.bestDamage),
+      };
+    }
+  }
+  if (Array.isArray(r.medals)) data.medals = MEDALS.map((m) => m.id).filter((id) => r.medals!.includes(id));
   if (r.mode === 'duo' || r.mode === 'calcio' || r.mode === 'allenamento') data.mode = r.mode;
   const sel = r.selectedCharacter;
   if (typeof sel === 'string' && data.unlocked.includes(sel) && isPlayable(sel)) data.selectedCharacter = sel;
@@ -640,7 +675,60 @@ class SaveManagerImpl {
     return completed;
   }
 
-  /** Registra la fine di una partita: dà coppe, premio per il posto e missioni compiute, e salva subito. */
+  // ------------------------------------------------------------ statistiche e medaglie
+
+  getGodStats(id: string): Readonly<GodStats> {
+    return this.data.godStats[id] ?? { matches: 0, victories: 0, damage: 0, defeats: 0, goals: 0, bestDamage: 0 };
+  }
+
+  private addToGodStats(id: string, d: MatchDeeds): void {
+    const s: GodStats = { ...this.getGodStats(id) };
+    const damage = Math.round(d.damage);
+    s.matches++;
+    if (d.place === 1) s.victories++;
+    s.damage += damage;
+    s.defeats += d.defeats;
+    s.goals += d.goals;
+    if (d.mode !== 'calcio') s.bestDamage = Math.max(s.bestDamage, damage);
+    this.data.godStats[id] = s;
+  }
+
+  private medalProgress(): MedalProgress {
+    const { stats, unlocked } = this.data;
+    const played = Object.values(this.data.godStats);
+    const gods = Object.values(this.data.characters);
+    const sum = (key: 'defeats' | 'goals') => played.reduce((n, s) => n + s[key], 0);
+    return {
+      ...stats,
+      defeats: sum('defeats'),
+      goals: sum('goals'),
+      bestDamage: Math.max(0, ...played.map((s) => s.bestDamage)),
+      winningGods: played.filter((s) => s.victories > 0).length,
+      gods: unlocked.length,
+      bestLevel: Math.max(1, ...gods.map((g) => g.level)),
+      bestTrophies: Math.max(0, ...gods.map((g) => g.bestTrophies)),
+    };
+  }
+
+  /** Tutte le medaglie: a che punto sono e quali sono già vinte. */
+  getMedals(): { medal: Medal; value: number; earned: boolean }[] {
+    const p = this.medalProgress();
+    return MEDALS.map((medal) => ({ medal, value: Math.min(medal.target, medal.value(p)), earned: this.data.medals.includes(medal.id) }));
+  }
+
+  /** Segna come vinte le medaglie appena raggiunte e dice quali sono (così si annunciano una volta sola). */
+  collectNewMedals(): Medal[] {
+    const fresh = this.getMedals()
+      .filter((m) => !m.earned && m.value >= m.medal.target)
+      .map((m) => m.medal);
+    if (fresh.length) {
+      this.data.medals.push(...fresh.map((m) => m.id));
+      this.save();
+    }
+    return fresh;
+  }
+
+  /** Registra la fine di una partita: dà coppe, premio per il posto, missioni e medaglie, e salva subito. */
   recordMatch(characterId: string, deeds: MatchDeeds): MatchReward {
     const { place, mode } = deeds;
     const c = this.character(characterId);
@@ -655,6 +743,8 @@ class SaveManagerImpl {
     else if (prize.sarcophagus) this.data.sarcophagusQueue.push(prize.sarcophagus);
     this.data.scarabs += prize.scarabs ?? 0;
     const missions = this.advanceMissions(deeds);
+    this.addToGodStats(characterId, deeds);
+    const medals = this.collectNewMedals();
     this.save();
     return {
       characterId,
@@ -666,6 +756,7 @@ class SaveManagerImpl {
       prize,
       prestigeReached: !hadPrestige && this.hasPrestige(characterId),
       missions,
+      medals,
     };
   }
 

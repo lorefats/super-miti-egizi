@@ -46,8 +46,8 @@ Regole da non dimenticare:
 | 13 | Musica in partita, volumi separati, "meno lampi" | ✅ |
 | **D** | **Voglia di tornare** | |
 | 14 | Tre missioni al giorno | ✅ |
-| 15 | Statistiche per dio e medaglie | da fare: è l'unico punto rimasto |
-| **Fine** | Rilettura, una partita per modalità, documenti aggiornati | ✅ (fatto prima del 15) |
+| 15 | Statistiche per dio e medaglie | ✅ |
+| **Fine** | Rilettura, una partita per modalità, documenti aggiornati | ✅ |
 
 ## Fluidità
 
@@ -123,6 +123,8 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
 - **Meno lampi:** tutti i lampi e le scosse passano da `src/ui/screenFx.ts`. Anche con l'opzione spenta un lampo copre al massimo metà schermo.
 - **Missioni:** scelte in base al giorno, una per gruppo (3 × 4 × 3 missioni). Il premio arriva da solo, così chi si dimentica non lo perde.
   In tutto 70-85 scarabei al giorno: un aiuto, ma vincere una partita resta il modo migliore.
+- **Statistiche:** partono da zero, perché prima si salvava solo il totale. Le medaglie su partite, vittorie, coppe, dèi e livelli valgono invece da subito.
+- **Medaglie:** senza premio in scarabei, sono solo da collezionare. Il record di danni vale in Solo e Duo: nel Calcio si riappare e sarebbe troppo facile.
 
 ## Come provare (per chi riprende il lavoro)
 

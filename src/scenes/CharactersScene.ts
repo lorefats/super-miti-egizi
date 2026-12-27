@@ -287,6 +287,8 @@ export class CharactersScene extends Phaser.Scene {
       this.addButtons(box, rx, PANEL_H / 2 - 66, id, level, playable);
     }
 
+    if (!locked) this.addStats(box, hx, rx, entry);
+
     // pulsante per chiudere
     const close = this.add.container(PANEL_W / 2 - 14, -PANEL_H / 2 + 14);
     const cg = this.add.graphics();
@@ -305,6 +307,54 @@ export class CharactersScene extends Phaser.Scene {
       box.setScale(0.85).setAlpha(0);
       this.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 200, ease: 'Back.out' });
     }
+  }
+
+  /** "Statistiche", sotto al dio: copre i dati a destra con i numeri delle partite; ritoccandolo si torna alla scheda. */
+  private addStats(box: Phaser.GameObjects.Container, hx: number, rx: number, entry: RosterEntry): void {
+    const s = SaveManager.getGodStats(entry.id);
+    const n = (v: number) => v.toLocaleString('it-IT');
+    const left = rx - 26;
+    const page = this.add.container(0, 0).setVisible(false);
+    // il fondo copre i dati e ferma i tocchi sui pulsanti che ci sono sotto
+    page.add(this.add.rectangle(left, -PANEL_H / 2 + 12, PANEL_W / 2 - 12 - left, PANEL_H - 24, PALETTE.bluNotte).setOrigin(0).setInteractive());
+    const text = (x: number, y: number, t: string, size: number, color: string) => {
+      const o = this.add.text(x, y, t, { fontFamily: FONT_FAMILY, fontSize: `${size}px`, color, lineSpacing: 4 }).setOrigin(0, 0.5);
+      page.add(o);
+      return o;
+    };
+    text(rx, -PANEL_H / 2 + 52, `${entry.name} in partita`, 40, css(PALETTE.oro));
+    if (!s.matches) text(rx, -20, `Ancora nessuna partita con ${entry.name}:\nprovalo!`, 30, '#FFFFFF');
+    else {
+      const rows: [string, string][] = [
+        ['Partite', n(s.matches)],
+        ['Vittorie', `${n(s.victories)} (${Math.round((100 * s.victories) / s.matches)}%)`],
+        ['Avversari sconfitti', n(s.defeats)],
+        ['Danni fatti', n(s.damage)],
+        ['Record di danni (Solo e Duo)', n(s.bestDamage)],
+        ['Gol nel Calcio', n(s.goals)],
+      ];
+      rows.forEach(([label, value], i) => {
+        const y = -PANEL_H / 2 + 124 + i * 62;
+        page.add(this.add.rectangle(rx - 8, y, 516, 52, i % 2 ? 0x1c2950 : 0x24345e).setOrigin(0, 0.5));
+        text(rx + 8, y, label, 26, '#B9C4E8');
+        text(rx + 494, y, value, 30, '#FFFFFF').setOrigin(1, 0.5);
+      });
+    }
+    const counted = ROSTER.reduce((sum, c) => sum + SaveManager.getGodStats(c.id).matches, 0);
+    if (SaveManager.getStats().matches > counted) text(rx, PANEL_H / 2 - 52, 'Le partite più vecchie non sono contate.', 20, '#8F9CC9');
+    box.add(page);
+
+    const b = this.add.container(hx, PANEL_H / 2 - 46);
+    const g = this.add.graphics();
+    g.fillStyle(PALETTE.turchese, 1).fillRoundedRect(-120, -27, 240, 54, 18);
+    g.lineStyle(4, PALETTE.bluNotte, 1).strokeRoundedRect(-120, -27, 240, 54, 18);
+    const label = this.add.text(0, -1, 'Statistiche', { fontFamily: FONT_FAMILY, fontSize: '28px', color: css(PALETTE.bluNotte) }).setOrigin(0.5);
+    b.add([g, label]);
+    makePressable(b, 240, 54, () => {
+      page.setVisible(!page.visible);
+      label.setText(page.visible ? 'Torna al dio' : 'Statistiche');
+    });
+    box.add(b);
   }
 
   /** Livello (con le 11 tacche) e coppe, con la barra verso il Prestigio 1. */

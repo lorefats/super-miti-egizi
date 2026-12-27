@@ -174,7 +174,7 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 
 **D — Voglia di tornare**
 - [x] **14. Tre missioni al giorno**
-- [ ] **15. Statistiche per ogni dio e medaglie**
+- [x] **15. Statistiche per ogni dio e medaglie**
 
 ## Fase 8 — Un giorno, forse
 In ordine di utilità (dal confronto con i giochi più famosi):

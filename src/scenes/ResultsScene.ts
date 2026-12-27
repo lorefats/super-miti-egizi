@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { startMenuMusic } from '../audio/Music';
 import { playSfx } from '../audio/Sound';
+import type { Medal } from '../data/medals';
 import type { Mission } from '../data/missions';
 import { TEX } from '../art';
 import { PALETTE, css } from '../art/palette';
@@ -201,7 +202,7 @@ export class ResultsScene extends Phaser.Scene {
     // per sicurezza il pulsante compare comunque
     this.time.delayedCall(4500, showButton);
 
-    if (d.missions.length) this.showMissions(W, d.missions);
+    if (d.missions.length || d.medals.length) this.showNews(W, d.missions, d.medals);
 
     // Evento di Natale: palle di neve prese e (se si è arrivati a un traguardo) il regalo
     if (d.snowballs !== undefined) {
@@ -211,10 +212,11 @@ export class ResultsScene extends Phaser.Scene {
     }
   }
 
-  /** In alto a destra: le missioni del giorno compiute con questa partita (gli scarabei sono già arrivati). */
-  private showMissions(W: number, missions: Mission[]): void {
+  /** In alto a destra: missioni compiute (gli scarabei sono già arrivati) e medaglie vinte con questa partita. */
+  private showNews(W: number, missions: Mission[], medals: Medal[]): void {
+    const lines = [...missions.map((m) => [m.text, `+${m.scarabs}`]), ...medals.map((m) => [`Medaglia: ${m.name}`, ''])].slice(0, 4);
     const w = 360;
-    const h = 50 + missions.length * 28;
+    const h = 46 + lines.length * 26;
     const c = this.add.container(W - 24, 24);
     const g = this.add.graphics();
     g.fillStyle(PALETTE.bluNotte, 0.9).fillRoundedRect(-w, 0, w, h, 20);
@@ -224,11 +226,12 @@ export class ResultsScene extends Phaser.Scene {
       const t = this.add.text(right ? -18 : -w + 18, y, text, { fontFamily: FONT_FAMILY, fontSize: `${size}px`, color }).setOrigin(right ? 1 : 0, 0.5);
       c.add(right ? t : t.setScale(Math.min(1, (w - 90) / t.width)));
     };
-    line(24, missions.length > 1 ? 'Missioni compiute!' : 'Missione compiuta!', 26, '#7CF08A');
-    c.add(this.add.image(-34, 24, TEX.scarabeo).setScale(0.5));
-    missions.forEach((m, i) => {
-      line(54 + i * 28, m.text, 20, '#FFFFFF');
-      line(54 + i * 28, `+${m.scarabs}`, 22, css(PALETTE.oro), true);
+    const title = !missions.length ? 'Nuova medaglia!' : medals.length ? 'Evviva!' : missions.length > 1 ? 'Missioni compiute!' : 'Missione compiuta!';
+    line(23, title, 26, '#7CF08A');
+    c.add(this.add.image(-34, 23, missions.length ? TEX.scarabeo : TEX.coppa).setScale(0.45));
+    lines.forEach(([text, right], i) => {
+      line(52 + i * 26, text, 20, '#FFFFFF');
+      if (right) line(52 + i * 26, right, 22, css(PALETTE.oro), true);
     });
     c.setScale(0);
     this.tweens.add({ targets: c, scale: 1, duration: 380, delay: 1300, ease: 'Back.out' });

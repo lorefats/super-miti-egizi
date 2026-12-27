@@ -500,7 +500,7 @@ Il codice non è scritto né qui né nel progetto (che è pubblico): c'è solo l
 ## 17. Codice di backup (salvare i progressi)
 I progressi stanno solo sul telefono: se si cambia telefono o si cancella il gioco, andrebbero persi. Per questo nelle Impostazioni c'è:
 - **Salva i progressi:** mostra un codice lungo da copiare (o condividere) e mettere al sicuro, per esempio in un messaggio a un genitore.
-  Dentro c'è tutto: coppe, dèi, livelli, skin, scarabei, polvere, sarcofagi, cammino, evento di Natale, nome.
+  Dentro c'è tutto: coppe, dèi, livelli, skin, scarabei, polvere, sarcofagi, cammino, evento di Natale, nome, missioni, statistiche e medaglie.
 - **Ripristina i progressi:** si incolla il codice. Il gioco controlla che sia intero e giusto (basta una lettera diversa e non vale),
   poi mostra a confronto "Adesso" e "Nel codice" e **chiede conferma** prima di sostituire. Se nel codice c'è meno di adesso, avvisa.
 - Restano sempre quelli del telefono: le impostazioni e i codici regalo già usati (un regalo non si prende due volte).
@@ -554,3 +554,14 @@ difficile. Due giorni di fila non sono mai le stesse. Esempi: "Gioca 3 partite",
 - **Chi non gioca non perde niente:** a mezzanotte (orologio del telefono) ne arrivano tre nuove, senza serie di giorni né penalità.
 - Contano tutte le partite, anche con gli amici. Uscendo prima valgono danni, avversari sconfitti e gol, ma non "gioca una partita".
 - Testi, traguardi e premi in `src/data/missions.ts`.
+
+## 22. Statistiche e medaglie
+- **Statistiche di ogni dio** (Personaggi → tocca un dio → "Statistiche"): partite, vittorie con la percentuale, avversari sconfitti,
+  danni, record di danni in una partita (solo Solo e Duo: nel Calcio si riappare) e gol. Contano le partite giocate da quando ci sono.
+- **Dieci medaglie** (Profilo → "Medaglie"): d'oro quelle vinte, grigie le altre con quanto manca; toccandone una si legge come si vince.
+  Dalla più facile: Primo passo (1 vittoria), Pioggia di colpi (15.000 danni in una partita Solo o Duo), Bomber del Nilo (20 gol),
+  Compagnia divina (10 dèi), Instancabile (100 partite), Tuttofare (vittorie con 5 dèi), Khopesh d'oro (100 avversari sconfitti),
+  Massima potenza (un dio al livello 11), Che prestigio! (un dio a 1000 coppe), Gran Faraone (50 vittorie).
+- Una medaglia vinta **resta per sempre**, anche se poi si perdono coppe. Si annuncia nei Risultati o nella Lobby.
+- Chi giocava già riceve subito quelle che ha meritato (partite, vittorie, coppe, dèi e livelli erano già salvati).
+- Nomi e traguardi in `src/data/medals.ts`. Tutto fa parte del codice di backup.

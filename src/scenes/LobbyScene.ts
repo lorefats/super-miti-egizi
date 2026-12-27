@@ -74,6 +74,12 @@ export class LobbyScene extends Phaser.Scene {
     this.drawBottomBar(W, H);
     if (this.newSarcophagi > 0) this.time.delayedCall(450, () => this.sarcophagusArrives(W, H));
     if (this.message) showToast(this, this.message, 2.5);
+    // medaglie vinte fuori dalle partite (o già meritate prima che esistessero): si annunciano qui
+    const medals = SaveManager.collectNewMedals();
+    if (medals.length) {
+      const text = medals.length === 1 ? `Nuova medaglia: ${medals[0].name}!` : `Hai vinto ${medals.length} medaglie!`;
+      this.time.delayedCall(this.message || this.newSarcophagi > 0 ? 3600 : 700, () => showToast(this, `${text}\nGuarda nel tuo Profilo`, 3.5));
+    }
   }
 
   private pickTime(): TimeOfDay {
