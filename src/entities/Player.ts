@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { TEX, characterTexture, weaponTexture, legTexture, getHeldWeapon, getLegs } from '../art';
-import { dustPuff, footstepDust, turnToSand } from '../art/effects';
+import { dustPuff, footstepDust, isOnScreen, turnToSand } from '../art/effects';
 import { PALETTE } from '../art/palette';
 import type { Look } from '../data/skins';
 import { SkinGlow } from '../ui/SkinGlow';
@@ -961,6 +961,11 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     this.setAlpha(on ? 0.55 : 1);
   }
 
+  /** Aggiorna la barra della vita (fuori schermo non la vede nessuno: si aggiorna quando rientra). */
+  private drawBar(): void {
+    if (isOnScreen(this.scene, this.x, this.y)) this.bar.draw(this.health, this.maxHealth, this.ammo, this.stats.weapon.maxAmmo);
+  }
+
   /** Il personaggio sta guardando a destra (1) o a sinistra (-1). */
   get facingSign(): number {
     return this.facing;
@@ -1033,7 +1038,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
         if (!this.reviving) this.body.setVelocity(pushX, pushY);
         this.bar.setPosition(this.x, this.y - BAR_OFFSET_Y);
       }
-      this.bar.draw(this.health, this.maxHealth, this.ammo, w.maxAmmo);
+      this.drawBar();
       return;
     }
 
@@ -1170,7 +1175,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     }
 
     this.bar.setPosition(this.x, this.y - BAR_OFFSET_Y);
-    this.bar.draw(this.health, this.maxHealth, this.ammo, w.maxAmmo);
+    this.drawBar();
   }
 
   /**

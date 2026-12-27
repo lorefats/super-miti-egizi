@@ -7,6 +7,8 @@ const W = 92;
 const H = 14;
 const AMMO_H = 7;
 const AMMO_GAP = 3;
+/** Ogni quanto si riscrive il numero mentre la vita risale piano (ms): riscriverlo a ogni fotogramma è pesante. */
+const LABEL_EVERY_MS = 120;
 
 /**
  * Barra della vita sopra la testa, con il numero dei punti vita.
@@ -98,6 +100,7 @@ export class HealthBar extends Phaser.GameObjects.Container {
   }
 
   private lastKey = '';
+  private labelAt = 0;
 
   draw(health: number, maxHealth: number, ammo = 0, maxAmmo = 0): void {
     // ridisegna solo se qualcosa è cambiato (le barre sono tante: così il telefono fa meno fatica)
@@ -116,9 +119,14 @@ export class HealthBar extends Phaser.GameObjects.Container {
       g.fillStyle(this.color, 1).fillRoundedRect(x0, -H / 2, Math.max(8, W * frac), H, 4);
       g.fillStyle(0xffffff, 0.25).fillRect(x0 + 3, -H / 2 + 2, Math.max(2, W * frac - 6), 3);
     }
+    // il numero cambia subito se cala o se la vita è piena; mentre risale piano, qualche volta al secondo
+    const now = this.scene.time.now;
     if (health !== this.shownHealth) {
-      this.shownHealth = health;
-      this.label.setText(String(Math.ceil(health)));
+      if (health < this.shownHealth || health >= maxHealth || now - this.labelAt > LABEL_EVERY_MS) {
+        this.shownHealth = health;
+        this.labelAt = now;
+        this.label.setText(String(Math.ceil(health)));
+      } else this.lastKey = ''; // il numero è ancora quello di prima: ci si riprova al prossimo fotogramma
     }
     // colpi
     if (this.showAmmo && maxAmmo > 0) {

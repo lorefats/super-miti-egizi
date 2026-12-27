@@ -6,6 +6,7 @@ import { getSession } from './net/Session';
 import { GAME_WIDTH, GAME_HEIGHT } from './config';
 import { setupScreenRotation } from './ui/screenRotation';
 import { PALETTE } from './art/palette';
+import { useLightArcs } from './art/lightArcs';
 import { BootScene } from './scenes/BootScene';
 import { PreloadScene } from './scenes/PreloadScene';
 import { MatchScene } from './scenes/MatchScene';
@@ -35,6 +36,8 @@ const showPhysics = params.has('fisica');
 unlockAudioOnFirstTouch();
 // tiene da parte la richiesta "installa" del browser per il pulsante "Metti sul telefono"
 listenForInstall();
+// cerchi e angoli tondi più leggeri da disegnare
+useLightArcs();
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,

@@ -1,0 +1,69 @@
+# Piano dei miglioramenti
+
+Grande miglioramento del gioco dopo il confronto con i giochi più famosi del genere.
+Questo file serve a **riprendere il lavoro da un'altra sessione**: dice cosa è fatto, cosa manca e quali scelte sono state prese.
+
+## Come riprendere
+
+1. Si lavora **solo** sul ramo `miglioramenti`. Niente push, niente modifiche a `main` (il gioco online è già usato).
+2. Guarda la tabella "Stato": il primo punto senza ✅ è quello da fare.
+3. Un commit per ogni punto, con `npm run build` senza errori. Non si passa al punto dopo se quello prima non funziona.
+4. In questo lavoro si possono fare più passi di seguito (deroga alla regola "un passo alla volta" di CLAUDE.md, chiesta apposta).
+
+Regole da non dimenticare:
+
+- Chi gioca già non perde nulla: coppe, dèi, skin, scarabei, palle di neve. A ogni cambio del salvataggio si aumenta
+  la versione in `SaveManager.ts` e si prova la migrazione con un salvataggio vecchio.
+- Non rompere Solo, Duo, Calcio, evento di Natale e partite con amici.
+- 60 fps su un telefono medio. Misurare prima e dopo.
+- Numeri solo in `src/data/`. Testi in italiano semplice, adatti a un bambino.
+- **Scelte del cugino da non cambiare:** Rà è l'unico dio nel Cammino delle Coppe, a 6000 coppe; c'è solo il Prestigio 1;
+  la super di Anubi funziona come in GAME_DESIGN.md.
+- Niente soldi veri, pubblicità, chat o meccaniche che puniscono chi non gioca ogni giorno.
+- Se cambiano i messaggi tra telefoni si aumenta `NET.protocol` (`src/data/net.ts`): chi ha la versione vecchia viene avvisato.
+- Nella cartella principale ci sono due file non nostri da lasciare stare: `GAME_DESIGN.md` (vecchia copia) e `super-miti-egizi.zip`.
+
+## Stato
+
+| N. | Cosa | Stato |
+|---|---|---|
+| 0 | Fluidità: misura e forme più leggere da disegnare | ✅ |
+| **A** | **Le basi** | |
+| 1 | Pausa e uscita in Battaglia e Calcio | |
+| 2 | Premi dal 2° al 4° posto, dio nuovo garantito | |
+| 3 | Codice di backup | |
+| 4 | Tutorial | |
+| **B** | **Bot ed equilibrio** (in quest'ordine) | |
+| 5 | Bot più furbi | |
+| 6 | Comando che simula le partite | |
+| 7 | Equilibrio degli dèi (`docs/BILANCIAMENTO.md`) | |
+| **C** | **La partita** | |
+| 8 | Freccia dei colpi, numeri che non si coprono, "X ha sconfitto Y", eliminazioni | |
+| 9 | Minimappa con la prossima zona e i bauli, tempesta che si chiude del tutto | |
+| 10 | Dopo la sconfitta: guarda la partita o esci | |
+| 11 | Calcio: vita piena dopo il gol, gol d'oro, gol troppo veloci | |
+| 12 | Risultati con danni, eliminazioni e miglior dio | |
+| 13 | Musica in partita, volumi separati, "meno lampi" | |
+| **D** | **Voglia di tornare** | |
+| 14 | Tre missioni al giorno | |
+| 15 | Statistiche per dio e medaglie | |
+| **Fine** | Rilettura, una partita per modalità, documenti aggiornati | |
+
+## Fluidità
+
+Telefono medio simulato: Chrome a misura di telefono (844×390) con il processore rallentato 6 volte. "ms" = lavoro per
+fotogramma: per stare a 60 fps deve restare sotto 16,7. Tra parentesi il 5% di fotogrammi peggiori.
+
+| Mappa | Partenza (`c7f4037`) | in ritardo | Dopo il punto 0 | in ritardo | Alla fine | in ritardo |
+|---|---|---|---|---|---|---|
+| Valle dei Due Egitti | 14,6 (17,3) | 2% | 3,4 (5,9) | 0% | | |
+| Valle Innevata (Natale) | 15,9 (19,0) | 6% | 3,9 (6,5) | 0% | | |
+| Il Grande Nilo | **18,2 (22,3)** | **34%** | 3,1 (5,4) | 0% | | |
+| Calcio del Nilo | 7,0 (9,3) | 0% | 1,8 (3,4) | 0% | | |
+
+Che cos'era: Phaser divide ogni arco in 100 trattini, anche gli angolini da 4 pixel dei riquadri, e li ricalcola a ogni
+fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini che servono: stesso disegno, molta meno fatica.
+
+## Scelte prese (da mettere nel riepilogo finale)
+
+(si aggiungono man mano)
