@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { startMenuMusic } from '../audio/Music';
+import { playSfx } from '../audio/Sound';
+import type { Mission } from '../data/missions';
 import { TEX } from '../art';
 import { PALETTE, css } from '../art/palette';
 import { FONT_FAMILY } from '../config';
@@ -199,12 +201,38 @@ export class ResultsScene extends Phaser.Scene {
     // per sicurezza il pulsante compare comunque
     this.time.delayedCall(4500, showButton);
 
+    if (d.missions.length) this.showMissions(W, d.missions);
+
     // Evento di Natale: palle di neve prese e (se si è arrivati a un traguardo) il regalo
     if (d.snowballs !== undefined) {
       this.drawSnowballs(d.snowballs);
       const prizes = d.christmasPrizes ?? [];
       if (prizes.length) this.time.delayedCall(1900, () => this.showChristmasPrizes(prizes));
     }
+  }
+
+  /** In alto a destra: le missioni del giorno compiute con questa partita (gli scarabei sono già arrivati). */
+  private showMissions(W: number, missions: Mission[]): void {
+    const w = 360;
+    const h = 50 + missions.length * 28;
+    const c = this.add.container(W - 24, 24);
+    const g = this.add.graphics();
+    g.fillStyle(PALETTE.bluNotte, 0.9).fillRoundedRect(-w, 0, w, h, 20);
+    g.lineStyle(4, PALETTE.verdeNilo, 1).strokeRoundedRect(-w, 0, w, h, 20);
+    c.add(g);
+    const line = (y: number, text: string, size: number, color: string, right = false) => {
+      const t = this.add.text(right ? -18 : -w + 18, y, text, { fontFamily: FONT_FAMILY, fontSize: `${size}px`, color }).setOrigin(right ? 1 : 0, 0.5);
+      c.add(right ? t : t.setScale(Math.min(1, (w - 90) / t.width)));
+    };
+    line(24, missions.length > 1 ? 'Missioni compiute!' : 'Missione compiuta!', 26, '#7CF08A');
+    c.add(this.add.image(-34, 24, TEX.scarabeo).setScale(0.5));
+    missions.forEach((m, i) => {
+      line(54 + i * 28, m.text, 20, '#FFFFFF');
+      line(54 + i * 28, `+${m.scarabs}`, 22, css(PALETTE.oro), true);
+    });
+    c.setScale(0);
+    this.tweens.add({ targets: c, scale: 1, duration: 380, delay: 1300, ease: 'Back.out' });
+    this.time.delayedCall(1300, () => playSfx('reward'));
   }
 
   /** Natale: in alto a sinistra quante palle di neve si sono prese in questa partita e il totale. */

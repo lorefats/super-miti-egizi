@@ -173,9 +173,19 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 - [x] **13. Musica in partita**, volumi separati, "meno lampi"
 
 **D — Voglia di tornare**
-- [ ] **14. Tre missioni al giorno**
+- [x] **14. Tre missioni al giorno**
 - [ ] **15. Statistiche per ogni dio e medaglie**
 
 ## Fase 8 — Un giorno, forse
-- [ ] Nuove mappe e modalità
+In ordine di utilità (dal confronto con i giochi più famosi):
+- [ ] **Comandi spostabili e per mancini:** stick e pulsanti dove sono comodi per ognuno
+- [ ] **Colori per daltonici:** amici, nemici e tempesta riconoscibili anche senza rosso e verde
+- [ ] **Riconnessione con gli amici:** se cade la rete per un attimo si rientra nella partita
+- [ ] **Nuove mappe e modalità**
+- [ ] **Potenziamenti in partita:** oggetti da raccogliere (velocità, scudo, cura)
+- [ ] **Dèi da comprare con gli scarabei**, oltre a quelli dei sarcofagi (Rà resta solo nel Cammino delle Coppe)
+- [ ] **Cammino stagionale:** premi nuovi ogni stagione, senza perdere nulla se non si gioca
+- [ ] **Abilità extra:** una seconda abilità da scegliere per ogni dio
+- [ ] **Altre skin**
+- [ ] **Faccine** da mandare agli amici in partita (niente chat)
 - [ ] Prestigi oltre il primo

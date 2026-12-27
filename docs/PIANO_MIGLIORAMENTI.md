@@ -45,7 +45,7 @@ Regole da non dimenticare:
 | 12 | Risultati con danni, eliminazioni e miglior dio | ✅ |
 | 13 | Musica in partita, volumi separati, "meno lampi" | ✅ |
 | **D** | **Voglia di tornare** | |
-| 14 | Tre missioni al giorno | |
+| 14 | Tre missioni al giorno | ✅ |
 | 15 | Statistiche per dio e medaglie | |
 | **Fine** | Rilettura, una partita per modalità, documenti aggiornati | |
 
@@ -121,6 +121,8 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
 - **Musica in partita:** la stessa musica a tre livelli che si aggiungono, sempre a inizio battuta e con una rullata prima di salire.
 - **Volumi:** al posto di "Suoni sì/no" e "Musica sì/no" ci sono due barre. Chi li aveva spenti li ritrova a zero. Si cambiano anche dal menu di pausa.
 - **Meno lampi:** tutti i lampi e le scosse passano da `src/ui/screenFx.ts`. Anche con l'opzione spenta un lampo copre al massimo metà schermo.
+- **Missioni:** scelte in base al giorno, una per gruppo (3 × 4 × 3 missioni). Il premio arriva da solo, così chi si dimentica non lo perde.
+  In tutto 70-85 scarabei al giorno: un aiuto, ma vincere una partita resta il modo migliore.
 
 ## Come provare (per chi riprende il lavoro)
 

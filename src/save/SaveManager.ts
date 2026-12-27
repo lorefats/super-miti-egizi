@@ -6,6 +6,7 @@
 
 import { ROSTER, isPlayable } from '../data/characters';
 import { VOLUME } from '../data/audio';
+import { dayNumber, missionsOf, type MatchDeeds, type Mission } from '../data/missions';
 import { SOCCER } from '../data/soccer';
 import { getSkin, skinPrice, type Look, type SkinId } from '../data/skins';
 import { GIFT_CODES } from '../data/gifts';
@@ -82,6 +83,8 @@ export interface SaveData {
   giftsUsed: string[];
   /** ha già fatto (o saltato) il tutorial */
   tutorialDone: boolean;
+  /** missioni del giorno `day`: a che punto è ognuna delle tre */
+  missions: { day: number; progress: number[] };
 }
 
 export interface ChristmasProgress {
@@ -122,6 +125,8 @@ export interface MatchReward {
   prize: PlacePrize;
   /** il personaggio ha appena raggiunto il Prestigio 1 */
   prestigeReached: boolean;
+  /** missioni del giorno compiute con questa partita (gli scarabei sono già stati dati) */
+  missions: Mission[];
 }
 
 /** Risultato di un tentativo di potenziamento. */
@@ -168,6 +173,7 @@ function emptySave(): SaveData {
     skins: { owned: [], equipped: {} },
     giftsUsed: [],
     tutorialDone: false,
+    missions: { day: 0, progress: [0, 0, 0] },
   };
 }
 
@@ -245,6 +251,10 @@ function migrate(raw: unknown): SaveData {
   if (Array.isArray(r.giftsUsed)) data.giftsUsed = [...new Set(r.giftsUsed.filter((g) => typeof g === 'string'))];
   // tutorial (dalla versione 9): chi ha già fatto delle partite sa giocare, non gli parte da solo
   data.tutorialDone = r.tutorialDone === true || data.stats.matches > 0;
+  // Versione 8 → 9: arrivano le missioni del giorno (se mancano: si comincia oggi da zero)
+  if (r.missions && Array.isArray(r.missions.progress)) {
+    data.missions = { day: count(r.missions.day), progress: data.missions.progress.map((_, i) => count(r.missions!.progress[i])) };
+  }
   if (r.mode === 'duo' || r.mode === 'calcio' || r.mode === 'allenamento') data.mode = r.mode;
   const sel = r.selectedCharacter;
   if (typeof sel === 'string' && data.unlocked.includes(sel) && isPlayable(sel)) data.selectedCharacter = sel;
@@ -609,8 +619,30 @@ class SaveManagerImpl {
     return r;
   }
 
-  /** Registra la fine di una partita: dà coppe e premio per il posto e salva subito. */
-  recordMatch(characterId: string, place: number, mode: GameMode): MatchReward {
+  /** Le tre missioni di oggi e a che punto sono. */
+  getMissions(): { mission: Mission; progress: number }[] {
+    const day = dayNumber();
+    if (this.data.missions.day !== day) this.data.missions = { day, progress: [0, 0, 0] };
+    return missionsOf(day).map((mission, i) => ({ mission, progress: Math.min(mission.target, this.data.missions.progress[i]) }));
+  }
+
+  /** Aggiunge una partita alle missioni di oggi, dà gli scarabei di quelle appena compiute e dice quali sono. */
+  private advanceMissions(d: MatchDeeds): Mission[] {
+    const completed: Mission[] = [];
+    this.getMissions().forEach(({ mission, progress }, i) => {
+      if (progress >= mission.target) return;
+      const now = Math.min(mission.target, progress + Math.round(mission.count(d)));
+      this.data.missions.progress[i] = now;
+      if (now < mission.target) return;
+      this.data.scarabs += mission.scarabs;
+      completed.push(mission);
+    });
+    return completed;
+  }
+
+  /** Registra la fine di una partita: dà coppe, premio per il posto e missioni compiute, e salva subito. */
+  recordMatch(characterId: string, deeds: MatchDeeds): MatchReward {
+    const { place, mode } = deeds;
     const c = this.character(characterId);
     const before = c.trophies;
     const hadPrestige = this.hasPrestige(characterId);
@@ -622,6 +654,7 @@ class SaveManagerImpl {
     if (prize.sarcophagus === 'sorpresa') this.data.pendingSarcophagi++;
     else if (prize.sarcophagus) this.data.sarcophagusQueue.push(prize.sarcophagus);
     this.data.scarabs += prize.scarabs ?? 0;
+    const missions = this.advanceMissions(deeds);
     this.save();
     return {
       characterId,
@@ -632,6 +665,7 @@ class SaveManagerImpl {
       totalTrophies: this.getTotalTrophies(),
       prize,
       prestigeReached: !hadPrestige && this.hasPrestige(characterId),
+      missions,
     };
   }
 

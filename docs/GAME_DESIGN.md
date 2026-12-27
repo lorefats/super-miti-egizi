@@ -546,3 +546,11 @@ Il migliore è chi ha più punti: 1 punto per ogni danno, 1500 per ogni avversar
 `src/data/match.ts`). Può vincerlo anche chi non è arrivato primo. Chi esce prima della fine vede il **"Miglior dio finora"**.
 Un gol è di chi ha avuto la palla per ultimo; gli autogol non contano per nessuno.
 Con gli amici i numeri li tiene il capo stanza e li manda a tutti ogni secondo, così sono uguali su ogni telefono.
+
+## 21. Missioni del giorno
+Ogni giorno ci sono **tre missioni** (Lobby → Missioni), uguali per tutti: una facile, una per provare le varie modalità, una più
+difficile. Due giorni di fila non sono mai le stesse. Esempi: "Gioca 3 partite", "Segna 2 gol nel Calcio", "Vinci una partita".
+- **Premio:** da 20 a 35 scarabei d'oro l'una. Arriva **da solo** appena la missione è compiuta (si vede nei Risultati): niente da ritirare.
+- **Chi non gioca non perde niente:** a mezzanotte (orologio del telefono) ne arrivano tre nuove, senza serie di giorni né penalità.
+- Contano tutte le partite, anche con gli amici. Uscendo prima valgono danni, avversari sconfitti e gol, ma non "gioca una partita".
+- Testi, traguardi e premi in `src/data/missions.ts`.

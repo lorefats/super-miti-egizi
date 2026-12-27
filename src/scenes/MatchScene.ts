@@ -700,13 +700,13 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /** Salva subito coppe e premi e prepara i dati per i Risultati. */
-  private saveResult(place: number): void {
+  private saveResult(place: number, quit = false): void {
     this.finished = true;
     stopMusic();
     this.controls.setEnabled(false);
 
     const characterId = this.player.stats.id;
-    const reward = SaveManager.recordMatch(characterId, place, this.mode);
+    const reward = SaveManager.recordMatch(characterId, { mode: this.mode, place, quit, ...this.player.tally });
     const victory = place === 1;
     // Natale: le palle di neve raccolte (più il premio della vittoria) vanno nel totale dell'evento
     let snow: Pick<ResultsData, 'snowballs' | 'christmasPrizes'> = {};
@@ -746,7 +746,7 @@ export class MatchScene extends Phaser.Scene {
     if (this.leaving) return;
     // chi è già stato sconfitto (Duo) non "scappa": prende il posto della squadra
     const quit = !this.finished && this.player.isAlive();
-    if (!this.finished) this.saveResult(this.quitPlace());
+    if (!this.finished) this.saveResult(this.quitPlace(), quit);
     if (!this.resultData) return;
     // con gli amici si lascia anche la stanza (il capo stanza la chiude per tutti)
     this.net?.close();

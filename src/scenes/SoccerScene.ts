@@ -692,13 +692,13 @@ export class SoccerScene extends Phaser.Scene {
   }
 
   /** Salva subito le coppe e prepara i dati per i Risultati. */
-  private saveResult(place: number): MatchResult {
+  private saveResult(place: number, quit = false): MatchResult {
     this.over = true;
     stopMusic();
     this.freeze();
     this.pauseButton.setEnabled(false);
     const team = this.player.team;
-    const reward = SaveManager.recordMatch(this.player.stats.id, place, 'calcio');
+    const reward = SaveManager.recordMatch(this.player.stats.id, { mode: 'calcio', place, quit, ...this.player.tally });
     return { ...reward, mode: 'calcio', playerCount: 2, score: [this.score[team], this.score[1 - team]], net: !!this.net };
   }
 
@@ -719,7 +719,7 @@ export class SoccerScene extends Phaser.Scene {
   private quitMatch(): void {
     if (this.over) return;
     this.leaving = true;
-    const data = this.saveResult(lastPlace('calcio'));
+    const data = this.saveResult(lastPlace('calcio'), true);
     // con gli amici si lascia anche la stanza (il capo stanza la chiude per tutti)
     this.net?.close();
     this.openResults({ ...data, net: false, quit: true });

@@ -19,6 +19,7 @@ import { isChristmasTime } from '../data/natale';
 import { LIGHT_COLORS } from '../art/christmas';
 import { addChristmasLook } from '../ui/ChristmasLook';
 import { showChristmasPanel } from '../ui/ChristmasPanel';
+import { showMissionsPanel } from '../ui/MissionsPanel';
 
 const TIMES: TimeOfDay[] = ['alba', 'giorno', 'tramonto', 'notte'];
 /** Metà larghezza dell'apertura del tempio da cui si vedono le piramidi. */
@@ -552,7 +553,7 @@ export class LobbyScene extends Phaser.Scene {
     });
   }
 
-  /** In basso: Personaggi, Shop, Sarcofagi, Coppe, Amici, Impostazioni. */
+  /** In basso: Personaggi, Shop, Sarcofagi, Coppe, Missioni, Amici, Impostazioni. */
   private drawBottomBar(W: number, H: number): void {
     const g = this.add.graphics();
     g.fillStyle(PALETTE.bluNotte, 0.9).fillRect(0, H - BAR_H, W, BAR_H);
@@ -562,10 +563,11 @@ export class LobbyScene extends Phaser.Scene {
       [TEX.iconaShop, 'Shop', () => this.goTo('Shop')],
       [TEX.iconaSarcofagi, 'Sarcofagi', () => this.openSarcophagus()],
       [TEX.iconaCoppe, 'Coppe', () => this.goTo('TrophyRoad')],
+      [TEX.iconaMissioni, 'Missioni', () => showMissionsPanel(this)],
       [TEX.iconaClub, 'Amici', () => this.goTo('Friends')],
       [TEX.iconaImpostazioni, 'Impostazioni', () => this.openSettings()],
     ];
-    const step = Math.min(160, (W - 480) / items.length);
+    const step = Math.min(150, (W - 440) / items.length);
     items.forEach(([tex, name, action], i) => {
       const b = this.add.container(W / 2 + (i - (items.length - 1) / 2) * step, H - BAR_H / 2 + 2);
       b.add(this.add.image(0, -12, tex).setScale(0.72));
