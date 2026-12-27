@@ -32,7 +32,7 @@ Regole da non dimenticare:
 | 1 | Pausa e uscita in Battaglia e Calcio | ✅ |
 | 2 | Premi dal 2° al 4° posto, dio nuovo garantito | ✅ |
 | 3 | Codice di backup | ✅ |
-| 4 | Tutorial | |
+| 4 | Tutorial | ✅ |
 | **B** | **Bot ed equilibrio** (in quest'ordine) | |
 | 5 | Bot più furbi | |
 | 6 | Comando che simula le partite | |
@@ -78,6 +78,8 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
   e nei casi sfortunati più di 100). Chi gioca già comincia a contare da adesso: il vecchio salvataggio non dice da quanto non ne trova.
 - **Codice di backup:** contiene tutti i progressi ma non le impostazioni (sono del telefono). I codici regalo già usati su un telefono
   restano usati anche dopo un ripristino. Il codice non è segreto né "a prova di furbo": serve a non perdere i progressi.
+- **Tutorial:** sempre con Anubi (è il primo dio di tutti e la sua super si capisce subito). Parte da solo solo a chi non ha mai
+  finito una partita. Non dà premi: così chi lo salta non perde niente.
 
 ## Come provare (per chi riprende il lavoro)
 

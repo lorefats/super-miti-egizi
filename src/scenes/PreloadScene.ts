@@ -36,9 +36,9 @@ export class PreloadScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     await createAllTextures(this);
-    // "?partita" (o "?calcio", "?allenamento") nell'indirizzo salta i loghi e la Lobby (comodo per provare)
+    // "?partita" (o "?calcio", "?allenamento", "?tutorial") nell'indirizzo salta i loghi e la Lobby (comodo per provare)
     hideSplash();
     const q = new URLSearchParams(location.search);
-    this.scene.start(q.has('calcio') ? 'Soccer' : q.has('allenamento') ? 'Training' : q.has('partita') ? 'Match' : 'TeamLogo');
+    this.scene.start(q.has('calcio') ? 'Soccer' : q.has('allenamento') ? 'Training' : q.has('tutorial') ? 'Tutorial' : q.has('partita') ? 'Match' : 'TeamLogo');
   }
 }

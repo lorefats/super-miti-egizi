@@ -79,6 +79,8 @@ export interface SaveData {
   skins: { owned: SkinId[]; equipped: Record<string, SkinId> };
   /** codici regalo già usati su questo telefono (id, non il codice) */
   giftsUsed: string[];
+  /** ha già fatto (o saltato) il tutorial */
+  tutorialDone: boolean;
 }
 
 export interface ChristmasProgress {
@@ -154,6 +156,7 @@ function emptySave(): SaveData {
     christmas: { season: christmasSeason(), snowballs: 0, claimed: [], snowMap: true },
     skins: { owned: [], equipped: {} },
     giftsUsed: [],
+    tutorialDone: false,
   };
 }
 
@@ -223,6 +226,8 @@ function migrate(raw: unknown): SaveData {
   }
   // Versione 7 → 8: arrivano i codici regalo (se mancano: nessuno usato)
   if (Array.isArray(r.giftsUsed)) data.giftsUsed = [...new Set(r.giftsUsed.filter((g) => typeof g === 'string'))];
+  // tutorial (dalla versione 9): chi ha già fatto delle partite sa giocare, non gli parte da solo
+  data.tutorialDone = r.tutorialDone === true || data.stats.matches > 0;
   if (r.mode === 'duo' || r.mode === 'calcio' || r.mode === 'allenamento') data.mode = r.mode;
   const sel = r.selectedCharacter;
   if (typeof sel === 'string' && data.unlocked.includes(sel) && isPlayable(sel)) data.selectedCharacter = sel;
@@ -460,6 +465,19 @@ class SaveManagerImpl {
     this.data.scarabs += gift.scarabs;
     this.save();
     return { result: 'ok', scarabs: gift.scarabs };
+  }
+
+  // ------------------------------------------------------------ tutorial
+
+  isTutorialDone(): boolean {
+    return this.data.tutorialDone;
+  }
+
+  /** Il tutorial è finito, oppure è stato saltato: da adesso non parte più da solo. */
+  finishTutorial(): void {
+    if (this.data.tutorialDone) return;
+    this.data.tutorialDone = true;
+    this.save();
   }
 
   // ------------------------------------------------------------ codice di backup

@@ -8,10 +8,11 @@ import { fullscreenOnFirstTap } from '../ui/fullscreen';
 import { createGoldButton } from '../ui/GoldButton';
 import { showToast } from '../ui/Toast';
 import { askInstall, canOfferInstall } from '../pwa/install';
+import { SaveManager } from '../save/SaveManager';
 
 /**
  * Schermata iniziale con il logo (sezione 1): il sarcofago cade giù, socchiude il coperchio
- * (esce luce d'oro), fa l'occhiolino e si richiude. Poi "Tocca per giocare" → Lobby.
+ * (esce luce d'oro), fa l'occhiolino e si richiude. Poi "Tocca per giocare" → Lobby (la prima volta il tutorial).
  */
 export class TitleScene extends Phaser.Scene {
   private lid!: Phaser.GameObjects.Container;
@@ -108,7 +109,7 @@ export class TitleScene extends Phaser.Scene {
       this.input.on(Phaser.Input.Events.POINTER_UP, (_p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
         // il tocco sul pulsante "Metti sul telefono" non fa partire il gioco
         if (this.installBtn && over.includes(this.installBtn)) return;
-        this.goToLobby();
+        this.play();
       }),
     );
   }
@@ -210,10 +211,11 @@ export class TitleScene extends Phaser.Scene {
     return t;
   }
 
-  private goToLobby(): void {
+  /** Alla Lobby; chi non ha mai giocato passa prima dal tutorial. */
+  private play(): void {
     if (this.leaving) return;
     this.leaving = true;
     this.cameras.main.fadeOut(300, 20, 33, 61);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Lobby'));
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start(SaveManager.isTutorialDone() ? 'Lobby' : 'Tutorial'));
   }
 }

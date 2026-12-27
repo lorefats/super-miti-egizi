@@ -6,7 +6,7 @@ import { playSfx, vibrate } from '../audio/Sound';
 import { SaveManager, type Settings } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
 import { GIFT_CODE_MAX_LENGTH } from '../data/gifts';
-import { makePressable, outlinedText } from './MenuKit';
+import { goTo, makePressable, outlinedText } from './MenuKit';
 import { askReplace, askText, showTextToCopy } from './TextDialog';
 import { applyScreenRotation } from './screenRotation';
 import { showToast } from './Toast';
@@ -37,7 +37,7 @@ interface SettingsCallbacks {
 
 /**
  * Pannello Impostazioni. A sinistra gli interruttori (suoni, musica, vibrazione, gira schermo), che si salvano subito;
- * a destra "Codice regalo" e il backup: "Salva i progressi" e "Ripristina i progressi".
+ * a destra "Codice regalo", il backup ("Salva i progressi", "Ripristina i progressi") e "Rifai il tutorial".
  */
 export function showSettingsPanel(scene: Phaser.Scene, callbacks: SettingsCallbacks): void {
   const { width: W, height: H } = scene.scale;
@@ -66,6 +66,7 @@ export function showSettingsPanel(scene: Phaser.Scene, callbacks: SettingsCallba
     ['Codice regalo', () => redeemGift(scene, callbacks.onGift)],
     ['Salva i progressi', () => showBackup(scene)],
     ['Ripristina i progressi', () => restoreBackup(scene, callbacks.onRestored)],
+    ['Rifai il tutorial', () => goTo(scene, 'Tutorial')],
   ];
   actions.forEach(([label, onPress], i) => {
     const b = scene.add.container(RIGHT_X, FIRST_ROW_Y + i * ROW_H);

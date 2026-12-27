@@ -341,7 +341,8 @@ Comportamento base, in ordine di priorità:
 - **Vibrazione** quando vieni colpito, lanci la super, la super è carica, vinci, vieni sconfitto, fai gol, apri un sarcofago
   (solo Android: il browser di iPhone non permette la vibrazione).
 - **Impostazioni** (Lobby): interruttori Suoni, Musica, Vibrazione e **Gira schermo**, salvati sul telefono,
-  e i pulsanti **Codice regalo** (sezione 16), **Salva i progressi** e **Ripristina i progressi** (sezione 17).
+  e i pulsanti **Codice regalo** (sezione 16), **Salva i progressi** e **Ripristina i progressi** (sezione 17),
+  **Rifai il tutorial** (sezione 18).
 
 ### Gira schermo (telefono bloccato in verticale)
 Il gioco si gioca in orizzontale. Se il telefono è in verticale appare l'avviso "Gira il telefono" con sotto il
@@ -459,3 +460,16 @@ I progressi stanno solo sul telefono: se si cambia telefono o si cancella il gio
 - Restano sempre quelli del telefono: le impostazioni e i codici regalo già usati (un regalo non si prende due volte).
 - Un codice vecchio funziona anche nelle versioni nuove del gioco; uno fatto con un gioco più nuovo chiede di aggiornare.
 - Tutto offline: il codice non passa da nessun server (`src/save/backup.ts`).
+
+## 18. Tutorial
+Parte da solo la **prima volta** che si apre il gioco (chi ha già fatto delle partite non lo vede) e si può **rifare** da
+Impostazioni → "Rifai il tutorial". Dura un paio di minuti, si **salta** in ogni momento e non dà né toglie niente.
+Si impara facendo, con Anubi, su una strada dritta ("Viale degli Dèi"). Il sarcofago del logo dice cosa fare in due righe, una
+**manina** mostra come trascinare il dito e una freccia d'oro indica dove andare. Cinque cose (cinque pallini in alto):
+1. **Camminare:** raggiungere il cerchio d'oro.
+2. **Mirare e attaccare:** rompere una statua.
+3. **La super:** già carica; imprigionare Horus (sta fermo e non attacca) e poi sconfiggerlo. Se si sbaglia mira si ricarica subito.
+4. **Bauli e gioielli:** rompere un baule e raccogliere il gioiello.
+5. **La tempesta:** correre nel cerchio sicuro (qui si perde poca vita e non si può essere sconfitti).
+
+Alla fine: "Sei pronto!" e si va nella Lobby. Numeri e mappa in `src/data/tutorial.ts`; per provarlo: `?tutorial` nell'indirizzo.

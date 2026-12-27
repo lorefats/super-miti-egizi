@@ -16,6 +16,7 @@ export class Storm {
   private readonly startRadius: number;
   private readonly endRadius: number;
   private readonly shrinkSeconds: number;
+  private readonly startDelaySeconds: number;
   private elapsed = 0;
   private readonly sand: Phaser.GameObjects.TileSprite;
   private readonly maskShape: Phaser.GameObjects.Graphics;
@@ -26,13 +27,14 @@ export class Storm {
     mapW: number,
     mapH: number,
     center: { x: number; y: number },
-    sizes: { startRadius: number; endRadius: number; shrinkSeconds: number } = STORM,
+    sizes: { startRadius: number; endRadius: number; shrinkSeconds: number; startDelaySeconds?: number } = STORM,
   ) {
     this.cx = center.x;
     this.cy = center.y;
     this.startRadius = sizes.startRadius;
     this.endRadius = sizes.endRadius;
     this.shrinkSeconds = sizes.shrinkSeconds;
+    this.startDelaySeconds = sizes.startDelaySeconds ?? STORM.startDelaySeconds;
     this.radius = this.startRadius;
     // un po' più grande della mappa, così copre anche i bordi
     this.sand = scene.add
@@ -60,12 +62,12 @@ export class Storm {
 
   /** Secondi che mancano prima che la tempesta inizi a stringersi (0 se si sta già stringendo). */
   get secondsToStart(): number {
-    return Math.max(0, STORM.startDelaySeconds - this.elapsed);
+    return Math.max(0, this.startDelaySeconds - this.elapsed);
   }
 
   /** La tempesta ha finito di stringersi? */
   get finished(): boolean {
-    return this.elapsed >= STORM.startDelaySeconds + this.shrinkSeconds;
+    return this.elapsed >= this.startDelaySeconds + this.shrinkSeconds;
   }
 
   /** Il punto è dentro la tempesta (cioè fuori dal cerchio sicuro)? */
@@ -76,7 +78,7 @@ export class Storm {
   /** `view` = la parte di mappa che si vede sullo schermo. */
   update(dt: number, view: Phaser.Geom.Rectangle): void {
     this.elapsed += dt;
-    const t = Phaser.Math.Clamp((this.elapsed - STORM.startDelaySeconds) / this.shrinkSeconds, 0, 1);
+    const t = Phaser.Math.Clamp((this.elapsed - this.startDelaySeconds) / this.shrinkSeconds, 0, 1);
     this.radius = Phaser.Math.Linear(this.startRadius, this.endRadius, t);
     // se lo schermo è tutto dentro il cerchio sicuro, la tempesta non si vede: niente da disegnare
     const far = Math.max(

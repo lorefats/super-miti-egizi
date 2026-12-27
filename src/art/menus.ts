@@ -53,3 +53,17 @@ export function pauseButtonSvg() {
     <rect x="42" y="23" width="9" height="30" rx="4" fill="${css(PALETTE.oro)}"/>`,
   };
 }
+
+/** Manina con il dito alzato e un bracciale d'oro: nel tutorial mostra dove e come trascinare. La punta del dito è a (38, 6). */
+export function handSvg() {
+  return {
+    width: 92,
+    height: 116,
+    body: `
+    <path d="M30 12 Q30 4 38 4 Q46 4 46 12 L46 44 Q49 38 55 40 Q61 42 60 48 Q64 44 70 47 Q75 50 74 56 Q78 53 82 57 Q86 60 85 67 L82 84 Q79 98 62 98 L48 98 Q36 98 29 86 L11 63 Q6 55 13 51 Q19 48 25 55 L30 61 Z"
+      fill="#FFF3DC" stroke="${LINE}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M60 50 L60 64 M73 57 L72 69" stroke="${LINE}" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+    <rect x="38" y="95" width="42" height="15" rx="6" fill="${GOLD}" stroke="${LINE}" stroke-width="4"/>
+    <circle cx="59" cy="102.5" r="3.6" fill="${css(PALETTE.turchese)}" stroke="${LINE}" stroke-width="1.6"/>`,
+  };
+}
