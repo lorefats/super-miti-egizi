@@ -82,13 +82,18 @@ export function currencyPill(
 
 /** Pulsante rotondo con la freccia per tornare indietro (in alto a sinistra). */
 export function backButton(scene: Phaser.Scene, onPress: () => void): Phaser.GameObjects.Container {
-  const c = scene.add.container(58, 52);
+  return arrowButton(scene, 58, 52, -1, onPress);
+}
+
+/** Pulsante tondo d'oro con una freccia (`dir`: -1 = verso sinistra, 1 = verso destra). */
+export function arrowButton(scene: Phaser.Scene, x: number, y: number, dir: 1 | -1, onPress: () => void): Phaser.GameObjects.Container {
+  const c = scene.add.container(x, y);
   const g = scene.add.graphics();
   g.fillStyle(PALETTE.oroOmbra, 1).fillCircle(0, 5, 36);
   g.fillStyle(PALETTE.oro, 1).fillCircle(0, 0, 36);
   g.lineStyle(4, PALETTE.bluNotte, 1).strokeCircle(0, 0, 36);
   g.lineStyle(9, PALETTE.bluNotte, 1);
-  g.beginPath().moveTo(8, -16).lineTo(-10, 0).lineTo(8, 16).strokePath();
+  g.beginPath().moveTo(-8 * dir, -16).lineTo(10 * dir, 0).lineTo(-8 * dir, 16).strokePath();
   c.add(g);
   makePressable(c, 80, 80, onPress);
   return c;

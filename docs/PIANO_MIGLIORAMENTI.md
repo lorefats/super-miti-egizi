@@ -40,7 +40,7 @@ Regole da non dimenticare:
 | **C** | **La partita** | |
 | 8 | Freccia dei colpi, numeri che non si coprono, "X ha sconfitto Y", eliminazioni | ✅ |
 | 9 | Minimappa con la prossima zona e i bauli, tempesta che si chiude del tutto | ✅ |
-| 10 | Dopo la sconfitta: guarda la partita o esci | |
+| 10 | Dopo la sconfitta: guarda la partita o esci | ✅ |
 | 11 | Calcio: vita piena dopo il gol, gol d'oro, gol troppo veloci | |
 | 12 | Risultati con danni, eliminazioni e miglior dio | |
 | 13 | Musica in partita, volumi separati, "meno lampi" | |
@@ -103,6 +103,8 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
   quella vecchia viene avvisato.
 - **Tempesta:** cinque tappe (calma, poi si stringe), circa 3 minuti e mezzo in tutto. Il centro cambia a ogni partita, ma l'ultimo punto
   è sempre su terreno libero. Quando copre tutto toglie sempre più vita, e se due cadono insieme vince chi ne ha di più.
+- **Dopo la sconfitta:** "Esci" passa dai Risultati (così si vedono coppe e premi) e da lì alla Lobby. La scelta vale anche in Duo e per gli
+  amici che giocano in stanza; il capo stanza invece deve restare a guardare, altrimenti la partita degli altri si ferma.
 - **Chi ha vinto non può più essere sconfitto:** prima la tempesta o un colpo ancora in volo potevano farlo sparire sotto la scritta VITTORIA.
 
 ## Come provare (per chi riprende il lavoro)

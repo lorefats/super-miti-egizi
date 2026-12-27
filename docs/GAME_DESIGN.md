@@ -42,6 +42,11 @@ davvero, e si mette in pausa da sola se il telefono va in secondo piano. Con gli
 dal menu si può solo uscire. "Esci" chiede sempre conferma e dice quante coppe si perdono: uscire conta come
 **ultimo posto** (−4 in Solo e Duo, −2 nel Calcio; le coppe di un dio non vanno mai sotto zero).
 
+**Dopo la sconfitta** (Solo e Duo): coppe e premi sono già salvati e si sceglie con calma tra **"Esci"** (si va ai Risultati e da lì alla
+Lobby) e **"Guarda la partita"**. Chi guarda segue un dio ancora in gioco (prima un amico, poi chi l'ha colpito per ultimo), cambia con le
+frecce ◀ ▶ e può uscire quando vuole. Se il dio che guarda viene sconfitto, si passa a chi l'ha battuto. Alla fine si legge chi ha vinto.
+In Duo, finché il compagno è in piedi, si guarda lui.
+
 ## 3. Mappa: "Valle dei Due Egitti"
 Mappa quadrata vista dall'alto. Una **tempesta di sabbia** si chiude dai bordi e chi ci resta dentro perde vita.
 Si stringe a **cinque tappe**: un po' di calma, poi si muove fino al cerchio dopo, sempre più piccolo, finché **copre tutto** (dopo circa
@@ -403,8 +408,9 @@ con sconosciuti, niente chat, niente account.
   chi resta senza compagno ha un bot. I posti liberi della battaglia (fino a 10 personaggi) sono bot.
 - **Battaglia con gli amici:** il capo stanza prepara la partita (mappa, posti di partenza, bot) e la manda a tutti.
   I bot "pensano" solo sul suo telefono; tempesta, bauli, gioielli e classifica li decide lui. Ognuno vede i
-  Risultati e prende le coppe sul suo telefono come in una partita normale; se il capo stanza viene sconfitto
-  prima degli amici, resta a guardarli finché finiscono. Dai Risultati si torna nella stanza; il capo stanza può
+  Risultati e prende le coppe sul suo telefono come in una partita normale. Chi viene sconfitto prima può uscire o
+  guardare gli altri; il capo stanza invece resta a guardarli finché finiscono (senza di lui la partita si ferma).
+  Quando hanno finito tutti gli amici si va ai Risultati. Da lì si torna nella stanza; il capo stanza può
   ripartire quando tutti sono tornati.
 - **Calcio del Nilo con gli amici:** il capo stanza lo può scegliere se ha sbloccato il Calcio (220 coppe). Con
   "Cambia squadre" gli amici giocano insieme o uno contro l'altro (3 posti per squadra, i liberi sono bot).

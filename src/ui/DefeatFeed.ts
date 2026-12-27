@@ -1,8 +1,8 @@
 import Phaser from 'phaser';
 import { DEFEAT_FEED as F, DEPTH, FONT_FAMILY } from '../config';
 import { PALETTE, css } from '../art/palette';
-import { TEX, characterTexture } from '../art';
 import type { Player } from '../entities/Player';
+import { addHead } from './heads';
 
 /** In alto a destra: chi ha sconfitto chi. Ogni riga sparisce dopo qualche secondo. */
 export class DefeatFeed {
@@ -54,20 +54,10 @@ export class DefeatFeed {
     bg.fillStyle(PALETTE.bluNotte, mine ? 0.85 : 0.6).fillRoundedRect(-w, -F.rowHeight / 2, w, F.rowHeight, 12);
     if (mine) bg.lineStyle(3, PALETTE.oro, 1).strokeRoundedRect(-w, -F.rowHeight / 2, w, F.rowHeight, 12);
     text.setX(-headW - 12);
-    const parts: Phaser.GameObjects.GameObject[] = [bg, text, this.makeHead(who, -headW / 2)];
-    if (by) parts.push(this.makeHead(by, -w + headW / 2));
+    const head = (p: Player, x: number) => addHead(sc, x, 0, p.stats.id, p.variant, F.rowHeight);
+    const parts: Phaser.GameObjects.GameObject[] = [bg, text, head(who, -headW / 2)];
+    if (by) parts.push(head(by, -w + headW / 2));
     return sc.add.container(0, 0, parts).setScrollFactor(0).setDepth(DEPTH.ui + 5);
-  }
-
-  /** La testa di un dio: la parte alta del suo disegno. */
-  private makeHead(p: Player, x: number): Phaser.GameObjects.Image {
-    const key = characterTexture(p.stats.id, p.variant);
-    const img = this.scene.add.image(x, 0, this.scene.textures.exists(key) ? key : TEX.sagomaDio);
-    const headH = img.height * F.headPart;
-    return img
-      .setCrop(0, 0, img.width, headH)
-      .setOrigin(0.5, F.headPart / 2)
-      .setScale(Math.min((F.rowHeight - 2) / headH, (F.rowHeight + 8) / img.width));
   }
 
   private layout(): void {

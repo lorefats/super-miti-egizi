@@ -31,11 +31,12 @@ import { DefeatFeed } from '../ui/DefeatFeed';
 import { GuideArrow } from '../ui/GuideArrow';
 import { HitArrows } from '../ui/HitArrows';
 import { MatchHud } from '../ui/MatchHud';
-import { showEndOverlay } from '../ui/EndOverlay';
+import { showEndOverlay, type EndChoice } from '../ui/EndOverlay';
 import { showToast } from '../ui/Toast';
 import { showMatchIntro } from '../ui/MatchIntro';
 import { PauseButton } from '../ui/PauseButton';
 import { PlayerControls } from '../ui/PlayerControls';
+import { SpectatorBar } from '../ui/SpectatorBar';
 import { quitCostText } from '../ui/quitText';
 import { SEAT_VARIANTS } from '../data/net';
 import { PROBLEM_TEXT, getSession, type NetSession } from '../net/Session';
@@ -79,7 +80,6 @@ export class MatchScene extends Phaser.Scene {
   private feed!: DefeatFeed;
   private pauseButton!: PauseButton;
   private combat!: Combat;
-  protected over = false;
   /** Conto alla rovescia iniziale in corso: nessuno si muove e la tempesta aspetta. */
   protected intro = false;
   private mode: GameMode = 'solo';
@@ -102,7 +102,13 @@ export class MatchScene extends Phaser.Scene {
   private humanIds: number[] = [];
   /** il mio risultato è già salvato (il capo stanza può restare a guardare gli amici) */
   protected finished = false;
+  /** si sta per andare ai Risultati, e ci si è già andati */
   private leaving = false;
+  private gone = false;
+  /** dopo la mia sconfitta: chi sto guardando (il compagno in Duo, o chi scelgo io) */
+  private watched: Player | null = null;
+  private spectatorBar: SpectatorBar | null = null;
+  private closeOverlay: (() => void) | null = null;
   private unsubscribe: (() => void)[] = [];
   private waitText: Phaser.GameObjects.Text | null = null;
   private resultData: ResultsData | null = null;
@@ -126,9 +132,12 @@ export class MatchScene extends Phaser.Scene {
     this.combat = new Combat();
     this.currentZone = null;
     this.fighters = [];
-    this.over = false;
     this.finished = false;
     this.leaving = false;
+    this.gone = false;
+    this.watched = null;
+    this.spectatorBar = null;
+    this.closeOverlay = null;
     this.resultData = null;
     this.ids.clear();
     this.byId.clear();
@@ -500,7 +509,7 @@ export class MatchScene extends Phaser.Scene {
       onGo: () => {
         this.intro = false;
         for (const b of bots) b.frozen = false;
-        if (!this.over) this.controls.setEnabled(true);
+        if (!this.finished) this.controls.setEnabled(true);
       },
     });
   }
@@ -557,9 +566,10 @@ export class MatchScene extends Phaser.Scene {
         if (h === this.player) this.endMatch(place);
         else this.net?.send({ t: 'piazzamento', seat: id, place });
       }
-      this.maybeLeave();
     }
-    if (this.finished && !this.player.isAlive()) this.watchSomeone();
+    this.maybeLeave();
+    // chi stavo guardando è stato sconfitto: si passa a chi l'ha battuto, o a qualcun altro
+    if (who === this.watched) this.watch(by?.isAlive() ? by : this.someoneToWatch());
 
     // la telecamera e gli avvisi per il Duo
     if (this.mode === 'duo' && !this.finished) {
@@ -567,7 +577,7 @@ export class MatchScene extends Phaser.Scene {
       if (who === this.player && mate) {
         // tu sei fuori ma il compagno combatte ancora: la telecamera segue lui
         this.controls.setEnabled(false);
-        this.cameras.main.startFollow(mate, true, CAMERA_LERP, CAMERA_LERP);
+        this.watch(mate);
       } else if (who !== this.player && who.team === this.player.team) {
         showToast(this, 'Il tuo compagno è stato sconfitto!');
       }
@@ -591,12 +601,51 @@ export class MatchScene extends Phaser.Scene {
     return alive === 1 ? 1 : null;
   }
 
-  /** Il capo stanza ha finito ma gli amici giocano ancora: la telecamera segue un amico (o chiunque sia in piedi). */
-  private watchSomeone(): void {
-    const friend = this.humanIds.map((id) => this.byId.get(id)).find((p) => p && p !== this.player && p.isAlive());
-    const target = friend ?? this.fighters.find((f) => f.isAlive());
-    if (target) this.cameras.main.startFollow(target, true, CAMERA_LERP, CAMERA_LERP);
+  // ------------------------------------------------------------------ guardare la partita dopo la sconfitta
+
+  /** Chi sta al centro dello schermo: io, o chi sto guardando. */
+  private get viewer(): Player {
+    return this.watched ?? this.player;
   }
+
+  /** Chi conviene guardare: un amico, chi mi ha colpito per ultimo, oppure il più vicino. */
+  private someoneToWatch(): Player | null {
+    const alive = this.fighters.filter((f) => f.isAlive());
+    const friend = this.humanIds.map((id) => this.byId.get(id)).find((p) => p?.isAlive());
+    const rival = this.player.lastAttacker;
+    if (friend) return friend;
+    if (rival?.isAlive()) return rival;
+    const far = (p: Player) => Phaser.Math.Distance.BetweenPoints(p, this.viewer);
+    return alive.sort((a, b) => far(a) - far(b))[0] ?? null;
+  }
+
+  private watch(p: Player | null): void {
+    if (!p) return;
+    this.watched?.setHiddenLook(false);
+    this.watched = p;
+    this.cameras.main.startFollow(p, true, CAMERA_LERP, CAMERA_LERP);
+    this.spectatorBar?.setTarget(p);
+  }
+
+  /** Le frecce della barra: passa al prossimo (1) o a quello prima (-1) tra chi è ancora in piedi. */
+  private watchNext(step: 1 | -1): void {
+    const alive = this.fighters.filter((f) => f.isAlive());
+    if (alive.length) this.watch(alive[(alive.indexOf(this.viewer) + step + alive.length) % alive.length]);
+  }
+
+  /** "Guarda la partita": via la scritta, la telecamera segue chi combatte ancora. */
+  private startWatching(): void {
+    if (this.spectatorBar || this.gone) return;
+    this.closeOverlay?.();
+    // il capo stanza non può uscire da qui: senza di lui la partita degli amici finirebbe
+    this.spectatorBar = new SpectatorBar(this, {
+      onChange: (step) => this.watchNext(step),
+      onExit: this.net?.isHost ? null : () => this.leaveNow(),
+    });
+    this.watch(this.someoneToWatch());
+  }
+
+  // ------------------------------------------------------------------ fine partita
 
   /** Fine della mia partita: salva subito le coppe e mostra la scritta. Poi (quando si può) si va ai Risultati. */
   private endMatch(place: number): void {
@@ -604,19 +653,39 @@ export class MatchScene extends Phaser.Scene {
     this.saveResult(place);
     const victory = place === 1;
     const title = victory ? 'VITTORIA!' : this.mode === 'duo' ? `Squadra sconfitta — ${place}° posto` : `Sconfitto — ${place}° posto`;
-    this.time.delayedCall(1100, () => showEndOverlay(this, title, victory));
-    if (this.net?.isHost && this.placed.size < this.humanIds.length) {
-      this.time.delayedCall(3000, () => {
-        if (!this.leaving) showToast(this, 'I tuoi amici giocano ancora:\nguardali finché non finiscono!', 3);
-      });
-    }
+    this.time.delayedCall(1100, () => this.showEnd(title, victory));
     this.maybeLeave();
+  }
+
+  /** La scritta finale. Se gli altri combattono ancora si può scegliere: guardare la partita oppure uscire. */
+  private showEnd(title: string, victory: boolean): void {
+    if (this.gone) return;
+    const host = !!this.net?.isHost;
+    const choices: EndChoice[] =
+      this.leaving || host
+        ? []
+        : [
+            { label: 'Guarda la partita', tone: 'blu', onPress: () => this.startWatching() },
+            { label: 'Esci', tone: 'oro', onPress: () => this.leaveNow() },
+          ];
+    this.closeOverlay = showEndOverlay(this, title, victory, choices);
+    if (this.leaving || !host) return;
+    this.time.delayedCall(2200, () => {
+      if (this.leaving) return;
+      this.startWatching();
+      showToast(this, 'I tuoi amici giocano ancora:\nguardali finché non finiscono!', 3);
+    });
+  }
+
+  /** La partita è finita per tutti? Quando resta una squadra sola o, con gli amici, quando hanno finito tutti loro. */
+  private everyoneDone(): boolean {
+    if (this.aliveTeams() <= 1) return true;
+    return !!this.net && this.humanIds.every((id) => this.placeOf(this.byId.get(id)!) !== null);
   }
 
   /** Salva subito coppe e premi e prepara i dati per i Risultati. */
   private saveResult(place: number): void {
     this.finished = true;
-    this.over = true;
     this.controls.setEnabled(false);
 
     const characterId = this.player.stats.id;
@@ -667,20 +736,32 @@ export class MatchScene extends Phaser.Scene {
     this.openResults({ ...this.resultData, net: false, quit });
   }
 
+  /** "Esci" dopo la sconfitta: subito ai Risultati. */
+  private leaveNow(): void {
+    if (this.resultData) this.openResults(this.resultData);
+  }
+
   private openResults(data: ResultsData): void {
+    if (this.gone) return;
+    this.gone = true;
     this.leaving = true;
     this.pauseButton.setEnabled(false);
     this.cameras.main.fadeOut(300, 20, 33, 61);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Results', data));
   }
 
-  /** Si va ai Risultati: da soli e per gli amici subito; il capo stanza quando hanno finito tutti. */
+  /** Quando la partita è finita per tutti si va da soli ai Risultati (prima, chi è stato sconfitto sceglie lui). */
   private maybeLeave(): void {
-    if (!this.finished || this.leaving || !this.resultData) return;
-    if (this.net?.isHost && this.placed.size < this.humanIds.length) return;
+    if (!this.finished || this.leaving || !this.resultData || !this.everyoneDone()) return;
     this.leaving = true;
     this.pauseButton.setEnabled(false);
     const data = this.resultData;
+    // chi stava guardando vede chi ha vinto
+    const winner = this.aliveTeams() === 1 ? this.fighters.find((f) => f.isAlive()) : null;
+    if (this.spectatorBar && winner) {
+      const name = winner.displayName.replace(' (amico)', '');
+      this.time.delayedCall(900, () => showEndOverlay(this, this.mode === 'duo' ? `Vince la squadra di ${name}!` : `Ha vinto ${name}!`, false));
+    }
     this.time.delayedCall(3000, () => this.openResults(data));
   }
 
@@ -772,7 +853,7 @@ export class MatchScene extends Phaser.Scene {
     this.hud.setStorm(msg, inStorm);
   }
 
-  /** Chi è dentro una piramide? Il tetto diventa trasparente per il giocatore e chi è nascosto sparisce. */
+  /** Chi è dentro una piramide? Il tetto diventa trasparente per chi è al centro dello schermo e chi è nascosto sparisce. */
   private updateHideouts(dt: number): void {
     const now = this.time.now;
     for (const f of this.fighters) {
@@ -781,7 +862,8 @@ export class MatchScene extends Phaser.Scene {
       f.hideout = f.isInvisible() ? Player.INVISIBLE : place instanceof BushPatch && f.revealedUntil > now ? null : place;
       this.view.applyTerrain(f);
     }
-    const me = this.player;
+    const me = this.viewer;
+    me.setRevealed(true);
     this.view.setSeeThroughBush(this.view.bushAt(me.x, me.y));
     me.setHiddenLook(!!me.hideout);
     this.view.updateTallThings(me, dt);
@@ -814,7 +896,8 @@ export class MatchScene extends Phaser.Scene {
     this.view.update(dt, this.cameras.main);
     this.updateZone(dt);
     const mate = this.mode === 'duo' ? this.aliveTeammate() : null;
-    this.minimap.update({ x: this.player.x, y: this.player.y, alive: this.player.isAlive() }, this.storm, mate);
+    const { viewer } = this;
+    this.minimap.update({ x: viewer.x, y: viewer.y, alive: viewer.isAlive() }, this.storm, mate === viewer ? null : mate);
     this.updateHideouts(dt);
     // durante il conto alla rovescia la tempesta non avanza
     this.updateStorm(this.intro ? 0 : dt);
@@ -822,7 +905,6 @@ export class MatchScene extends Phaser.Scene {
     if (!this.net || this.net.isHost) this.pickUpGems();
     this.pickUpSnowballs();
     this.sendWorld(dt);
-    if (this.over) return;
     this.controls.update(dt);
   }
 }

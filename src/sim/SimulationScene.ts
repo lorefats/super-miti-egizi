@@ -37,7 +37,6 @@ export class SimulationScene extends MatchScene {
     super.create();
     // nessun giocatore vero: niente coppe da salvare e niente Risultati
     this.finished = true;
-    this.over = true;
     // le decorazioni che si muovono all'infinito (torce, foglie...) non le guarda nessuno
     for (const t of this.tweens.getTweens()) if (t.isInfinite) t.remove();
   }

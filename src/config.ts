@@ -113,6 +113,4 @@ export const DEFEAT_FEED = {
   maxRows: 4,
   /** quanto resta una riga (secondi) */
   seconds: 4,
-  /** la testa è questa parte del disegno del dio, partendo dall'alto */
-  headPart: 0.5,
 };
