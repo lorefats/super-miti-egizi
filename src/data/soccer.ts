@@ -8,14 +8,16 @@ export const SOCCER = {
   teamSize: 3,
   /** chi arriva a questi gol vince subito */
   goalsToWin: 2,
-  /** durata della partita (secondi): allo scadere vince chi ha più gol, se no è pareggio */
+  /** durata della partita (secondi): allo scadere vince chi ha più gol; se è pari c'è il gol d'oro */
   seconds: 150,
+  /** gol d'oro: si riparte dal centro e chi segna vince. Dopo tanti secondi senza gol è pareggio */
+  goldenSeconds: 60,
   /** dopo quanti secondi riappare chi è stato sconfitto */
   respawnSeconds: 4,
   /** pausa dopo un gol prima di ricominciare dal centro (secondi) */
   goalPause: 2.2,
-  /** tregua prima di ogni calcio d'inizio (anche dopo un gol): tutti fermi, conto alla rovescia (secondi) */
-  kickoffTruce: 5,
+  /** tregua prima di ripartire dopo un gol: tutti fermi e a vita piena, conto alla rovescia (secondi) */
+  kickoffTruce: 3,
   /** chi porta la palla va appena un po' più piano */
   carrierSpeedFactor: 0.95,
   ball: {
@@ -56,6 +58,22 @@ export const SOCCER = {
   botHolderInterest: 2,
   /** un nemico più vicino di così al bot con la palla: meglio passarla */
   botPassPressure: 260,
+  /** squadra di soli bot: di quanti gradini di bravura è più basso ognuno dei tre (così contro un bambino è giusta) */
+  botTeamLevelDrop: [0, 0, 1],
+  /** al "VIA!" i bot non scattano subito: aspettano tante volte il loro tempo di reazione */
+  botStartDelay: 2.5,
+  /** chi difende sta a questa parte della strada tra la porta e la palla (0 = sulla porta, 1 = sulla palla) */
+  botGuardPart: 0.3,
+  /** una palla più veloce di così verso la porta è un tiro: chi difende prova a pararlo (pixel al secondo) */
+  botSaveSpeed: 260,
+  /** per capire dove va un tiro ci mette tante volte il suo tempo di reazione: da vicino e negli angoli si segna */
+  botSaveDelay: 2,
+  /** con la palla (non nostra) così vicina alla porta, chi difende non si sposta per schivare i colpi (pixel) */
+  botStandGround: 1000,
+  /** un passaggio è buono se nessun nemico è così vicino alla strada della palla (pixel) */
+  botPassRoom: 90,
+  /** così vicino alla propria porta (pixel), se è pressato e non può passare, la calcia lontano */
+  botClearRange: 300,
 };
 
 const W = 2600;
@@ -85,6 +103,8 @@ export const KICKOFF = [
   { x: 700, y: 430 },
   { x: 700, y: 1070 },
 ];
+/** Chi ha subito il gol batte il calcio d'inizio: il primo della squadra parte accanto alla palla. */
+export const KICKOFF_TAKER = { x: 1180, y: 750 };
 
 /** Dove riappare chi è stato sconfitto (squadra 0; l'altra a specchio). */
 export const RESPAWN = [

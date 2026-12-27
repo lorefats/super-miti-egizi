@@ -191,11 +191,15 @@ export interface GoalMsg {
   score: [number, number];
 }
 
-/** Capo stanza → tutti: calcio d'inizio, ognuno al suo posto ([numero, x, y]) e tregua. */
+/** Capo stanza → tutti: tempo scaduto in parità, comincia il gol d'oro. */
+export interface GoldenMsg {
+  t: 'oro';
+}
+
+/** Capo stanza → tutti: si riparte dal centro, ognuno al suo posto ([numero, x, y]) e a vita piena, con una breve tregua. */
 export interface KickoffMsg {
   t: 'inizio';
   spots: [id: number, x: number, y: number][];
-  first: boolean;
 }
 
 /** Capo stanza → tutti: fischio finale. */
@@ -240,6 +244,7 @@ export type NetMessage =
   | BallMsg
   | KickMsg
   | GoalMsg
+  | GoldenMsg
   | KickoffMsg
   | FinalWhistleMsg
   | PingMsg

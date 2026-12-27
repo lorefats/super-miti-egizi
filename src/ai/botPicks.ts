@@ -16,12 +16,12 @@ export function pickBotGods(count: number, mine: string): string[] {
   return out;
 }
 
-/** Più coppe hai, più i bot sono bravi (principiante → esperto → campione). */
-export function currentBotLevel(): BotLevel {
+/** Più coppe hai, più i bot sono bravi (da principiante a leggenda). `below` = di quanti gradini scendere. */
+export function currentBotLevel(below = 0): BotLevel {
   const total = SaveManager.getTotalTrophies();
   let level = SOLO_SETUP.botLevel;
   BOT_LEVEL_BY_TROPHIES.forEach((min, i) => {
     if (total >= min) level = Math.max(level, i);
   });
-  return BOT_LEVELS[Math.min(level, BOT_LEVELS.length - 1)];
+  return BOT_LEVELS[Math.max(0, Math.min(level, BOT_LEVELS.length - 1) - below)];
 }

@@ -83,14 +83,15 @@ export class Steering {
     return !this.combat.touchesWall(this.bot.x + dir.x * ahead, this.bot.y + dir.y * ahead, S.bodyRadius);
   }
 
-  /** Cammina ma non si sposta: per un attimo va di lato. */
+  /** Cammina ma non si sposta: per un attimo va di lato. (Stare fermo apposta non conta.) */
   private noticeStuck(wanted: Phaser.Math.Vector2, dt: number): void {
     this.check += dt;
-    if (this.check < S.stuckSeconds) return;
+    const standing = wanted.lengthSq() === 0;
+    if (this.check < S.stuckSeconds && !standing) return;
     this.check = 0;
     const moved = Phaser.Math.Distance.BetweenPoints(this.bot, this.lastPos);
     this.lastPos.set(this.bot.x, this.bot.y);
-    if (moved >= S.stuckDistance || wanted.lengthSq() === 0 || this.detourTime > 0) return;
+    if (moved >= S.stuckDistance || standing || this.detourTime > 0) return;
     this.detour.copy(wanted).rotate((Math.random() < 0.5 ? -1 : 1) * (Math.PI / 2));
     this.detourTime = Phaser.Math.FloatBetween(...S.detourSeconds);
   }

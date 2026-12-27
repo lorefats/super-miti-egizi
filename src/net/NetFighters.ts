@@ -174,18 +174,10 @@ export class NetFighters {
     this.effects.push([seat, e]);
   }
 
-  /** Sposta subito un personaggio in (x, y) (calcio d'inizio): dimentica le posizioni vecchie arrivate dalla rete. */
-  placeAt(id: number, x: number, y: number): void {
-    const p = this.players.get(id);
-    if (!p) return;
+  /** Dimentica le posizioni di un personaggio arrivate dalla rete: sta per essere spostato (calcio d'inizio). */
+  forgetMotion(id: number): void {
     this.motions.get(id)?.clear();
     this.last.delete(id);
-    if (!p.isAlive()) {
-      p.respawn(x, y);
-      return;
-    }
-    p.body.reset(x, y);
-    p.setPosition(x, y);
   }
 
   /** Capo stanza: fa riapparire un giocatore sconfitto e lo dice a tutti. */
@@ -200,8 +192,7 @@ export class NetFighters {
   private respawnAt(seat: number, x: number, y: number): void {
     const p = this.players.get(seat);
     if (!p) return;
-    this.motions.get(seat)?.clear();
-    this.last.delete(seat);
+    this.forgetMotion(seat);
     p.respawn(x, y);
     this.opt.onRespawn?.(p, seat);
   }

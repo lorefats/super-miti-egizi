@@ -41,7 +41,7 @@ Regole da non dimenticare:
 | 8 | Freccia dei colpi, numeri che non si coprono, "X ha sconfitto Y", eliminazioni | ✅ |
 | 9 | Minimappa con la prossima zona e i bauli, tempesta che si chiude del tutto | ✅ |
 | 10 | Dopo la sconfitta: guarda la partita o esci | ✅ |
-| 11 | Calcio: vita piena dopo il gol, gol d'oro, gol troppo veloci | |
+| 11 | Calcio: vita piena dopo il gol, gol d'oro, gol troppo veloci | ✅ |
 | 12 | Risultati con danni, eliminazioni e miglior dio | |
 | 13 | Musica in partita, volumi separati, "meno lampi" | |
 | **D** | **Voglia di tornare** | |
@@ -106,6 +106,15 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
 - **Dopo la sconfitta:** "Esci" passa dai Risultati (così si vedono coppe e premi) e da lì alla Lobby. La scelta vale anche in Duo e per gli
   amici che giocano in stanza; il capo stanza invece deve restare a guardare, altrimenti la partita degli altri si ferma.
 - **Chi ha vinto non può più essere sconfitto:** prima la tempesta o un colpo ancora in volo potevano farlo sparire sotto la scritta VITTORIA.
+
+- **Calcio, perché segnavano così presto.** Simulando 360 partite: gli avversari toccavano la palla per primi nel 99% dei calci d'inizio
+  (partivano nell'istante del "VIA!"), e nel 24% dei casi segnavano entro 8 secondi se chi gioca non si muoveva subito. In più il compagno
+  in difesa lasciava la porta: correva dove la palla *era* e non dove andava, si spostava per schivare, e a volte si credeva incastrato e
+  scartava di lato. Adesso i bot partono dopo un attimo, chi difende para e rinvia, e dopo un gol batte chi l'ha subito.
+  Gol subiti entro 8 secondi: dal 24% all'8% (giocatore fermo), dal 7% al 5% (lento), dal 6% al 3% (svelto); entro 6 secondi quasi mai.
+- **Calcio, difficoltà:** con difese migliori segnare era diventato più difficile anche per chi gioca, così uno dei tre avversari è di un
+  gradino meno bravo. Un giocatore di prova vince quanto prima, o un po' di più.
+- **Gol d'oro:** al massimo 60 secondi, poi pareggio. Succede in circa una partita su cinque e quasi sempre si decide.
 
 ## Come provare (per chi riprende il lavoro)
 

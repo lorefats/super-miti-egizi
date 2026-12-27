@@ -24,12 +24,16 @@ bordi non si notano. Se il telefono è in verticale aspetta che venga girato. Fu
   "Super carica" (riempie subito la super per provarla). Si sceglie nella Lobby, sopra il Calcio.
 - **Calcio del Nilo** (si sblocca a **220 coppe totali**): 3 contro 3 (tu + 2 compagni bot contro 3 bot).
   Una palla da portare o calciare nella porta avversaria; vince chi segna 2 gol (o di più allo scadere).
+  **Gol d'oro:** se allo scadere è pari si riparte dal centro e chi segna vince. I bot vanno tutti all'attacco, così un gol
+  arriva quasi sempre; se in 60 secondi non segna nessuno è pareggio.
   Il campo è diviso dal **Nilo che scorre** in mezzo: l'acqua trascina piano chi ci entra (e la palla),
   si attraversa sui ponti. Chi viene sconfitto riappare dopo qualche secondo nella sua metà campo.
   Prima di 220 coppe il pulsante della modalità ha il lucchetto.
   Chi tocca la palla la porta davanti ai piedi (e va un po' più piano); con il colpo la calcia (tocco veloce:
   tiro in porta da vicino, passaggio al compagno da lontano). Chi viene colpito perde la palla.
-  Prima di ogni calcio d'inizio (anche dopo un gol) c'è una **tregua di 5 secondi**: tutti fermi e conto alla rovescia.
+  Prima del calcio d'inizio ci sono 5 secondi per prepararsi. **Dopo un gol** si torna tutti al proprio posto **a vita piena**
+  (chi era stato sconfitto riappare), con una tregua di 3 secondi: tutti fermi, nessuno si fa male. Batte chi ha subito il gol:
+  il primo della sua squadra parte accanto alla palla.
   La palla portata gira piano attorno ai piedi quando si cambia direzione; una palla lenta lì vicino
   scivola verso i piedi ("calamita"); mentre si mira con la palla, una linea dorata mostra dove andrà il tiro.
   Partita di 2 minuti e mezzo. Coppe: vinta +8, pareggio +2, persa −2 (numeri in `src/data/soccer.ts`
@@ -342,6 +346,10 @@ Cosa fa un bot in Battaglia, in ordine di priorità:
 5. Altrimenti → gioielli e bauli più vicini, poi esplora. Se non riesce a colpire un baule, ne cerca un altro.
 
 Cammina guardando avanti: segue i muri invece di sbatterci contro.
+
+Nel Calcio: uno insegue la palla, uno difende la porta, uno si smarca. Chi difende resta sulla strada tra la palla e la porta, prova a
+parare i tiri (dopo un attimo: da vicino e negli angoli si segna) e, se è pressato davanti alla sua porta, calcia la palla lontano.
+Al "VIA!" anche i bot ci mettono un attimo a partire. In una squadra di soli bot uno dei tre è di un gradino meno bravo.
 
 **Come combatte**
 - **Bersaglio:** il più vicino, ma i bot bravi preferiscono chi ha poca vita. Nel Calcio, prima di tutto chi porta la palla.

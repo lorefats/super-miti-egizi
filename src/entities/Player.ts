@@ -123,7 +123,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
   /** Chi l'ha colpito per ultimo, e quanti secondi fa. (Sul telefono di un amico si sa solo di chi viene sconfitto.) */
   lastAttacker: Player | null = null;
   sinceHit = Infinity;
-  /** Ha vinto: nessuno può più fargli niente. */
+  /** Nessuno può fargli niente: ha vinto, oppure (nel Calcio) la partita è ferma. */
   untouchable = false;
   /** Vite extra (si resuscita dal sarcofago) e con quanta vita. */
   extraLives = 0;
@@ -977,25 +977,11 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
    */
   respawn(x: number, y: number): void {
     if (this.isAlive()) return;
-    this.health = this.maxHealth;
-    this.ammo = this.stats.weapon.maxAmmo;
-    this.attackTime = -1;
-    this.attackCooldown = 0;
-    this.stunTime = 0;
-    this.slipTime = 0;
-    this.undergroundTime = 0;
     this.dashing = false;
     this.reviving = false;
     this.gems = 0;
-    this.buffs.clear();
-    this.speedMods.clear();
-    this.rateMods.clear();
-    this.nextHitFactor = 1;
     this.lastAttacker = null;
-    this.walkVel.set(0, 0);
-    this.targetVel.set(0, 0);
-    this.impulse.set(0, 0);
-    this.flow.set(0, 0);
+    this.recover();
     for (const img of this.bodyParts() as Phaser.GameObjects.Image[]) img.clearTint().setAlpha(1).setScale(1);
     this.shadow.setVisible(true).setScale(1);
     this.setVisible(true).setAlpha(1);
@@ -1008,6 +994,40 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     this.combat.add(this);
     dustPuff(this.scene, x, y, 0, y - 1);
     dustPuff(this.scene, x, y, Math.PI, y - 1);
+  }
+
+  /** Calcio d'inizio: va in (x, y) come nuovo, a vita piena (chi era stato sconfitto riappare). La super carica resta. */
+  restartAt(x: number, y: number): void {
+    if (!this.isAlive()) {
+      this.respawn(x, y);
+      return;
+    }
+    if (this.isUnderground()) this.comeUp();
+    this.recover();
+    this.body.reset(x, y);
+    this.setPosition(x, y);
+  }
+
+  /** Vita e colpi pieni; via storditi, spinte, rallentamenti e poteri. */
+  private recover(): void {
+    this.health = this.maxHealth;
+    this.ammo = this.stats.weapon.maxAmmo;
+    this.attackTime = -1;
+    this.attackCooldown = 0;
+    this.stunTime = 0;
+    this.slipTime = 0;
+    this.undergroundTime = 0;
+    this.nextHitFactor = 1;
+    this.clearDizzy();
+    this.releaseFromPrison?.();
+    this.releaseFromPrison = null;
+    this.buffs.clear();
+    this.speedMods.clear();
+    this.rateMods.clear();
+    this.walkVel.set(0, 0);
+    this.targetVel.set(0, 0);
+    this.impulse.set(0, 0);
+    this.flow.set(0, 0);
   }
 
   /** Mostra o nasconde il personaggio e la sua barra (chi è dentro una piramide non si vede da fuori). */

@@ -5,12 +5,12 @@ import { TEX } from '../art';
 import { PALETTE, css } from '../art/palette';
 import { GOAL_ART_TOP } from '../art/soccer';
 import { CAMERA_LERP, DEPTH, FONT_FAMILY } from '../config';
-import { BOT_NAMES } from '../data/bots';
+import { BOT_NAMES, type BotLevel } from '../data/bots';
 import { isPlayable } from '../data/characters';
 import { HIDEOUT_REVEAL_DISTANCE } from '../data/combat';
 import { lastPlace } from '../data/progression';
 import { MATCH_INTRO } from '../data/match';
-import { CAMPO_CALCIO, GOALS, GOAL_DEPTH, GOAL_MOUTH, KICKOFF, RESPAWN, SOCCER, SOCCER_RIVER, mirror } from '../data/soccer';
+import { CAMPO_CALCIO, GOALS, GOAL_DEPTH, GOAL_MOUTH, KICKOFF, KICKOFF_TAKER, RESPAWN, SOCCER, SOCCER_RIVER, mirror } from '../data/soccer';
 import { lookFromNet } from '../data/skins';
 import { SaveManager } from '../save/SaveManager';
 import { currentBotLevel, pickBotGods } from '../ai/botPicks';
@@ -45,7 +45,8 @@ const FIELD = CAMPO_CALCIO;
 /**
  * Calcio del Nilo: 3 contro 3 (tu + 2 compagni bot, a sinistra, contro 3 bot a destra).
  * Si porta la palla e la si calcia con il colpo; chi viene colpito la perde. Vince chi arriva a 2 gol,
- * oppure chi ne ha di più allo scadere. Chi viene sconfitto riappare dopo qualche secondo nella sua metà.
+ * oppure chi ne ha di più allo scadere; se è pari c'è il gol d'oro (chi segna vince). Dopo un gol si riparte dal
+ * centro tutti a vita piena, e la palla è di chi l'ha subito. Chi viene sconfitto riappare dopo qualche secondo.
  * Con gli amici (GAME_DESIGN.md, sezione 13) il capo stanza decide palla, gol, tempo e bot; chi porta la palla
  * la vede ai suoi piedi e quando la calcia parte subito sul suo telefono.
  */
@@ -63,6 +64,8 @@ export class SoccerScene extends Phaser.Scene {
   private score: [number, number] = [0, 0];
   private timeLeft = SOCCER.seconds;
   private pause = 0;
+  /** gol d'oro: tempo scaduto in parità, chi segna vince */
+  private golden = false;
   private over = false;
   /** Conto alla rovescia iniziale in corso. */
   private intro = false;
@@ -71,6 +74,8 @@ export class SoccerScene extends Phaser.Scene {
   private netFighters: NetFighters | null = null;
   private readonly ids = new Map<Player, number>();
   private readonly byId = new Map<number, Player>();
+  /** quanto è bravo ogni bot (numero → livello) */
+  private readonly botLevels = new Map<number, BotLevel>();
   private unsubscribe: (() => void)[] = [];
   private waitText: Phaser.GameObjects.Text | null = null;
   private sendTimer = 0;
@@ -97,12 +102,14 @@ export class SoccerScene extends Phaser.Scene {
     this.score = [0, 0];
     this.timeLeft = SOCCER.seconds;
     this.pause = 0;
+    this.golden = false;
     this.over = false;
     this.intro = false;
     this.leaving = false;
     this.sendTimer = 0;
     this.ids.clear();
     this.byId.clear();
+    this.botLevels.clear();
     this.netFighters = null;
     this.unsubscribe = [];
     this.waitText = null;
@@ -155,7 +162,6 @@ export class SoccerScene extends Phaser.Scene {
       ? s.members.map((m) => ({ id: m.seat, characterId: isPlayable(m.characterId) ? m.characterId : 'horus', level: m.level, name: m.name, skin: m.skin }))
       : [{ id: 0, characterId: myId, level: SaveManager.getLevel(myId), name: '', skin: undefined }];
     const sides: number[][] = s ? [s.choice.teams[0] ?? [], s.choice.teams[1] ?? []] : [[0], []];
-    const level = currentBotLevel();
     const names = Phaser.Utils.Array.Shuffle([...BOT_NAMES]);
     const gods = pickBotGods(SOCCER.teamSize * 2 - humans.length, myId);
     let bot = 0;
@@ -167,7 +173,10 @@ export class SoccerScene extends Phaser.Scene {
         const h = hid !== undefined ? humans.find((x) => x.id === hid) : undefined;
         if (h) out.push({ id: h.id, characterId: h.characterId, level: h.level, team, x: spot.x, y: spot.y, name: h.name, skin: h.skin });
         else if (bot < gods.length) {
-          out.push({ id: FIRST_BOT_ID + bot, characterId: gods[bot], level: level.characterLevel, team, x: spot.x, y: spot.y, name: names[bot % names.length] });
+          const id = FIRST_BOT_ID + bot;
+          const level = currentBotLevel(sides[team].length ? 0 : SOCCER.botTeamLevelDrop[i]);
+          this.botLevels.set(id, level);
+          out.push({ id, characterId: gods[bot], level: level.characterLevel, team, x: spot.x, y: spot.y, name: names[bot % names.length] });
           bot++;
         }
       }
@@ -179,7 +188,6 @@ export class SoccerScene extends Phaser.Scene {
     const s = this.net;
     const myId = s ? s.mySeat : 0;
     const mine = setup.fighters.find((f) => f.id === myId) ?? setup.fighters[0];
-    const level = currentBotLevel();
     const world: SoccerWorld = {
       ball: this.ball,
       attackGoal: (team) => this.goalCenter(1 - team),
@@ -188,6 +196,7 @@ export class SoccerScene extends Phaser.Scene {
       players: () => this.fighters,
       bridgeVia: (fx, fy, tx, ty) => this.bridgeVia(fx, fy, tx, ty),
       paused: () => this.pause > 0 || this.over || this.intro,
+      allOut: () => this.golden,
     };
     for (const f of setup.fighters) {
       const isMe = f.id === mine.id;
@@ -205,7 +214,10 @@ export class SoccerScene extends Phaser.Scene {
       };
       let p: Player;
       if (isMe) p = new Player(this, f.x, f.y, { ...opt, isHuman: true });
-      else if (isBot && this.authority) p = new Bot(this, f.x, f.y, opt, level, (b) => new SoccerBrain(b, this.combat, level, world));
+      else if (isBot && this.authority) {
+        const level = this.botLevels.get(f.id) ?? currentBotLevel();
+        p = new Bot(this, f.x, f.y, opt, level, (b) => new SoccerBrain(b, this.combat, level, world));
+      }
       else p = new Player(this, f.x, f.y, opt);
       if (isMe) this.player = p;
       this.fighters.push(p);
@@ -304,17 +316,11 @@ export class SoccerScene extends Phaser.Scene {
             this.updateScore();
             this.celebrateGoal(msg.team);
             break;
+          case 'oro':
+            this.announceGolden();
+            break;
           case 'inizio':
-            for (const [id, x, y] of msg.spots) {
-              if (this.byId.get(id) === this.player) {
-                if (this.player.isAlive()) {
-                  this.player.body.reset(x, y);
-                  this.player.setPosition(x, y);
-                } else this.player.respawn(x, y);
-              } else this.netFighters?.placeAt(id, x, y);
-            }
-            this.pause = 0;
-            this.startTruce(msg.first ? MATCH_INTRO.seconds : SOCCER.kickoffTruce, msg.first);
+            this.lineUp(msg.spots);
             break;
           case 'fischio':
             this.score = msg.score;
@@ -350,14 +356,20 @@ export class SoccerScene extends Phaser.Scene {
     });
   }
 
+  /** Partita ferma: nessuno prende la palla, usa i comandi o si fa male. */
+  private freeze(): void {
+    this.ball.frozen = true;
+    this.controls.setEnabled(false);
+    for (const f of this.fighters) f.untouchable = true;
+  }
+
   /**
    * Tregua: tutti fermi, palla bloccata al centro e conto alla rovescia, poi "VIA!".
    * All'inizio (con le schede delle squadre) e prima di ogni calcio d'inizio dopo un gol.
    */
   private startTruce(seconds: number, firstTime: boolean): void {
     this.intro = true;
-    this.ball.frozen = true;
-    this.controls.setEnabled(false);
+    this.freeze();
     const bots = this.fighters.filter((f): f is Bot => f instanceof Bot);
     for (const b of bots) {
       b.frozen = true;
@@ -368,11 +380,12 @@ export class SoccerScene extends Phaser.Scene {
       me: this.player,
       fighters: this.fighters,
       cards: firstTime,
-      hint: firstTime ? 'Preparati!' : 'Tregua! Tutti fermi',
+      hint: firstTime ? 'Preparati!' : this.golden ? "Gol d'oro: chi segna vince!" : 'Tutti a vita piena!',
       onGo: () => {
         this.intro = false;
         if (this.over) return;
         this.ball.frozen = false;
+        for (const f of this.fighters) f.untouchable = false;
         for (const b of bots) b.frozen = false;
         this.controls.setEnabled(this.player.isAlive());
       },
@@ -431,8 +444,9 @@ export class SoccerScene extends Phaser.Scene {
     return { x: team === 0 ? r.x + r.w : r.x, y: r.y + r.h / 2 };
   }
 
-  private kickoffSpot(team: number, i: number): { x: number; y: number } {
-    const p = KICKOFF[i % KICKOFF.length];
+  /** Il posto di partenza del numero `i` della squadra; con `taker` il primo sta accanto alla palla. */
+  private kickoffSpot(team: number, i: number, taker = false): { x: number; y: number } {
+    const p = taker && i === 0 ? KICKOFF_TAKER : KICKOFF[i % KICKOFF.length];
     return team === 0 ? p : mirror(p);
   }
 
@@ -547,48 +561,62 @@ export class SoccerScene extends Phaser.Scene {
     if (this.ball.holder) this.ball.drop();
     this.net?.send({ t: 'gol', team, score: this.score });
     this.celebrateGoal(team);
-    if (this.score[team] >= SOCCER.goalsToWin) {
+    if (this.golden || this.score[team] >= SOCCER.goalsToWin) {
       this.time.delayedCall(900, () => this.endMatch());
       return;
     }
-    this.time.delayedCall(SOCCER.goalPause * 1000, () => this.kickoff());
+    this.time.delayedCall(SOCCER.goalPause * 1000, () => this.kickoff(1 - team));
   }
 
   /** Gol: palla ferma, pausa, scritta e suono (per chi ha segnato o per gli avversari). */
   private celebrateGoal(team: number): void {
-    this.ball.frozen = true;
     this.pause = SOCCER.goalPause;
-    this.controls.setEnabled(false);
+    this.freeze();
     const mine = team === this.player.team;
     this.cameras.main.flash(250, mine ? 120 : 255, mine ? 255 : 120, mine ? 160 : 120);
-    this.bigText(mine ? 'GOL!' : 'Gol degli avversari!', mine);
+    this.bigText(mine ? (this.golden ? "GOL D'ORO!" : 'GOL!') : 'Gol degli avversari!', mine);
     playSfx(mine ? 'goal' : 'denied');
     if (mine) vibrate('goal');
   }
 
-  /** Tutti al proprio posto e palla al centro. */
-  private kickoff(): void {
+  /** Tempo scaduto in parità: ancora un po' di gioco, e chi segna vince. */
+  private startGolden(): void {
+    this.net?.send({ t: 'oro' });
+    this.announceGolden();
+    this.time.delayedCall(SOCCER.goalPause * 1000, () => this.kickoff(null));
+  }
+
+  private announceGolden(): void {
+    this.golden = true;
+    this.timeLeft = SOCCER.goldenSeconds;
+    this.pause = SOCCER.goalPause;
+    this.freeze();
+    this.bigText("GOL D'ORO!\nChi segna vince!", true);
+    playSfx('go');
+  }
+
+  /** Tutti al proprio posto e palla al centro. `taker` = la squadra che batte (null = palla contesa, come all'inizio). */
+  private kickoff(taker: number | null): void {
     if (this.over) return;
     const count = [0, 0];
-    const spots: [number, number, number][] = [];
-    for (const f of this.fighters) {
-      const spot = this.kickoffSpot(f.team, count[f.team]++);
-      const id = this.ids.get(f) ?? 0;
-      spots.push([id, spot.x, spot.y]);
-      if (this.netFighters && f !== this.player && !(f instanceof Bot)) this.netFighters.placeAt(id, spot.x, spot.y);
-      else if (f.isAlive()) {
-        f.body.reset(spot.x, spot.y);
-        f.setPosition(spot.x, spot.y);
-      } else {
-        f.respawn(spot.x, spot.y);
-      }
-    }
+    const spots = this.fighters.map((f): [number, number, number] => {
+      const { x, y } = this.kickoffSpot(f.team, count[f.team]++, f.team === taker);
+      return [this.ids.get(f) ?? 0, x, y];
+    });
     // con gli amici: ognuno va al suo posto anche sul suo telefono
-    this.net?.send({ t: 'inizio', spots, first: false });
+    this.net?.send({ t: 'inizio', spots });
+    this.lineUp(spots);
     const c = this.centerSpot();
     this.ball.placeAt(c.x, c.y);
+  }
+
+  /** Ognuno al suo posto come nuovo, poi una breve tregua: nessuno si muove finché non arriva il "VIA!". */
+  private lineUp(spots: [id: number, x: number, y: number][]): void {
+    for (const [id, x, y] of spots) {
+      this.netFighters?.forgetMotion(id);
+      this.byId.get(id)?.restartAt(x, y);
+    }
     this.pause = 0;
-    // tregua prima di ripartire: nessuno si muove finché non arriva il "VIA!"
     this.startTruce(SOCCER.kickoffTruce, false);
   }
 
@@ -631,6 +659,7 @@ export class SoccerScene extends Phaser.Scene {
         color: good ? css(PALETTE.oro) : '#FFFFFF',
         stroke: css(PALETTE.bluNotte),
         strokeThickness: 12,
+        align: 'center',
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
@@ -656,7 +685,7 @@ export class SoccerScene extends Phaser.Scene {
   /** Salva subito le coppe e prepara i dati per i Risultati. */
   private saveResult(place: number): ResultsData {
     this.over = true;
-    this.controls.setEnabled(false);
+    this.freeze();
     this.pauseButton.setEnabled(false);
     const team = this.player.team;
     const reward = SaveManager.recordMatch(this.player.stats.id, place, 'calcio');
@@ -745,7 +774,10 @@ export class SoccerScene extends Phaser.Scene {
     // il tempo: con gli amici lo decide il capo stanza (gli altri lo ricevono con la palla)
     if (this.authority) this.timeLeft -= dt;
     const t = Math.max(0, Math.ceil(this.timeLeft));
-    this.hud.setStorm(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, t <= 10);
-    if (this.timeLeft <= 0 && this.authority) this.endMatch();
+    const clock = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    this.hud.setStorm(this.golden ? `Gol d'oro! ${clock}` : clock, t <= 10);
+    if (this.timeLeft > 0 || !this.authority) return;
+    if (this.golden || this.score[0] !== this.score[1]) this.endMatch();
+    else this.startGolden();
   }
 }

@@ -73,9 +73,10 @@ export function showMatchIntro(
     scene.tweens.add({ targets: card, alpha: 1, scale: 1, delay: 80 * i, duration: 220, ease: 'Back.out' });
   });
 
-  // il conto alla rovescia
+  // il conto alla rovescia: sopra le schede oppure, senza schede, sotto i piedi del personaggio
+  const countY = height * (showCards ? 0.27 : 0.78);
   const count = scene.add
-    .text(width / 2, height * 0.27, '', {
+    .text(width / 2, countY, '', {
       fontFamily: FONT_FAMILY,
       fontSize: '120px',
       color: '#FFFFFF',
@@ -86,7 +87,7 @@ export function showMatchIntro(
     .setScrollFactor(0)
     .setDepth(DEPTH.ui + 153);
   const hint = scene.add
-    .text(width / 2, height * 0.27 - 90, opt.hint ?? 'Preparati!', {
+    .text(width / 2, countY - 90, opt.hint ?? 'Preparati!', {
       fontFamily: FONT_FAMILY,
       fontSize: '34px',
       color: css(PALETTE.oro),

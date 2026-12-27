@@ -118,6 +118,11 @@ export class SoccerBall extends Phaser.GameObjects.Container {
     return this.vel.length();
   }
 
+  /** Da che parte rotola la palla libera (radianti). */
+  get heading(): number {
+    return this.vel.angle();
+  }
+
   /** "Calamita": la palla libera scivola un po' verso (x, y). */
   pullToward(x: number, y: number, pull: number, dt: number): void {
     if (this.holder || this.frozen) return;
