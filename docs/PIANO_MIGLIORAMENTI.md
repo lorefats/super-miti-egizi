@@ -42,7 +42,7 @@ Regole da non dimenticare:
 | 9 | Minimappa con la prossima zona e i bauli, tempesta che si chiude del tutto | ✅ |
 | 10 | Dopo la sconfitta: guarda la partita o esci | ✅ |
 | 11 | Calcio: vita piena dopo il gol, gol d'oro, gol troppo veloci | ✅ |
-| 12 | Risultati con danni, eliminazioni e miglior dio | |
+| 12 | Risultati con danni, eliminazioni e miglior dio | ✅ |
 | 13 | Musica in partita, volumi separati, "meno lampi" | |
 | **D** | **Voglia di tornare** | |
 | 14 | Tre missioni al giorno | |
@@ -115,6 +115,9 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
 - **Calcio, difficoltà:** con difese migliori segnare era diventato più difficile anche per chi gioca, così uno dei tre avversari è di un
   gradino meno bravo. Un giocatore di prova vince quanto prima, o un po' di più.
 - **Gol d'oro:** al massimo 60 secondi, poi pareggio. Succede in circa una partita su cinque e quasi sempre si decide.
+- **Miglior dio della partita:** conta quanto si combatte, non il posto: 1 punto per danno, 1500 per avversario sconfitto, 5000 per gol.
+  Così anche chi arriva quinto può essere il migliore. Uscendo prima si vede il migliore "finora".
+- **Conti con gli amici:** i danni li sa solo il capo stanza, che li manda a tutti ogni secondo (messaggio `conti`) e subito quando un amico finisce.
 
 ## Come provare (per chi riprende il lavoro)
 

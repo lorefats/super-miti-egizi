@@ -42,6 +42,7 @@ export class NetFighters {
   private effects: [number, NetEffect][] = [];
   private readonly flows = new Map<number, NetEffect>();
   private sendTimer = 0;
+  private tallyTimer = 0;
   private readonly off: (() => void)[] = [];
   private readonly s: NetSession;
 
@@ -105,6 +106,10 @@ export class NetFighters {
         break;
       case 'riappare':
         if (!host) this.respawnAt(msg.seat, msg.x, msg.y);
+        break;
+      case 'conti':
+        if (host) break;
+        for (const [id, damage, defeats, goals] of msg.list) Object.assign(this.players.get(id)?.tally ?? {}, { damage, defeats, goals });
         break;
     }
   }
@@ -180,6 +185,13 @@ export class NetFighters {
     this.last.delete(id);
   }
 
+  /** Capo stanza: manda a tutti cosa ha fatto ognuno finora (da solo ogni secondo, e subito quando qualcuno ha finito). */
+  sendTallies(): void {
+    if (!this.s.isHost || this.s.closed) return;
+    this.tallyTimer = NET.tallySeconds;
+    this.s.send({ t: 'conti', list: [...this.players].map(([id, { tally }]) => [id, Math.round(tally.damage), tally.defeats, tally.goals]) });
+  }
+
   /** Capo stanza: fa riapparire un giocatore sconfitto e lo dice a tutti. */
   private hostRespawn(seat: number): void {
     const p = this.players.get(seat);
@@ -201,6 +213,7 @@ export class NetFighters {
 
   update(dt: number): void {
     if (this.s.closed) return;
+    this.tallyTimer -= dt;
     const now = performance.now();
     for (const [seat, motion] of this.motions) {
       const p = this.players.get(seat);
@@ -237,6 +250,7 @@ export class NetFighters {
       all.push([id, pos[1], pos[2], pos[3], pos[4], Math.round(p.health), Math.round(p.superCharge * 100)]);
     }
     this.s.send({ t: 'mosse', all });
+    if (this.tallyTimer <= 0) this.sendTallies();
   }
 
   destroy(): void {

@@ -70,7 +70,7 @@ import * as L from './lobby';
 import { logoCaseSvg, logoLidSvg, logoWinkSvg, logoRaysSvg } from './logo';
 import { prizeCaseSvg, prizeLidSvg, lightBeamSvg } from './sarcophagi';
 import { godSilhouetteSvg, handSvg, pauseButtonSvg, prestigeBadgeSvg, roadStopSvg } from './menus';
-import { crossedSwordsSvg, hitArrowSvg } from './hud';
+import { burstSvg, crossedSwordsSvg, hitArrowSvg } from './hud';
 import { createNumberFont } from './numberFont';
 import * as XM from './christmas';
 import { SKIN_ART, dressUp, skinExtraArts } from './skins';
@@ -203,6 +203,7 @@ export const TEX = {
   // simboli sopra la partita
   frecciaColpo: 'freccia-colpo',
   spadeIncrociate: 'spade-incrociate',
+  scoppio: 'scoppio',
   // armi e super degli dèi
   freccia: 'freccia-horus',
   fauce: 'fauce-sobek',
@@ -493,6 +494,7 @@ export async function createAllTextures(scene: Phaser.Scene): Promise<void> {
     { key: TEX.manina, ...handSvg() },
     { key: TEX.frecciaColpo, ...hitArrowSvg() },
     { key: TEX.spadeIncrociate, ...crossedSwordsSvg() },
+    { key: TEX.scoppio, ...burstSvg() },
     { key: TEX.freccia, ...arrowSvg() },
     { key: TEX.fauce, ...jawSvg() },
     { key: TEX.goccia, ...dropSvg() },

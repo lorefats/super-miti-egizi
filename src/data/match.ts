@@ -6,6 +6,14 @@ export const MATCH_INTRO = {
   seconds: 5,
 };
 
+/** "Miglior dio della partita": chi ha più punti. Un punto per ogni danno agli avversari, più questi. */
+export const BEST_GOD = {
+  /** per ogni avversario sconfitto */
+  perDefeat: 1500,
+  /** per ogni gol (Calcio) */
+  perGoal: 5000,
+};
+
 /** Bauli del tesoro: si rompono colpendoli e dentro ci sono i Gioielli. */
 export const CHEST = {
   maxHealth: 3000,

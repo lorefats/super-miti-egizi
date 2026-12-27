@@ -14,6 +14,8 @@ export const NET = {
   peerPrefix: 'super-miti-egizi-stanza-',
   /** quante volte al secondo ogni telefono manda la sua posizione (e il capo stanza quella di tutti) */
   sendRate: 15,
+  /** ogni quanti secondi il capo stanza manda danni e avversari sconfitti di ognuno */
+  tallySeconds: 1,
   /** ritardo con cui si mostrano gli altri (millisecondi): così si muovono morbidi anche se un messaggio arriva tardi */
   interpDelayMs: 120,
   /** per quanto si "indovina" dove va un amico se i suoi messaggi tardano (millisecondi) */

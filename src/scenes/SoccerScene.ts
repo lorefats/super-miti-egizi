@@ -35,7 +35,8 @@ import { NetFighters } from '../net/NetFighters';
 import type { FighterSetup, SetupMsg } from '../net/protocol';
 import { goTo, outlinedText } from '../ui/MenuKit';
 import { MapView } from './MapView';
-import type { ResultsData } from './ResultsScene';
+import { summarizeMatch } from './matchSummary';
+import type { MatchResult, ResultsData } from './ResultsScene';
 
 /** Numero del primo bot (0-3 sono i posti degli amici). */
 const FIRST_BOT_ID = 10;
@@ -557,6 +558,8 @@ export class SoccerScene extends Phaser.Scene {
   /** Gol della squadra `team`. */
   private goalScored(team: number): void {
     this.score[team]++;
+    const scorer = this.ball.lastHolder;
+    if (scorer?.team === team) scorer.tally.goals++;
     this.updateScore();
     if (this.ball.holder) this.ball.drop();
     this.net?.send({ t: 'gol', team, score: this.score });
@@ -672,7 +675,10 @@ export class SoccerScene extends Phaser.Scene {
   /** Fine partita: 1 = vinta, 2 = pareggio, 3 = persa. Salva subito le coppe e passa ai Risultati. */
   private endMatch(): void {
     if (this.over) return;
-    if (this.net?.isHost) this.net.send({ t: 'fischio', score: this.score });
+    if (this.net?.isHost) {
+      this.netFighters?.sendTallies();
+      this.net.send({ t: 'fischio', score: this.score });
+    }
     const mine = this.score[this.player.team];
     const theirs = this.score[1 - this.player.team];
     const place = mine > theirs ? 1 : mine === theirs ? 2 : 3;
@@ -683,7 +689,7 @@ export class SoccerScene extends Phaser.Scene {
   }
 
   /** Salva subito le coppe e prepara i dati per i Risultati. */
-  private saveResult(place: number): ResultsData {
+  private saveResult(place: number): MatchResult {
     this.over = true;
     this.freeze();
     this.pauseButton.setEnabled(false);
@@ -692,7 +698,8 @@ export class SoccerScene extends Phaser.Scene {
     return { ...reward, mode: 'calcio', playerCount: 2, score: [this.score[team], this.score[1 - team]], net: !!this.net };
   }
 
-  private openResults(data: ResultsData): void {
+  private openResults(result: MatchResult): void {
+    const data: ResultsData = { ...result, summary: summarizeMatch(this.fighters, this.player, !result.quit) };
     this.cameras.main.fadeOut(300, 20, 33, 61);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Results', data));
   }

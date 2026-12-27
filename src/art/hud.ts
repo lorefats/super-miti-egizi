@@ -19,6 +19,23 @@ export function hitArrowSvg() {
   };
 }
 
+/** Uno scoppio a otto punte: quanto danno hai fatto. */
+export function burstSvg() {
+  const star = (r1: number, r2: number) =>
+    Array.from({ length: 16 }, (_, i) => {
+      const r = i % 2 ? r2 : r1;
+      const a = (i / 16) * Math.PI * 2 - Math.PI / 2;
+      return `${(26 + Math.cos(a) * r).toFixed(1)},${(26 + Math.sin(a) * r).toFixed(1)}`;
+    }).join(' ');
+  return {
+    width: 52,
+    height: 52,
+    body: `
+    <polygon points="${star(23, 13)}" fill="${RED}" stroke="${LINE}" stroke-width="2.6" stroke-linejoin="round"/>
+    <polygon points="${star(13, 7)}" fill="${GOLD}"/>`,
+  };
+}
+
 /** Due khopesh (le spade ricurve egizie) incrociate: quanti avversari hai sconfitto. */
 export function crossedSwordsSvg() {
   const sword = `

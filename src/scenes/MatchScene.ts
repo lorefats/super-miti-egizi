@@ -44,7 +44,8 @@ import { NetFighters } from '../net/NetFighters';
 import type { FighterSetup, SetupMsg } from '../net/protocol';
 import { goTo, outlinedText } from '../ui/MenuKit';
 import { MapView } from './MapView';
-import type { ResultsData } from './ResultsScene';
+import { summarizeMatch } from './matchSummary';
+import type { MatchResult, ResultsData } from './ResultsScene';
 
 /** Le mappe della battaglia (il nome serve per dirla agli amici). A ogni partita se ne sceglie una a caso. */
 const MAPS: Record<string, MapData> = { valle: MAPPA_VALLE, nilo: MAPPA_NILO };
@@ -111,7 +112,7 @@ export class MatchScene extends Phaser.Scene {
   private closeOverlay: (() => void) | null = null;
   private unsubscribe: (() => void)[] = [];
   private waitText: Phaser.GameObjects.Text | null = null;
-  private resultData: ResultsData | null = null;
+  private resultData: MatchResult | null = null;
   private camels: Camel[] = [];
   /** Evento di Natale: palle di neve a terra e quante ne ho raccolte */
   private snowballs: Snowball[] = [];
@@ -564,7 +565,10 @@ export class MatchScene extends Phaser.Scene {
         if (place === null) continue;
         this.placed.add(id);
         if (h === this.player) this.endMatch(place);
-        else this.net?.send({ t: 'piazzamento', seat: id, place });
+        else {
+          this.netFighters?.sendTallies();
+          this.net?.send({ t: 'piazzamento', seat: id, place });
+        }
       }
     }
     this.maybeLeave();
@@ -741,9 +745,10 @@ export class MatchScene extends Phaser.Scene {
     if (this.resultData) this.openResults(this.resultData);
   }
 
-  private openResults(data: ResultsData): void {
+  private openResults(result: MatchResult): void {
     if (this.gone) return;
     this.gone = true;
+    const data: ResultsData = { ...result, summary: summarizeMatch(this.fighters, this.player, this.aliveTeams() <= 1) };
     this.leaving = true;
     this.pauseButton.setEnabled(false);
     this.cameras.main.fadeOut(300, 20, 33, 61);

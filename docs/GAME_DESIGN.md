@@ -530,3 +530,14 @@ Alla fine: "Sei pronto!" e si va nella Lobby. Numeri e mappa in `src/data/tutori
   che cresce, e quelli vecchi salgono per fare posto. I colpi tra altri sono più piccoli.
 - Con gli amici tutto questo si vede uguale su ogni telefono (lo racconta il capo stanza).
 - Misure e tempi in `src/config.ts`.
+
+## 20. Schermata Risultati
+A sinistra il dio sul piedistallo con il premio per il posto; a destra il pannello con:
+- le **coppe** di questa partita e quelle del dio, con la tabellina dei posti;
+- **cosa hai fatto tu**: danni agli avversari (i bauli non contano), avversari sconfitti e, nel Calcio, i gol;
+- il **miglior dio della partita**: testa, nome e cosa ha fatto. Se sei tu il riquadro diventa d'oro con le scintille.
+
+Il migliore è chi ha più punti: 1 punto per ogni danno, 1500 per ogni avversario sconfitto, 5000 per ogni gol (`BEST_GOD` in
+`src/data/match.ts`). Può vincerlo anche chi non è arrivato primo. Chi esce prima della fine vede il **"Miglior dio finora"**.
+Un gol è di chi ha avuto la palla per ultimo; gli autogol non contano per nessuno.
+Con gli amici i numeri li tiene il capo stanza e li manda a tutti ogni secondo, così sono uguali su ogni telefono.

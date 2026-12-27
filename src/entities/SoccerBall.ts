@@ -17,6 +17,8 @@ export class SoccerBall extends Phaser.GameObjects.Container {
   declare body: Phaser.Physics.Arcade.Body;
   /** Chi la porta adesso (null = è libera). */
   holder: Player | null = null;
+  /** L'ultimo che l'ha avuta tra i piedi: se entra in porta, il gol è suo. */
+  lastHolder: Player | null = null;
   /** Ferma (dopo un gol, aspettando il calcio d'inizio): nessuno la può prendere. */
   frozen = false;
   private readonly sprite: Phaser.GameObjects.Image;
@@ -64,6 +66,7 @@ export class SoccerBall extends Phaser.GameObjects.Container {
   /** Rimette la palla ferma in (x, y), libera. */
   placeAt(x: number, y: number): void {
     this.release();
+    this.lastHolder = null;
     this.vel.set(0, 0);
     this.body.reset(x, y);
     this.setPosition(x, y);
@@ -138,6 +141,7 @@ export class SoccerBall extends Phaser.GameObjects.Container {
   /** `p` prende la palla. */
   take(p: Player): void {
     this.holder = p;
+    this.lastHolder = p;
     // resta dalla parte da cui è arrivata, poi gira piano verso dove si cammina
     this.carryAngle = Phaser.Math.Angle.Between(p.x, p.y, this.x, this.y);
     this.holderHealth = p.health;

@@ -18,6 +18,16 @@ import { HealthBar } from '../ui/HealthBar';
 import { NUMBER_COLORS, showDamageNumber } from '../ui/DamageNumber';
 import type { NetEffect } from '../net/protocol';
 
+/** Cosa fa un giocatore in una partita. */
+export interface Tally {
+  /** danni agli avversari (non ai bauli) */
+  damage: number;
+  /** avversari sconfitti */
+  defeats: number;
+  /** gol segnati (Calcio) */
+  goals: number;
+}
+
 /** Suono dell'attacco base per ogni tipo di arma. */
 const WEAPON_SOUND: Record<WeaponKind, SfxName> = { ventaglio: 'swing', linea: 'shoot', lancio: 'throw' };
 /** Dimensioni della "impronta" dei piedi usata per le collisioni. */
@@ -118,8 +128,8 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
   ammo: number;
   /** Carica della super: da 0 a 1 (1 = pronta). */
   superCharge = 0;
-  /** Cosa ha fatto in questa partita: danni agli avversari (non ai bauli) e avversari sconfitti. */
-  readonly tally = { damage: 0, defeats: 0 };
+  /** Cosa ha fatto in questa partita. (Sul telefono di un amico i danni arrivano dal capo stanza, ogni secondo.) */
+  readonly tally: Tally = { damage: 0, defeats: 0, goals: 0 };
   /** Chi l'ha colpito per ultimo, e quanti secondi fa. (Sul telefono di un amico si sa solo di chi viene sconfitto.) */
   lastAttacker: Player | null = null;
   sinceHit = Infinity;

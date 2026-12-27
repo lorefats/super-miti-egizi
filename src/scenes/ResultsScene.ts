@@ -7,12 +7,15 @@ import { getCharacter } from '../data/characters';
 import { trophyTable, type GameMode } from '../data/progression';
 import type { ChristmasPrize, MatchReward } from '../save/SaveManager';
 import { createGoldButton } from '../ui/GoldButton';
+import { addHead } from '../ui/heads';
+import { sparkBurst } from '../ui/MenuKit';
 import { createCharacterPose } from '../ui/CharacterPose';
 import { addChristmasLook } from '../ui/ChristmasLook';
 import { SaveManager } from '../save/SaveManager';
+import type { MatchSummary } from './matchSummary';
 
-/** `playerCount` = giocatori (Solo) o squadre (Duo). `score` = gol (tuoi, loro) nel Calcio. */
-export type ResultsData = MatchReward & {
+/** Il mio risultato. `playerCount` = giocatori (Solo) o squadre (Duo). `score` = gol (tuoi, loro) nel Calcio. */
+export type MatchResult = MatchReward & {
   playerCount: number;
   mode?: GameMode;
   score?: [number, number];
@@ -24,8 +27,17 @@ export type ResultsData = MatchReward & {
   christmasPrizes?: ChristmasPrize[];
 };
 
+/** Quello che serve alla schermata Risultati. */
+export type ResultsData = MatchResult & { summary: MatchSummary };
+
+/** Il pannello a destra: coppe, cosa ho fatto e miglior dio (pixel). */
+const PANEL = { width: 560, height: 428, top: 174 };
+
 /** Nel Calcio il "posto" è il risultato: 1 = vinta, 2 = pareggio, 3 = persa. */
 const CALCIO_RESULTS = ['Vinta', 'Pari', 'Persa'];
+
+/** Un numero come si scrive in italiano: 12.340. */
+const formatNumber = (n: number) => Math.round(n).toLocaleString('it-IT');
 
 /** Al massimo quante coppette volano verso il contatore (con +10 ne volano 10). */
 const MAX_FLYING = 10;
@@ -100,58 +112,54 @@ export class ResultsScene extends Phaser.Scene {
       this.tweens.add({ targets: hero, scaleY: 2.14, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
 
-    // ---- pannello delle coppe ----
-    const px = Math.min(W * 0.68, W - 300);
-    const panelW = 500;
-    const panelH = 400;
-    const panelTop = 190;
+    // ---- pannello: coppe, cosa ho fatto e miglior dio ----
+    const px = Math.min(W * 0.68, W - PANEL.width / 2 - 30);
     const panel = this.add.graphics();
-    panel.fillStyle(PALETTE.bluNotte, 0.82).fillRoundedRect(px - panelW / 2, panelTop, panelW, panelH, 26);
-    panel.lineStyle(5, PALETTE.oro, 1).strokeRoundedRect(px - panelW / 2, panelTop, panelW, panelH, 26);
-
-    this.add
-      .text(px, panelTop + 36, 'Coppe', { fontFamily: FONT_FAMILY, fontSize: '36px', color: css(PALETTE.oro) })
-      .setOrigin(0.5);
+    panel.fillStyle(PALETTE.bluNotte, 0.82).fillRoundedRect(px - PANEL.width / 2, PANEL.top, PANEL.width, PANEL.height, 26);
+    panel.lineStyle(5, PALETTE.oro, 1).strokeRoundedRect(px - PANEL.width / 2, PANEL.top, PANEL.width, PANEL.height, 26);
 
     // quante coppe in questa partita (grande)
     const delta = d.trophiesDelta;
     const deltaColor = delta > 0 ? '#7CF08A' : delta < 0 ? '#FF8A8A' : '#FFFFFF';
+    const rowY = PANEL.top + 58;
     const deltaText = this.add
-      .text(px - 20, panelTop + 112, `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${Math.abs(delta)}`, {
+      .text(px - 160, rowY, `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${Math.abs(delta)}`, {
         fontFamily: FONT_FAMILY,
-        fontSize: '84px',
+        fontSize: '76px',
         color: deltaColor,
         stroke: css(PALETTE.bluNotte),
         strokeThickness: 10,
       })
       .setOrigin(0.5)
       .setScale(0);
-    const deltaIcon = this.add.image(px + 70, panelTop + 112, TEX.coppa).setScale(0);
+    const deltaIcon = this.add.image(deltaText.x + deltaText.width / 2 + 36, rowY, TEX.coppa);
 
     // contatore delle coppe del personaggio
-    const counterY = panelTop + 210;
-    const counterIcon = this.add.image(px - 90, counterY, TEX.coppa).setScale(0.9);
+    const counterY = PANEL.top + 46;
+    const counterIcon = this.add.image(px + 88, counterY, TEX.coppa).setScale(0.9);
     const counter = this.add
-      .text(px - 52, counterY, String(d.trophiesBefore), {
+      .text(px + 126, counterY, String(d.trophiesBefore), {
         fontFamily: FONT_FAMILY,
-        fontSize: '56px',
+        fontSize: '50px',
         color: '#FFFFFF',
         stroke: css(PALETTE.bluNotte),
         strokeThickness: 8,
       })
       .setOrigin(0, 0.5);
     const total = this.add
-      .text(px, counterY + 48, `Coppe totali: ${d.totalTrophies - delta}`, {
+      .text(px + 146, counterY + 42, `Coppe totali: ${d.totalTrophies - delta}`, {
         fontFamily: FONT_FAMILY,
-        fontSize: '24px',
+        fontSize: '22px',
         color: '#B9C4E8',
       })
       .setOrigin(0.5);
 
-    this.drawPlaceTable(px, panelTop + 330, d.place);
+    this.drawPlaceTable(px, PANEL.top + 146, d.place);
+    this.showMyDeeds(px, PANEL.top + 228);
+    this.showBestGod(px, PANEL.top + 344);
 
     // ---- pulsanti: tornare alla Lobby o rigiocare subito ----
-    const btnY = Math.min(H - 70, panelTop + panelH + 70);
+    const btnY = Math.min(H - 58, PANEL.top + PANEL.height + 68);
     let leaving = false;
     const leave = (scene: string, data: object) => {
       if (leaving) return;
@@ -317,6 +325,64 @@ export class ResultsScene extends Phaser.Scene {
     }
   }
 
+  /** Cosa ho fatto io: danni, avversari sconfitti e (nel Calcio) gol. */
+  private showMyDeeds(cx: number, y: number): void {
+    const { damage, defeats, goals } = this.result.summary.mine;
+    const deeds: { icon: string; scale: number; n: number; label: string }[] = [
+      { icon: TEX.scoppio, scale: 0.85, n: damage, label: damage === 1 ? 'danno' : 'danni' },
+      { icon: TEX.spadeIncrociate, scale: 0.85, n: defeats, label: defeats === 1 ? 'sconfitto' : 'sconfitti' },
+    ];
+    if (this.result.mode === 'calcio') deeds.push({ icon: TEX.palla, scale: 0.8, n: goals, label: 'gol' });
+    // icona, numero e parola in fila; le file una accanto all'altra, centrate
+    const items = deeds.map((it) => {
+      const c = this.add.container(0, y);
+      const icon = this.add.image(22, 0, it.icon).setScale(it.scale);
+      const n = this.add.text(52, 0, formatNumber(it.n), { fontFamily: FONT_FAMILY, fontSize: '36px', color: '#FFFFFF' }).setOrigin(0, 0.5);
+      const label = this.add.text(52 + n.width + 8, 3, it.label, { fontFamily: FONT_FAMILY, fontSize: '22px', color: '#B9C4E8' }).setOrigin(0, 0.5);
+      c.add([icon, n, label]).setSize(label.x + label.width, 50);
+      return c;
+    });
+    const gap = 34;
+    const total = items.reduce((sum, c) => sum + c.width, 0) + gap * (items.length - 1);
+    const fit = Math.min(1, (PANEL.width - 50) / total);
+    let left = cx - (total * fit) / 2;
+    items.forEach((c, i) => {
+      c.setPosition(left, y).setScale(fit).setAlpha(0);
+      left += (c.width + gap) * fit;
+      this.tweens.add({ targets: c, alpha: 1, x: { from: c.x - 20, to: c.x }, delay: 1100 + 150 * i, duration: 300, ease: 'Quad.out' });
+    });
+  }
+
+  /** Il miglior dio della partita: testa, nome e cosa ha fatto. Se sono io, si festeggia! */
+  private showBestGod(cx: number, y: number): void {
+    const { best, finished } = this.result.summary;
+    if (!best) return;
+    const w = PANEL.width - 40;
+    const h = 124;
+    const box = this.add.container(cx, y);
+    const g = this.add.graphics();
+    g.fillStyle(best.isMe ? 0x7a5410 : 0x24345e, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 20);
+    g.lineStyle(best.isMe ? 5 : 3, PALETTE.oro, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 20);
+    box.add(g);
+    const headX = -w / 2 + 70;
+    box.add(this.add.image(headX, 0, TEX.bagliore).setTint(PALETTE.oro).setBlendMode(Phaser.BlendModes.ADD).setScale(1.5).setAlpha(0.55));
+    box.add(addHead(this, headX, 0, best.characterId, best.look, 100));
+    const { damage, defeats, goals } = best.tally;
+    const did = [`${formatNumber(damage)} danni`, `${defeats} ${defeats === 1 ? 'sconfitto' : 'sconfitti'}`];
+    if (this.result.mode === 'calcio') did.push(`${goals} gol`);
+    const god = getCharacter(best.characterId).name;
+    const line = (dy: number, text: string, size: number, color: string) => {
+      const t = this.add.text(-w / 2 + 136, dy, text, { fontFamily: FONT_FAMILY, fontSize: `${size}px`, color }).setOrigin(0, 0.5);
+      box.add(t.setScale(Math.min(1, (w - 156) / t.width)));
+    };
+    line(-38, finished ? 'Miglior dio della partita' : 'Miglior dio finora', 22, css(PALETTE.oro));
+    line(-4, best.isMe ? `Sei tu, con ${god}!` : `${best.name} con ${god}`, 34, '#FFFFFF');
+    line(34, did.join('  ·  '), 22, '#DCE4FF');
+    box.setScale(0);
+    this.tweens.add({ targets: box, scale: 1, delay: 1500, duration: 380, ease: 'Back.out' });
+    if (best.isMe) this.time.delayedCall(1800, () => sparkBurst(this, cx + headX, y, 16, 150));
+  }
+
   /** Il premio per il posto, sotto al piedistallo: un sarcofago (si apre nella Lobby) e/o scarabei. */
   private showPrize(x: number, y: number): void {
     const { sarcophagus, scarabs } = this.result.prize;
@@ -410,7 +476,6 @@ export class ResultsScene extends Phaser.Scene {
     this.time.delayedCall(150, () => counter.setColor('#FFFFFF'));
   }
 
-  /** Tabellina dei posti: quante coppe dà ogni posizione, con la tua evidenziata. */
   /** Riga sotto il titolo: com'è andata, in Solo o in Duo. */
   private subtitle(victory: boolean): string {
     const d = this.result;
@@ -420,6 +485,7 @@ export class ResultsScene extends Phaser.Scene {
     return victory ? 'Sei l’ultimo rimasto!' : `su ${d.playerCount} giocatori`;
   }
 
+  /** Tabellina dei posti: quante coppe dà ogni posizione, con la tua evidenziata. */
   private drawPlaceTable(cx: number, y: number, place: number): void {
     const table = trophyTable(this.result.mode ?? 'solo');
     const n = table.length;

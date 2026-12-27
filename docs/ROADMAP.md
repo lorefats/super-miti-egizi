@@ -169,7 +169,7 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 - [x] **9. Minimappa** con la prossima zona e i bauli; la tempesta alla fine si chiude del tutto
 - [x] **10. Dopo la sconfitta in Solo**: guarda la partita o torna alla Lobby
 - [x] **11. Calcio**: vita piena dopo il gol, conto alla rovescia, gol d'oro
-- [ ] **12. Risultati** con danni, eliminazioni e miglior dio della partita
+- [x] **12. Risultati** con danni, eliminazioni e miglior dio della partita
 - [ ] **13. Musica in partita**, volumi separati, "meno lampi"
 
 **D — Voglia di tornare**

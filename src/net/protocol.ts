@@ -127,6 +127,12 @@ export interface GemsMsg {
   taken?: [id: number, fighter: number][];
 }
 
+/** Capo stanza → tutti, ogni secondo: danni, avversari sconfitti e gol di ognuno. */
+export interface TallyMsg {
+  t: 'conti';
+  list: [id: number, damage: number, defeats: number, goals: number][];
+}
+
 /** Capo stanza → tutti: un amico ha finito la sua battaglia con questo posto in classifica. */
 export interface PlaceMsg {
   t: 'piazzamento';
@@ -239,6 +245,7 @@ export type NetMessage =
   | RespawnMsg
   | WorldMsg
   | GemsMsg
+  | TallyMsg
   | PlaceMsg
   | RoomMsg
   | BallMsg
