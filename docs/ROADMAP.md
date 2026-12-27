@@ -161,7 +161,7 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 
 **B — Bot ed equilibrio**
 - [x] **5. Bot più furbi**, facili per chi inizia e in crescita fino a 4500 coppe
-- [ ] **6. Comando che simula le partite** tra bot
+- [x] **6. Comando che simula le partite** tra bot: `npm run simula`
 - [ ] **7. Equilibrio degli dèi** (tabella in `docs/BILANCIAMENTO.md`)
 
 **C — La partita**

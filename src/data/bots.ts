@@ -107,6 +107,8 @@ export const BOT_STEERING = {
   turnStep: Math.PI / 8,
   /** dopo quanti secondi di strada libera si dimenticano del muro */
   forgetWallSeconds: 0.35,
+  /** se seguono un muro per più di così (min, max) provano dall'altra parte: ogni volta il doppio del tempo */
+  turnBackSeconds: [2.5, 5] as [number, number],
   /** se in questi secondi si spostano meno di così, sono bloccati: scartano di lato per un attimo (min, max) */
   stuckSeconds: 0.4,
   stuckDistance: 20,

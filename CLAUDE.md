@@ -38,6 +38,7 @@ src/
   art/                    disegno procedurale degli sprite, palette colori
   save/                   SaveManager
   audio/                  effetti sonori (generati o file)
+  sim/                    partita di soli bot per `npm run simula` (non entra nel gioco)
 public/assets/            immagini e suoni veri (quando ci saranno)
 docs/                     documentazione di design
 ```
@@ -64,3 +65,5 @@ docs/                     documentazione di design
 - `npm run build` — controlla gli errori e prepara la versione da pubblicare
 - `npm run preview -- --host` — prova la versione finale
 - `npm run icone` — ridisegna le icone del gioco (in `public/icone/`) partendo dal logo in `src/art/logo.ts`
+- `npm run simula` — gioca 1000 partite Solo tra soli bot, senza grafica, e dice quanto spesso vince ogni dio (un minuto circa).
+  Da rifare dopo ogni modifica ai numeri degli dèi: come si usa è in `docs/BILANCIAMENTO.md`

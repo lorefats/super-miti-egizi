@@ -234,7 +234,7 @@ export class BotBrain {
       return;
     }
 
-    // 4b) in squadra: se il compagno è lontano, raggiungilo (si combatte meglio in due)
+    // 4) in squadra: se il compagno è lontano, raggiungilo (si combatte meglio in due)
     const mate = this.world.teammate?.();
     const close = this.world.stayClose ?? 320;
     if (mate && Phaser.Math.Distance.Between(bot.x, bot.y, mate.x, mate.y) > close * (this.mode === 'segui' ? 0.5 : 1)) {

@@ -11,6 +11,9 @@ export class Steering {
   /** da che parte sta girando attorno a un muro (0 = strada libera) */
   private side = 0;
   private freeTime = 0;
+  /** da quanti secondi segue il muro da questo lato, e dopo quanti prova dall'altro */
+  private followTime = 0;
+  private patience = 0;
   private readonly lastPos = new Phaser.Math.Vector2();
   private check = 0;
   private detourTime = 0;
@@ -42,7 +45,17 @@ export class Steering {
       return out;
     }
     this.freeTime = 0;
-    if (this.side === 0) this.side = this.bestSide(wanted, ahead);
+    this.followTime += dt;
+    if (this.side === 0) {
+      this.side = this.bestSide(wanted, ahead);
+      this.followTime = 0;
+      this.patience = Phaser.Math.FloatBetween(...S.turnBackSeconds);
+    } else if (this.followTime > this.patience) {
+      // ci gira attorno da troppo (magari il nemico fa lo stesso, dalla parte opposta): cambia lato, ogni volta più a lungo
+      this.side = -this.side;
+      this.followTime = 0;
+      this.patience *= 2;
+    }
     return this.turnUntilFree(wanted, ahead, this.side) ?? out;
   }
 

@@ -7,7 +7,7 @@ import { MAPPA_VALLE, MAPPA_VALLE_NEVE } from '../data/valle';
 import { SNOWBALLS, isChristmasTime } from '../data/natale';
 import { Snowball } from '../entities/Snowball';
 import { MAPPA_NILO } from '../data/nilo';
-import { BOT_NAMES, DUO_SETUP, SOLO_SETUP } from '../data/bots';
+import { BOT_NAMES, DUO_SETUP, SOLO_SETUP, type BotLevel } from '../data/bots';
 import { lastPlace, trophiesForPlace, type GameMode } from '../data/progression';
 import { currentBotLevel, pickBotGods } from '../ai/botPicks';
 import { lookFromNet } from '../data/skins';
@@ -49,7 +49,7 @@ const SNOW_MAP = 'neve';
 const ALL_MAPS: Record<string, MapData> = { ...MAPS, [SNOW_MAP]: MAPPA_VALLE_NEVE };
 
 /** Numero del primo bot (0-3 sono i posti degli amici). */
-const FIRST_BOT_ID = 10;
+export const FIRST_BOT_ID = 10;
 
 /**
  * La partita: Solo (tu contro 9 bot, vince l'ultimo rimasto) o Duo (5 squadre da 2, vince l'ultima squadra).
@@ -58,10 +58,10 @@ const FIRST_BOT_ID = 10;
  */
 export class MatchScene extends Phaser.Scene {
   private player!: Player;
-  private fighters: Player[] = [];
+  protected fighters: Player[] = [];
   private pyramids: BigPyramid[] = [];
   private view!: MapView;
-  private map!: MapData;
+  protected map!: MapData;
   private minimap!: Minimap;
   private currentZone: ZoneData | null = null;
   private zoneCheck = 0;
@@ -73,9 +73,9 @@ export class MatchScene extends Phaser.Scene {
   private hud!: MatchHud;
   private pauseButton!: PauseButton;
   private combat!: Combat;
-  private over = false;
+  protected over = false;
   /** Conto alla rovescia iniziale in corso: nessuno si muove e la tempesta aspetta. */
-  private intro = false;
+  protected intro = false;
   private mode: GameMode = 'solo';
   /** la stanza degli amici (null = partita contro i bot da soli) */
   private net: NetSession | null = null;
@@ -95,7 +95,7 @@ export class MatchScene extends Phaser.Scene {
   private readonly placed = new Set<number>();
   private humanIds: number[] = [];
   /** il mio risultato è già salvato (il capo stanza può restare a guardare gli amici) */
-  private finished = false;
+  protected finished = false;
   private leaving = false;
   private unsubscribe: (() => void)[] = [];
   private waitText: Phaser.GameObjects.Text | null = null;
@@ -222,7 +222,7 @@ export class MatchScene extends Phaser.Scene {
    * Duo: 5 squadre da 2, i compagni partono vicini. Con gli amici le squadre del Duo le ha scelte il capo stanza;
    * chi resta senza compagno ha un bot.
    */
-  private makeFighters(mode: 'solo' | 'duo'): FighterSetup[] {
+  protected makeFighters(mode: 'solo' | 'duo'): FighterSetup[] {
     const map = this.map;
     const s = this.net;
     const spawns = Phaser.Utils.Array.Shuffle([map.spawn, ...(map.botSpawns ?? [])]);
@@ -245,7 +245,7 @@ export class MatchScene extends Phaser.Scene {
     const totalTeams = mode === 'duo' ? DUO_SETUP.teams : SOLO_SETUP.botCount + 1;
     const teamSize = mode === 'duo' ? 2 : 1;
 
-    const level = currentBotLevel();
+    const level = this.botLevel();
     const names = Phaser.Utils.Array.Shuffle([...BOT_NAMES]);
     const botCount = Math.min(totalTeams, spawns.length) * teamSize - humans.length;
     const gods = pickBotGods(Math.max(0, botCount), myId);
@@ -286,7 +286,7 @@ export class MatchScene extends Phaser.Scene {
     const duo = setup.mode === 'duo';
     const mine = setup.fighters.find((f) => f.id === myId) ?? setup.fighters[0];
     const myTeam = mine.team;
-    const level = currentBotLevel();
+    const level = this.botLevel();
     this.humanIds = setup.fighters.filter((f) => f.id < FIRST_BOT_ID).map((f) => f.id);
 
     for (const f of setup.fighters) {
@@ -311,10 +311,9 @@ export class MatchScene extends Phaser.Scene {
         ally,
       };
       let p: Player;
-      if (isMe) p = new Player(this, f.x, f.y, { ...opt, isHuman: true });
-      else if (isBot && host) p = this.makeBot(f, opt, level, duo);
-      // un amico (o, sul telefono di un amico, un bot): lo muovono i messaggi del suo telefono
-      else p = new Player(this, f.x, f.y, opt);
+      if (isBot && host) p = this.makeBot(f, opt, level, duo);
+      // io, oppure un amico (o, sul telefono di un amico, un bot): lo muovono i messaggi del suo telefono
+      else p = new Player(this, f.x, f.y, { ...opt, isHuman: isMe });
       if (isMe) this.player = p;
       this.fighters.push(p);
       this.ids.set(p, f.id);
@@ -378,8 +377,13 @@ export class MatchScene extends Phaser.Scene {
     this.startIntro();
   }
 
+  /** Quanto sono bravi i bot di questa partita. */
+  protected botLevel(): BotLevel {
+    return currentBotLevel();
+  }
+
   /** Un bot con il suo cervello (da soli o sul telefono del capo stanza). */
-  private makeBot(f: FighterSetup, opt: ConstructorParameters<typeof Player>[3], level: ReturnType<typeof currentBotLevel>, duo: boolean): Bot {
+  private makeBot(f: FighterSetup, opt: ConstructorParameters<typeof Player>[3], level: BotLevel, duo: boolean): Bot {
     const map = this.map;
     const bot: Bot = new Bot(this, f.x, f.y, opt, level, {
       width: map.width,
@@ -498,7 +502,7 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /** Una mappa a caso tra le due ("?mappa=nilo" o "?mappa=valle" nell'indirizzo la sceglie, per le prove). */
-  private chooseMapKey(): string {
+  protected chooseMapKey(): string {
     const forced = new URLSearchParams(location.search).get('mappa');
     if (forced && ALL_MAPS[forced]) return forced;
     // Natale: contro i bot si gioca nella Valle Innevata se nella Lobby è accesa
@@ -507,7 +511,7 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /** Qualcuno è stato sconfitto: aggiorna il contatore e controlla se la partita è finita. */
-  private onDefeated(who: Player): void {
+  protected onDefeated(who: Player): void {
     const authority = !this.net || this.net.isHost;
     // chi viene sconfitto lascia cadere i suoi gioielli (con gli amici li fa uscire il capo stanza)
     if (who.gems > 0 && authority) this.spawnGems(who.x, who.y, who.gems);

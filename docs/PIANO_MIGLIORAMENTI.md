@@ -35,7 +35,7 @@ Regole da non dimenticare:
 | 4 | Tutorial | ✅ |
 | **B** | **Bot ed equilibrio** (in quest'ordine) | |
 | 5 | Bot più furbi | ✅ |
-| 6 | Comando che simula le partite | |
+| 6 | Comando che simula le partite (`npm run simula`) | ✅ |
 | 7 | Equilibrio degli dèi (`docs/BILANCIAMENTO.md`) | |
 | **C** | **La partita** | |
 | 8 | Freccia dei colpi, numeri che non si coprono, "X ha sconfitto Y", eliminazioni | |
@@ -86,6 +86,13 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
   trova di colpo una partita più dura (misurato con un giocatore di prova: vince 34% contro 39%, e 7% contro 9%).
 - **Bot, principianti:** non anticipano, non schivano e usano la super quasi a caso: vincono quanto i vecchi (50% testa a testa).
 - **Bot, difetti vecchi corretti:** restavano a tirare a vuoto contro certi bauli (8% del loro tempo) e si incastravano in un angolo della Valle.
+- **Simulazione:** gioca la partita vera (stesso codice, mappe Valle e Nilo) dentro Node, senza browser e senza pacchetti nuovi.
+  Ogni partita ha 10 bot con dèi diversi e tutti dello stesso livello; il livello cambia da una partita all'altra, da principiante a
+  leggenda, così i numeri valgono per tutti. Lo stesso seme dà sempre gli stessi risultati. I risultati grezzi (`simulazioni/`) non
+  vanno su GitHub; le tabelle sono in `docs/BILANCIAMENTO.md`.
+  Usa fino a 8 processi insieme (circa 2 GB di memoria per il minuto in cui lavora).
+- **Trovato con la simulazione:** due bot potevano inseguirsi in tondo attorno a un ostacolo per sempre (1 partita su 3000): ora dopo
+  qualche secondo provano dall'altra parte.
 
 ## Come provare (per chi riprende il lavoro)
 
