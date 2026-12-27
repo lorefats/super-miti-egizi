@@ -27,6 +27,11 @@ export function trophiesForPlace(place: number, mode: GameMode = 'solo'): number
   return table[i];
 }
 
+/** Chi esce da una partita prima della fine conta come ultimo posto: così uscire non conviene mai. */
+export function lastPlace(mode: GameMode): number {
+  return trophyTable(mode).length;
+}
+
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }

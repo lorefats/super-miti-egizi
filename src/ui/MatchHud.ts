@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH, FONT_FAMILY } from '../config';
+import { DEPTH, FONT_FAMILY, PAUSE_BUTTON } from '../config';
 import { PALETTE, css } from '../art/palette';
 import { TEX } from '../art';
 
@@ -112,9 +112,9 @@ export class MatchHud {
     const w = this.text.width + 40;
     this.box.clear();
     this.box.fillStyle(PALETTE.bluNotte, 0.55).fillRoundedRect(x - w / 2, y - 26, w, 52, 14);
-    // palle di neve: in alto a destra
+    // palle di neve: in alto a destra, accanto al pulsante di pausa
     if (this.snow) {
-      const sx = this.scene.scale.width - 150;
+      const sx = this.scene.scale.width - PAUSE_BUTTON.right - PAUSE_BUTTON.radius - 144;
       this.snow.box.clear();
       this.snow.box.fillStyle(PALETTE.bluNotte, 0.6).fillRoundedRect(sx, y - 26, 130, 52, 26);
       this.snow.box.lineStyle(3, 0xbfeaff, 1).strokeRoundedRect(sx, y - 26, 130, 52, 26);

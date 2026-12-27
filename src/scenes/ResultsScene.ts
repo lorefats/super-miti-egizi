@@ -17,6 +17,8 @@ export type ResultsData = MatchReward & {
   mode?: GameMode;
   score?: [number, number];
   net?: boolean;
+  /** è uscito prima della fine (dal menu di pausa) */
+  quit?: boolean;
   /** Evento di Natale: palle di neve guadagnate in questa partita e premi appena presi */
   snowballs?: number;
   christmasPrizes?: ChristmasPrize[];
@@ -54,7 +56,7 @@ export class ResultsScene extends Phaser.Scene {
 
     // ---- titolo: posizione ----
     const title = this.add
-      .text(W / 2, 78, victory ? 'VITTORIA!' : d.mode === 'calcio' ? (d.place === 2 ? 'PAREGGIO' : 'SCONFITTA') : `${d.place}° posto`, {
+      .text(W / 2, 78, victory ? 'VITTORIA!' : d.quit ? 'Sei uscito' : d.mode === 'calcio' ? (d.place === 2 ? 'PAREGGIO' : 'SCONFITTA') : `${d.place}° posto`, {
         fontFamily: FONT_FAMILY,
         fontSize: victory ? '96px' : '84px',
         color: victory ? css(PALETTE.oro) : '#FFFFFF',
@@ -393,6 +395,7 @@ export class ResultsScene extends Phaser.Scene {
   /** Riga sotto il titolo: com'è andata, in Solo o in Duo. */
   private subtitle(victory: boolean): string {
     const d = this.result;
+    if (d.quit) return d.mode === 'calcio' ? 'Uscire conta come partita persa' : 'Uscire conta come ultimo posto';
     if (d.mode === 'calcio') return `Calcio del Nilo — Noi ${d.score?.[0] ?? 0} – ${d.score?.[1] ?? 0} Loro`;
     if (d.mode === 'duo') return victory ? 'La tua squadra è l’ultima rimasta!' : `su ${d.playerCount} squadre`;
     return victory ? 'Sei l’ultimo rimasto!' : `su ${d.playerCount} giocatori`;

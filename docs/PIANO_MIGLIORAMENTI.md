@@ -29,7 +29,7 @@ Regole da non dimenticare:
 |---|---|---|
 | 0 | Fluidità: misura e forme più leggere da disegnare | ✅ |
 | **A** | **Le basi** | |
-| 1 | Pausa e uscita in Battaglia e Calcio | |
+| 1 | Pausa e uscita in Battaglia e Calcio | ✅ |
 | 2 | Premi dal 2° al 4° posto, dio nuovo garantito | |
 | 3 | Codice di backup | |
 | 4 | Tutorial | |
@@ -66,4 +66,14 @@ fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini
 
 ## Scelte prese (da mettere nel riepilogo finale)
 
-(si aggiungono man mano)
+- **Uscita dalla partita:** conta come ultimo posto: −4 coppe in Solo e Duo, −2 nel Calcio (mai sotto zero). Se in Duo sei già
+  stato sconfitto e il compagno combatte ancora, prendi il posto che ha la squadra in quel momento: aspettare non è un obbligo.
+- **Pausa automatica:** da soli, se il telefono va in secondo piano (una telefonata), la partita si mette in pausa da sola.
+- **Con gli amici:** il menu si apre ma la partita continua; se esce il capo stanza la partita finisce per tutti e gli amici
+  non perdono coppe.
+
+## Come provare (per chi riprende il lavoro)
+
+- `npm run dev -- --host` e nell'indirizzo: `?partita`, `?partita&duo`, `?calcio`, `&mappa=valle|nilo|neve`, `&eroe=horus`, `&debug`.
+- Le partite con amici si possono provare in due finestre dello stesso computer. Per non usare internet: pacchetto `peer`
+  (server PeerJS locale) e Chrome avviato con `--host-resolver-rules` che manda `0.peerjs.com` al server locale.

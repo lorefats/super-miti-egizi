@@ -8,7 +8,7 @@ import { SNOWBALLS, isChristmasTime } from '../data/natale';
 import { Snowball } from '../entities/Snowball';
 import { MAPPA_NILO } from '../data/nilo';
 import { BOT_NAMES, DUO_SETUP, SOLO_SETUP } from '../data/bots';
-import { trophiesForPlace, type GameMode } from '../data/progression';
+import { lastPlace, trophiesForPlace, type GameMode } from '../data/progression';
 import { currentBotLevel, pickBotGods } from '../ai/botPicks';
 import { lookFromNet } from '../data/skins';
 import { SaveManager } from '../save/SaveManager';
@@ -31,7 +31,9 @@ import { MatchHud } from '../ui/MatchHud';
 import { showEndOverlay } from '../ui/EndOverlay';
 import { showToast } from '../ui/Toast';
 import { showMatchIntro } from '../ui/MatchIntro';
+import { PauseButton } from '../ui/PauseButton';
 import { PlayerControls } from '../ui/PlayerControls';
+import { quitCostText } from '../ui/quitText';
 import { SEAT_VARIANTS } from '../data/net';
 import { PROBLEM_TEXT, getSession, type NetSession } from '../net/Session';
 import { NetFighters } from '../net/NetFighters';
@@ -69,6 +71,7 @@ export class MatchScene extends Phaser.Scene {
   private stormTick = 0;
   private controls!: PlayerControls;
   private hud!: MatchHud;
+  private pauseButton!: PauseButton;
   private combat!: Combat;
   private over = false;
   /** Conto alla rovescia iniziale in corso: nessuno si muove e la tempesta aspetta. */
@@ -338,6 +341,13 @@ export class MatchScene extends Phaser.Scene {
     // Controlli touch: movimento a sinistra, mira/attacco a destra
     this.controls = new PlayerControls(this, this.player);
     this.hud = new MatchHud(this);
+    this.pauseButton = new PauseButton(this, {
+      online: !!s,
+      quitText: () => this.quitText(),
+      onToggle: (open) => this.controls.suspend(open),
+      onQuit: () => this.quitMatch(),
+    });
+    this.controls.ignoreArea = (x, y) => this.pauseButton.covers(x, y);
     this.updateRemaining();
     if (map.snowballs?.length) this.hud.setSnowballs(0);
     this.minimap = new Minimap(this, map);
@@ -559,6 +569,20 @@ export class MatchScene extends Phaser.Scene {
   /** Fine della mia partita: salva subito le coppe e mostra la scritta. Poi (quando si può) si va ai Risultati. */
   private endMatch(place: number): void {
     if (this.finished) return;
+    this.saveResult(place);
+    const victory = place === 1;
+    const title = victory ? 'VITTORIA!' : this.mode === 'duo' ? `Squadra sconfitta — ${place}° posto` : `Sconfitto — ${place}° posto`;
+    this.time.delayedCall(1100, () => showEndOverlay(this, title, victory));
+    if (this.net?.isHost && this.placed.size < this.humanIds.length) {
+      this.time.delayedCall(3000, () => {
+        if (!this.leaving) showToast(this, 'I tuoi amici giocano ancora:\nguardali finché non finiscono!', 3);
+      });
+    }
+    this.maybeLeave();
+  }
+
+  /** Salva subito coppe e premi e prepara i dati per i Risultati. */
+  private saveResult(place: number): void {
     this.finished = true;
     this.over = true;
     this.controls.setEnabled(false);
@@ -572,8 +596,6 @@ export class MatchScene extends Phaser.Scene {
       const n = this.snowCollected + (victory ? SNOWBALLS.victoryBonus : 0);
       snow = { snowballs: n, christmasPrizes: SaveManager.addSnowballs(n) };
     }
-    const title = victory ? 'VITTORIA!' : this.mode === 'duo' ? `Squadra sconfitta — ${place}° posto` : `Sconfitto — ${place}° posto`;
-    this.time.delayedCall(1100, () => showEndOverlay(this, title, victory));
     this.resultData = {
       ...reward,
       mode: this.mode,
@@ -581,12 +603,43 @@ export class MatchScene extends Phaser.Scene {
       net: !!this.net,
       ...snow,
     };
-    if (this.net?.isHost && this.placed.size < this.humanIds.length) {
-      this.time.delayedCall(3000, () => {
-        if (!this.leaving) showToast(this, 'I tuoi amici giocano ancora:\nguardali finché non finiscono!', 3);
-      });
-    }
-    this.maybeLeave();
+  }
+
+  /** Cosa succede uscendo adesso (si legge nella conferma del menu di pausa). */
+  private quitText(): string {
+    const lines: string[] = [];
+    if (this.finished) lines.push('Il tuo risultato è già salvato.');
+    else if (this.mode === 'duo' && !this.player.isAlive()) {
+      const place = this.quitPlace();
+      const n = trophiesForPlace(place, 'duo');
+      lines.push(`Il tuo compagno combatte ancora!\nSe esci adesso arrivate al ${place}° posto (${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)} coppe).`);
+    } else lines.push(quitCostText(this.player.stats.id, this.mode));
+    if (this.net) lines.push(this.net.isHost ? 'Sei il capo stanza: finisce per tutti!' : 'I tuoi amici continuano senza di te.');
+    return lines.join('\n');
+  }
+
+  /** Il posto che prendo uscendo adesso: l'ultimo; in Duo, se sono già stato sconfitto, quello della squadra in questo momento. */
+  private quitPlace(): number {
+    return this.mode === 'duo' && !this.player.isAlive() ? this.aliveTeams() : lastPlace(this.mode);
+  }
+
+  /** Uscita confermata dal menu di pausa: salva il risultato (se la mia partita non era finita) e va ai Risultati. */
+  private quitMatch(): void {
+    if (this.leaving) return;
+    // chi è già stato sconfitto (Duo) non "scappa": prende il posto della squadra
+    const quit = !this.finished && this.player.isAlive();
+    if (!this.finished) this.saveResult(this.quitPlace());
+    if (!this.resultData) return;
+    // con gli amici si lascia anche la stanza (il capo stanza la chiude per tutti)
+    this.net?.close();
+    this.openResults({ ...this.resultData, net: false, quit });
+  }
+
+  private openResults(data: ResultsData): void {
+    this.leaving = true;
+    this.pauseButton.setEnabled(false);
+    this.cameras.main.fadeOut(300, 20, 33, 61);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Results', data));
   }
 
   /** Si va ai Risultati: da soli e per gli amici subito; il capo stanza quando hanno finito tutti. */
@@ -594,11 +647,9 @@ export class MatchScene extends Phaser.Scene {
     if (!this.finished || this.leaving || !this.resultData) return;
     if (this.net?.isHost && this.placed.size < this.humanIds.length) return;
     this.leaving = true;
+    this.pauseButton.setEnabled(false);
     const data = this.resultData;
-    this.time.delayedCall(3000, () => {
-      this.cameras.main.fadeOut(300, 20, 33, 61);
-      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Results', data));
-    });
+    this.time.delayedCall(3000, () => this.openResults(data));
   }
 
   /** Fa uscire `n` gioielli da (x, y): saltano un po' attorno e atterrano sulla sabbia. */

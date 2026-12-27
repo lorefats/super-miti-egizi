@@ -37,6 +37,11 @@ bordi non si notano. Se il telefono è in verticale aspetta che venga girato. Fu
 
 Durata partita: 2-4 minuti. Bot con 3 livelli di bravura che crescono con le coppe del giocatore.
 
+**Pausa e uscita** (Battaglia e Calcio): pulsante in alto a destra (al computer: Esc). Da soli la partita si ferma
+davvero, e si mette in pausa da sola se il telefono va in secondo piano. Con gli amici la partita non si può fermare:
+dal menu si può solo uscire. "Esci" chiede sempre conferma e dice quante coppe si perdono: uscire conta come
+**ultimo posto** (−4 in Solo e Duo, −2 nel Calcio; le coppe di un dio non vanno mai sotto zero).
+
 ## 3. Mappa: "Valle dei Due Egitti"
 Mappa quadrata vista dall'alto. Una **tempesta di sabbia** si restringe dai bordi verso il centro
 e chi ci resta dentro perde vita.

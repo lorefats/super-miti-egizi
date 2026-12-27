@@ -49,3 +49,13 @@ export const SUPER_BUTTON = {
   dragRadius: 80,
   deadZone: 0.25,
 };
+
+/** Pulsante di pausa (in alto a destra durante la partita). */
+export const PAUSE_BUTTON = {
+  radius: 34,
+  /** il dito viene preso anche un po' fuori dal disegno */
+  touchRadius: 56,
+  /** distanza del centro dal bordo destro e dall'alto */
+  right: 52,
+  top: 48,
+};

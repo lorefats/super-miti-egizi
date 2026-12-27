@@ -40,3 +40,16 @@ export function roadStopSvg() {
   <path d="M60 6 v8 M60 90 v8 M14 52 h8 M98 52 h8" stroke="${LINE}" stroke-width="2.5" stroke-linecap="round"/>`;
   return { width: 120, height: 112, body };
 }
+
+/** Pulsante di pausa della partita: due barrette d'oro in un tondo blu notte. */
+export function pauseButtonSvg() {
+  return {
+    width: 76,
+    height: 80,
+    body: `
+    <circle cx="38" cy="42" r="34" fill="${css(PALETTE.oroOmbra)}"/>
+    <circle cx="38" cy="38" r="34" fill="${css(PALETTE.bluNotte)}" stroke="${css(PALETTE.oro)}" stroke-width="4"/>
+    <rect x="25" y="23" width="9" height="30" rx="4" fill="${css(PALETTE.oro)}"/>
+    <rect x="42" y="23" width="9" height="30" rx="4" fill="${css(PALETTE.oro)}"/>`,
+  };
+}

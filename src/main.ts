@@ -20,6 +20,7 @@ import { CharactersScene } from './scenes/CharactersScene';
 import { TrophyRoadScene } from './scenes/TrophyRoadScene';
 import { TrainingScene } from './scenes/TrainingScene';
 import { ShopScene } from './scenes/ShopScene';
+import { PauseScene } from './scenes/PauseScene';
 import { FriendsScene } from './scenes/FriendsScene';
 
 // "?fisica" nell'indirizzo mostra i rettangoli delle collisioni (rallenta: solo per provare).
@@ -55,7 +56,7 @@ const game = new Phaser.Game({
   },
   input: { activePointers: 3 }, // più dita insieme (joystick + mira)
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: showPhysics } },
-  scene: [BootScene, PreloadScene, TeamLogoScene, TitleScene, LobbyScene, MatchScene, SoccerScene, ResultsScene, SarcophagusScene, CharactersScene, TrophyRoadScene, TrainingScene, FriendsScene, ShopScene],
+  scene: [BootScene, PreloadScene, TeamLogoScene, TitleScene, LobbyScene, MatchScene, SoccerScene, ResultsScene, SarcophagusScene, CharactersScene, TrophyRoadScene, TrainingScene, FriendsScene, ShopScene, PauseScene],
 });
 
 // "Gira schermo": col telefono bloccato in verticale il gioco si ruota da solo in orizzontale

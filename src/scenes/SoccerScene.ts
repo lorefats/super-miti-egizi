@@ -8,7 +8,7 @@ import { CAMERA_LERP, DEPTH, FONT_FAMILY } from '../config';
 import { BOT_NAMES } from '../data/bots';
 import { isPlayable } from '../data/characters';
 import { HIDEOUT_REVEAL_DISTANCE } from '../data/combat';
-import { trophiesForPlace } from '../data/progression';
+import { lastPlace, trophiesForPlace } from '../data/progression';
 import { MATCH_INTRO } from '../data/match';
 import { CAMPO_CALCIO, GOALS, GOAL_DEPTH, GOAL_MOUTH, KICKOFF, RESPAWN, SOCCER, SOCCER_RIVER, mirror } from '../data/soccer';
 import { lookFromNet } from '../data/skins';
@@ -20,7 +20,9 @@ import { Player, DEFEATED_EVENT } from '../entities/Player';
 import { Bot } from '../entities/Bot';
 import { SoccerBall } from '../entities/SoccerBall';
 import { MatchHud } from '../ui/MatchHud';
+import { PauseButton } from '../ui/PauseButton';
 import { PlayerControls } from '../ui/PlayerControls';
+import { quitCostText } from '../ui/quitText';
 import { showEndOverlay } from '../ui/EndOverlay';
 import { showToast } from '../ui/Toast';
 import { showMatchIntro } from '../ui/MatchIntro';
@@ -53,6 +55,7 @@ export class SoccerScene extends Phaser.Scene {
   private ball!: SoccerBall;
   private controls!: PlayerControls;
   private hud!: MatchHud;
+  private pauseButton!: PauseButton;
   private ballMarker!: Phaser.GameObjects.Image;
   private score: [number, number] = [0, 0];
   private timeLeft = SOCCER.seconds;
@@ -220,6 +223,13 @@ export class SoccerScene extends Phaser.Scene {
     // chi ha la palla la calcia invece di attaccare
     this.controls.attackOverride = (angle, strength) => this.humanKick(angle, strength);
     this.hud = new MatchHud(this);
+    this.pauseButton = new PauseButton(this, {
+      online: !!s,
+      quitText: () => this.quitText(),
+      onToggle: (open) => this.controls.suspend(open),
+      onQuit: () => this.quitMatch(),
+    });
+    this.controls.ignoreArea = (x, y) => this.pauseButton.covers(x, y);
     this.updateScore();
     this.hud.showZone('Calcio del Nilo');
     // la palla fuori dallo schermo: una pallina sul bordo indica dov'è
@@ -625,21 +635,46 @@ export class SoccerScene extends Phaser.Scene {
   /** Fine partita: 1 = vinta, 2 = pareggio, 3 = persa. Salva subito le coppe e passa ai Risultati. */
   private endMatch(): void {
     if (this.over) return;
-    this.over = true;
-    this.controls.setEnabled(false);
     if (this.net?.isHost) this.net.send({ t: 'fischio', score: this.score });
     const mine = this.score[this.player.team];
     const theirs = this.score[1 - this.player.team];
     const place = mine > theirs ? 1 : mine === theirs ? 2 : 3;
-    const reward = SaveManager.recordMatch(this.player.stats.id, place, trophiesForPlace(place, 'calcio'));
+    const data = this.saveResult(place);
     const title = place === 1 ? 'VITTORIA!' : place === 2 ? 'Pareggio!' : 'Sconfitta';
     this.time.delayedCall(700, () => showEndOverlay(this, `${title}\n${mine} – ${theirs}`, place === 1));
-    this.time.delayedCall(2800, () => {
-      this.cameras.main.fadeOut(300, 20, 33, 61);
-      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () =>
-        this.scene.start('Results', { ...reward, mode: 'calcio', playerCount: 2, score: [mine, theirs], net: !!this.net } satisfies ResultsData),
-      );
-    });
+    this.time.delayedCall(2800, () => this.openResults(data));
+  }
+
+  /** Salva subito le coppe e prepara i dati per i Risultati. */
+  private saveResult(place: number): ResultsData {
+    this.over = true;
+    this.controls.setEnabled(false);
+    this.pauseButton.setEnabled(false);
+    const team = this.player.team;
+    const reward = SaveManager.recordMatch(this.player.stats.id, place, trophiesForPlace(place, 'calcio'));
+    return { ...reward, mode: 'calcio', playerCount: 2, score: [this.score[team], this.score[1 - team]], net: !!this.net };
+  }
+
+  private openResults(data: ResultsData): void {
+    this.cameras.main.fadeOut(300, 20, 33, 61);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Results', data));
+  }
+
+  /** Cosa succede uscendo adesso (si legge nella conferma del menu di pausa). */
+  private quitText(): string {
+    const cost = quitCostText(this.player.stats.id, 'calcio');
+    if (!this.net) return cost;
+    return `${cost}\n${this.net.isHost ? 'Sei il capo stanza: finisce per tutti!' : 'I tuoi amici continuano senza di te.'}`;
+  }
+
+  /** Uscita confermata dal menu di pausa: conta come partita persa. */
+  private quitMatch(): void {
+    if (this.over) return;
+    this.leaving = true;
+    const data = this.saveResult(lastPlace('calcio'));
+    // con gli amici si lascia anche la stanza (il capo stanza la chiude per tutti)
+    this.net?.close();
+    this.openResults({ ...data, net: false, quit: true });
   }
 
   // ------------------------------------------------------------------ ogni fotogramma

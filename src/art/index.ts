@@ -69,7 +69,7 @@ import { GOAL_DEPTH, GOAL_MOUTH } from '../data/soccer';
 import * as L from './lobby';
 import { logoCaseSvg, logoLidSvg, logoWinkSvg, logoRaysSvg } from './logo';
 import { prizeCaseSvg, prizeLidSvg, lightBeamSvg } from './sarcophagi';
-import { godSilhouetteSvg, prestigeBadgeSvg, roadStopSvg } from './menus';
+import { godSilhouetteSvg, pauseButtonSvg, prestigeBadgeSvg, roadStopSvg } from './menus';
 import * as XM from './christmas';
 import { SKIN_ART, dressUp, skinExtraArts } from './skins';
 import { SKINS, type Look } from '../data/skins';
@@ -196,6 +196,7 @@ export const TEX = {
   sagomaDio: 'sagoma-dio',
   stemmaPrestigio: 'stemma-prestigio',
   tappaCammino: 'tappa-cammino',
+  pausa: 'pulsante-pausa',
   // armi e super degli dèi
   freccia: 'freccia-horus',
   fauce: 'fauce-sobek',
@@ -482,6 +483,7 @@ export async function createAllTextures(scene: Phaser.Scene): Promise<void> {
     { key: TEX.sagomaDio, ...godSilhouetteSvg() },
     { key: TEX.stemmaPrestigio, ...prestigeBadgeSvg() },
     { key: TEX.tappaCammino, ...roadStopSvg() },
+    { key: TEX.pausa, ...pauseButtonSvg() },
     { key: TEX.freccia, ...arrowSvg() },
     { key: TEX.fauce, ...jawSvg() },
     { key: TEX.goccia, ...dropSvg() },

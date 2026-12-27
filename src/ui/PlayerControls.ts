@@ -30,6 +30,12 @@ export class PlayerControls {
   private keys?: Record<KeyName, Phaser.Input.Keyboard.Key>;
   private readonly dir = new Phaser.Math.Vector2();
   private enabled = true;
+  /** accesi o spenti secondo la partita */
+  private wanted = true;
+  /** il menu di pausa è aperto */
+  private suspended = false;
+  /** Punti dello schermo che gli stick non devono prendere (il pulsante di pausa). */
+  ignoreArea: ((x: number, y: number) => boolean) | null = null;
   /** Nel Calcio: chi ha la palla calcia invece di attaccare. */
   attackOverride: AttackOverride | null = null;
   /** Nel Calcio: mentre si mira con la palla, una linea dorata al posto del mirino dell'arma (null = mirino normale). */
@@ -53,7 +59,7 @@ export class PlayerControls {
       baseTexture: TEX.joyBase,
       knobTexture: TEX.miraPomello,
       ...AIM_STICK,
-      ignore: (x, y) => this.superButton.covers(x, y),
+      ignore: (x, y) => this.superButton.covers(x, y) || !!this.ignoreArea?.(x, y),
     });
     this.aimStick.onRelease = (r) => {
       // se il dito è tornato al centro dopo aver mirato: attacco annullato
@@ -93,6 +99,18 @@ export class PlayerControls {
 
   /** Accende o spegne tutti i comandi (fine partita, giocatore sconfitto). */
   setEnabled(on: boolean): void {
+    this.wanted = on;
+    this.refresh();
+  }
+
+  /** Menu di pausa aperto: tutto fermo; quando si chiude i comandi tornano come li vuole la partita. */
+  suspend(on: boolean): void {
+    this.suspended = on;
+    this.refresh();
+  }
+
+  private refresh(): void {
+    const on = this.wanted && !this.suspended;
     this.enabled = on;
     this.moveStick.setEnabled(on);
     this.aimStick.setEnabled(on);

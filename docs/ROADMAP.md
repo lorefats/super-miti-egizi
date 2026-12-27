@@ -147,6 +147,35 @@ niente sconosciuti, niente chat.
   > Riprovare il collegamento se cade per un attimo, nomi scelti dal giocatore, prove con reti diverse
   > (Wi-Fi e dati del telefono) ed eventuale "server di riserva" se qualche amico non riesce a collegarsi.
 
-## Fase 7 — Un giorno, forse
+## Fase 7 — Grande miglioramento (dopo il confronto con i giochi più famosi)
+
+Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMENTI.md`.
+
+- [x] **Fluidità**: cerchi e angoli tondi più leggeri da disegnare (`src/art/lightArcs.ts`)
+
+**A — Le basi**
+- [x] **1. Pausa e uscita** in Battaglia e Calcio, con conferma; con gli amici solo uscita
+- [ ] **2. Premi dal 2° al 4° posto** e dio nuovo garantito dopo un po' di sarcofagi
+- [ ] **3. Codice di backup** nelle Impostazioni
+- [ ] **4. Tutorial** breve, saltabile e rigiocabile
+
+**B — Bot ed equilibrio**
+- [ ] **5. Bot più furbi**, facili per chi inizia
+- [ ] **6. Comando che simula le partite** tra bot
+- [ ] **7. Equilibrio degli dèi** (tabella in `docs/BILANCIAMENTO.md`)
+
+**C — La partita**
+- [ ] **8. Freccia dei colpi**, numeri che non si coprono, "X ha sconfitto Y", contatore delle eliminazioni
+- [ ] **9. Minimappa** con la prossima zona e i bauli; la tempesta alla fine si chiude del tutto
+- [ ] **10. Dopo la sconfitta in Solo**: guarda la partita o torna alla Lobby
+- [ ] **11. Calcio**: vita piena dopo il gol, conto alla rovescia, gol d'oro
+- [ ] **12. Risultati** con danni, eliminazioni e miglior dio della partita
+- [ ] **13. Musica in partita**, volumi separati, "meno lampi"
+
+**D — Voglia di tornare**
+- [ ] **14. Tre missioni al giorno**
+- [ ] **15. Statistiche per ogni dio e medaglie**
+
+## Fase 8 — Un giorno, forse
 - [ ] Nuove mappe e modalità
 - [ ] Prestigi oltre il primo
