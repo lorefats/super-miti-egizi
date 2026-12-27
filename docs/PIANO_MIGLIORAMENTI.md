@@ -46,8 +46,8 @@ Regole da non dimenticare:
 | 13 | Musica in partita, volumi separati, "meno lampi" | ✅ |
 | **D** | **Voglia di tornare** | |
 | 14 | Tre missioni al giorno | ✅ |
-| 15 | Statistiche per dio e medaglie | |
-| **Fine** | Rilettura, una partita per modalità, documenti aggiornati | |
+| 15 | Statistiche per dio e medaglie | da fare: è l'unico punto rimasto |
+| **Fine** | Rilettura, una partita per modalità, documenti aggiornati | ✅ (fatto prima del 15) |
 
 ## Fluidità
 
@@ -56,10 +56,10 @@ fotogramma: per stare a 60 fps deve restare sotto 16,7. Tra parentesi il 5% di f
 
 | Mappa | Partenza (`c7f4037`) | in ritardo | Dopo il punto 0 | in ritardo | Alla fine | in ritardo |
 |---|---|---|---|---|---|---|
-| Valle dei Due Egitti | 14,6 (17,3) | 2% | 3,4 (5,9) | 0% | | |
-| Valle Innevata (Natale) | 15,9 (19,0) | 6% | 3,9 (6,5) | 0% | | |
-| Il Grande Nilo | **18,2 (22,3)** | **34%** | 3,1 (5,4) | 0% | | |
-| Calcio del Nilo | 7,0 (9,3) | 0% | 1,8 (3,4) | 0% | | |
+| Valle dei Due Egitti | 14,6 (17,3) | 2% | 3,4 (5,9) | 0% | 3,6 (5,7) | 0% |
+| Valle Innevata (Natale) | 15,9 (19,0) | 6% | 3,9 (6,5) | 0% | 4,1 (6,4) | 0% |
+| Il Grande Nilo | **18,2 (22,3)** | **34%** | 3,1 (5,4) | 0% | 3,4 (5,6) | 0% |
+| Calcio del Nilo | 7,0 (9,3) | 0% | 1,8 (3,4) | 0% | 1,8 (3,3) | 0% |
 
 Che cos'era: Phaser divide ogni arco in 100 trattini, anche gli angolini da 4 pixel dei riquadri, e li ricalcola a ogni
 fotogramma (circa il 70% del lavoro). `src/art/lightArcs.ts` usa solo i trattini che servono: stesso disegno, molta meno fatica.

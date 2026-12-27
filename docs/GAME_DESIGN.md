@@ -150,7 +150,7 @@ cornice dorata attorno all'icona, effetto luminoso sul personaggio in lobby e un
 - **In alto a destra:** coppe totali, scarabei d'oro, polvere di stelle.
 - **A destra:** grande pulsante **GIOCA** a forma di cartiglio dorato; sopra, la scelta Solo / Duo.
 - **A sinistra:** pila dei sarcofagi da aprire (con numerino), Cammino delle Coppe.
-- **In basso:** barra con Personaggi, Shop, Sarcofagi, Coppe, Amici, Impostazioni (icone a geroglifico).
+- **In basso:** barra con Personaggi, Shop, Sarcofagi, Coppe, Missioni, Amici, Impostazioni (icone a geroglifico).
   "Shop" apre il negozio delle skin (sezione 15).
   "Amici" apre il multiplayer con gli amici (sezione 13).
 
