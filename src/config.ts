@@ -7,6 +7,11 @@ export const GAME_HEIGHT = 720;
 /** Nome del font del gioco (incluso nel progetto, funziona offline). */
 export const FONT_FAMILY = '"Lilita One", sans-serif';
 
+/** Numero scritto all'italiana, con il punto anche nelle migliaia (6.000). */
+export function formatNumber(n: number): string {
+  return n.toLocaleString('it-IT', { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
+}
+
 /** Joystick di movimento. */
 export const JOYSTICK = {
   radius: 80, // quanto si può spostare il pomello

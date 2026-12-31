@@ -153,3 +153,13 @@ export function sunRays(scene: Phaser.Scene, x: number, y: number, radius: numbe
   }
   return g;
 }
+
+/** Barra di quanto manca: `fraction` da 0 a 1. (x, y) = angolo in alto a sinistra. */
+export function progressBar(scene: Phaser.Scene, x: number, y: number, w: number, h: number, fraction: number, color: number): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics();
+  const f = Phaser.Math.Clamp(fraction, 0, 1);
+  g.fillStyle(PALETTE.bluNotte, 1).fillRoundedRect(x, y, w, h, h / 2);
+  if (f > 0) g.fillStyle(color, 1).fillRoundedRect(x, y, Math.max(h, w * f), h, h / 2);
+  g.lineStyle(3, 0xffffff, 0.75).strokeRoundedRect(x, y, w, h, h / 2);
+  return g;
+}

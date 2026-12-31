@@ -1,3 +1,4 @@
+import type { SarcophagusTier } from '../data/progression';
 import { PALETTE, css } from './palette';
 
 // Sarcofagi premio (docs/GAME_DESIGN.md, sezione 5): di legno, di bronzo, d'oro.
@@ -91,3 +92,6 @@ export function lightBeamSvg() {
   <path d="M70 400 L0 0 L240 0 L170 400 Z" fill="url(#raggio)"/>`;
   return { width: 240, height: 400, body };
 }
+
+/** Colore dell'icona del sarcofago per tipo (sull'icona dorata della Lobby). */
+export const SARC_TINT: Record<SarcophagusTier, number> = { legno: 0xc08a5a, bronzo: 0xe0995a, oro: 0xffffff, faraone: 0x7ff5ea };

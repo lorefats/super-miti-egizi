@@ -3,30 +3,31 @@ import { playSfx } from '../audio/Sound';
 import { startMenuMusic } from '../audio/Music';
 import { TEX } from '../art';
 import { PALETTE, css } from '../art/palette';
-import { SKIN_ART } from '../art/skins';
-import { FONT_FAMILY } from '../config';
+import { FONT_FAMILY, formatNumber } from '../config';
 import { RARITIES, getRosterEntry } from '../data/characters';
 import { ROAD_CHARACTERS } from '../data/progression';
-import { SKINS, SKIN_RARITY_TEXT, skinPrice, type SkinData } from '../data/skins';
+import { PASS, PASS_LEVELS, PASS_REWARDS } from '../data/pass';
+import { SHOP_SKINS, getSkin, skinPrice, type SkinData } from '../data/skins';
 import { SaveManager } from '../save/SaveManager';
 import { createCharacterPose } from '../ui/CharacterPose';
 import { createGoldButton } from '../ui/GoldButton';
-import { backButton, currencyPill, goTo, makePressable, menuBackground, outlinedText, sparkBurst } from '../ui/MenuKit';
+import { backButton, currencyPill, goTo, makePressable, menuBackground, outlinedText, progressBar, sunRays } from '../ui/MenuKit';
+import { openModal } from '../ui/Modal';
+import { openSkinPanel } from '../ui/SkinPanel';
 import { showToast } from '../ui/Toast';
-import { flashScreen } from '../ui/screenFx';
 
-const COLS = 5;
-const ROWS = 2;
 const CARD_W = 214;
 const CARD_H = 282;
 const GAP = 16;
-const TOP = 104;
-const PANEL_W = 940;
-const PANEL_H = 560;
+const TOP = 98;
+/** Il riquadro del Pass, in basso. */
+const PASS_H = 304;
+const MARGIN = 16;
 
 /**
- * Shop delle skin (sezione 15): si pagano solo con gli scarabei d'oro. Toccando una skin si apre la scheda con
- * "Compra" (chiede sempre conferma) oppure "Equipaggia". Se le skin sono più di 10 compaiono le frecce delle pagine.
+ * Shop (sezioni 15 e 23): sopra le skin, sotto il Pass del Faraone. Si paga solo con gli scarabei d'oro.
+ * Toccando una skin si apre la scheda con "Compra" (chiede sempre conferma) oppure "Equipaggia"; se non ci stanno tutte
+ * si cambia pagina con le frecce. Toccando il riquadro del Pass si apre la sua schermata.
  */
 export class ShopScene extends Phaser.Scene {
   private page = 0;
@@ -53,6 +54,66 @@ export class ShopScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.money = currencyPill(this, W - 196, 22, TEX.scarabeo, SaveManager.getCurrencies().scarabs).text;
     this.buildGrid();
+    this.buildPassBox();
+  }
+
+  // ------------------------------------------------------------ riquadro del Pass
+
+  private buildPassBox(): void {
+    const { width: W, height: H } = this.scale;
+    const w = Math.min(1240, W - 40);
+    const hw = w / 2;
+    const hh = PASS_H / 2;
+    const c = this.add.container(W / 2, H - MARGIN - hh);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.35).fillRoundedRect(-hw, -hh + 6, w, PASS_H, 28);
+    g.fillStyle(0x7a2a1c, 1).fillRoundedRect(-hw, -hh, w, PASS_H, 28);
+    g.fillStyle(0xb8481f, 1).fillRoundedRect(-hw + 10, -hh + 10, 330, PASS_H - 20, 20);
+    g.lineStyle(6, PALETTE.oro, 1).strokeRoundedRect(-hw, -hh, w, PASS_H, 28);
+    c.add(g);
+
+    // a sinistra il premio più bello
+    const last = PASS_REWARDS[PASS_LEVELS - 1];
+    const star = last.kind === 'skin' ? getSkin(last.skin) : undefined;
+    if (star) {
+      const hx = -hw + 175;
+      const rays = sunRays(this, hx, 0, 135, 0xffd166, 0.4, 12);
+      const pose = createCharacterPose(this, star.characterId, hx, hh - 34, 0.18, false, star.id).container.setScale(1.45);
+      c.add([rays, pose]);
+      this.tweens.add({ targets: rays, angle: 360, duration: 24000, repeat: -1 });
+    }
+
+    const x = -hw + 372;
+    const barW = w - 372 - 340;
+    const write = (y: number, text: string, size: number, color: string) => {
+      const t = this.add.text(x, y, text, { fontFamily: FONT_FAMILY, fontSize: `${size}px`, color }).setOrigin(0, 0.5);
+      if (t.width > barW) t.setScale(barW / t.width);
+      c.add(t);
+    };
+    const bought = SaveManager.isPassBought();
+    const { level, points } = SaveManager.getPassProgress();
+    write(-hh + 46, PASS.name, 46, css(PALETTE.oro));
+    write(-hh + 92, `${PASS_LEVELS} premi da ritirare · non scade mai`, 25, '#FFFFFF');
+    write(-hh + 140, level >= PASS_LEVELS ? `Livello ${level}: sei in cima!` : `Sei al livello ${level}`, 27, '#FFE9B8');
+    c.add(progressBar(this, x, -hh + 162, barW, 24, level >= PASS_LEVELS ? 1 : points / PASS.pointsPerLevel, PALETTE.turchese));
+
+    // a destra: quanto costa, oppure quanti premi aspettano
+    const bx = hw - 172;
+    const money = SaveManager.getCurrencies().scarabs;
+    const ready = SaveManager.getClaimablePassLevels().length;
+    if (!bought) {
+      const missing = Math.max(0, PASS.price - money);
+      write(-hh + 220, missing ? `Ti mancano ${formatNumber(missing)} scarabei` : 'Hai abbastanza scarabei!', 27, missing ? '#FFFFFF' : '#7CF08A');
+      c.add(progressBar(this, x, -hh + 242, barW, 24, money / PASS.price, PALETTE.oro));
+      c.add(this.add.image(bx - 62, -46, TEX.scarabeo).setScale(1.1));
+      c.add(this.add.text(bx - 26, -46, formatNumber(PASS.price), { fontFamily: FONT_FAMILY, fontSize: '48px', color: css(PALETTE.oro) }).setOrigin(0, 0.5));
+    } else {
+      write(-hh + 230, ready ? 'Ci sono premi da ritirare!' : 'Gioca e fai le missioni per salire', 27, ready ? '#7CF08A' : '#FFFFFF');
+      c.add(this.add.text(bx, -46, ready ? `${ready} ${ready === 1 ? 'premio' : 'premi'}` : 'È tuo!', { fontFamily: FONT_FAMILY, fontSize: '44px', color: ready ? '#7CF08A' : css(PALETTE.oro) }).setOrigin(0.5));
+    }
+    const open = () => goTo(this, 'Pass');
+    makePressable(c, w, PASS_H, open);
+    c.add(createGoldButton(this, bx, 46, bought ? 'Apri il Pass' : 'Guarda il Pass', open, 290, 92, 36));
   }
 
   // ------------------------------------------------------------ griglia
@@ -61,24 +122,29 @@ export class ShopScene extends Phaser.Scene {
     this.grid?.destroy();
     const { width: W, height: H } = this.scale;
     const grid = (this.grid = this.add.container(0, 0));
-    const perPage = COLS * ROWS;
-    const pages = Math.ceil(SKINS.length / perPage);
-    const left = W / 2 - (COLS * CARD_W + (COLS - 1) * GAP) / 2 + CARD_W / 2;
-    SKINS.slice(this.page * perPage, (this.page + 1) * perPage).forEach((skin, i) => {
-      const x = left + (i % COLS) * (CARD_W + GAP);
-      const y = TOP + CARD_H / 2 + Math.floor(i / COLS) * (CARD_H + GAP);
+    // quante ce ne stanno: una fila sola sui telefoni, di più sui tablet
+    const cols = Math.max(1, Math.floor((W - 146 + GAP) / (CARD_W + GAP)));
+    const room = H - TOP - PASS_H - 2 * MARGIN;
+    const rows = Math.max(1, Math.floor((room + GAP) / (CARD_H + GAP)));
+    const perPage = cols * rows;
+    const pages = Math.ceil(SHOP_SKINS.length / perPage);
+    const left = W / 2 - (cols * CARD_W + (cols - 1) * GAP) / 2 + CARD_W / 2;
+    const gridH = rows * CARD_H + (rows - 1) * GAP;
+    SHOP_SKINS.slice(this.page * perPage, (this.page + 1) * perPage).forEach((skin, i) => {
+      const x = left + (i % cols) * (CARD_W + GAP);
+      const y = TOP + CARD_H / 2 + Math.floor(i / cols) * (CARD_H + GAP);
       grid.add(this.buildCard(skin, x, y));
     });
     if (pages < 2) return;
     for (const dir of [-1, 1]) {
       const next = this.page + dir;
       if (next < 0 || next >= pages) continue;
-      const b = this.add.container(W / 2 + dir * (W / 2 - 34), H / 2);
+      const b = this.add.container(W / 2 + dir * (W / 2 - 36), TOP + gridH / 2);
       const g = this.add.graphics();
       g.fillStyle(PALETTE.oro, 1).fillCircle(0, 0, 32).lineStyle(4, PALETTE.bluNotte, 1).strokeCircle(0, 0, 32);
       g.lineStyle(8, PALETTE.bluNotte, 1).beginPath().moveTo(-6 * dir, -14).lineTo(9 * dir, 0).lineTo(-6 * dir, 14).strokePath();
       b.add(g);
-      makePressable(b, 68, 100, () => {
+      makePressable(b, 72, 160, () => {
         this.page = next;
         this.buildGrid();
       });
@@ -124,85 +190,13 @@ export class ShopScene extends Phaser.Scene {
     this.panel = undefined;
   }
 
-  /** Riquadro sopra uno sfondo scuro che ferma i tocchi. Restituisce il contenitore centrato in cui disegnare. */
-  private openBox(w: number, h: number, border: number, onOutside: () => void): Phaser.GameObjects.Container {
-    this.closePanel();
-    const { width: W, height: H } = this.scale;
-    const root = (this.panel = this.add.container(0, 0).setDepth(100));
-    const shade = this.add.rectangle(0, 0, W, H, 0x050914, 0.75).setOrigin(0).setInteractive();
-    shade.on('pointerup', onOutside);
-    const box = this.add.container(W / 2, H / 2 + 12);
-    root.add([shade, box]);
-    box.add(this.add.rectangle(0, 0, w, h, 0, 0).setInteractive());
-    const g = this.add.graphics();
-    g.fillStyle(PALETTE.bluNotte, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 28);
-    g.lineStyle(6, border, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 28);
-    box.add(g);
-    box.setScale(0.85).setAlpha(0);
-    this.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 200, ease: 'Back.out' });
-    return box;
-  }
-
   private openPanel(skin: SkinData, celebrate = false): void {
-    const rarity = RARITIES[skin.rarity];
-    const god = getRosterEntry(skin.characterId);
-    const box = this.openBox(PANEL_W, PANEL_H, rarity.color, () => this.closePanel());
-
-    // ---- a sinistra: l'anteprima grande ----
-    const side = this.add.graphics();
-    side.fillStyle(rarity.color, 0.35).fillRoundedRect(-PANEL_W / 2 + 12, -PANEL_H / 2 + 12, 350, PANEL_H - 24, 22);
-    box.add(side);
-    const hx = -PANEL_W / 2 + 187;
-    const feetY = 160;
-    box.add(this.add.image(hx, feetY, TEX.piedistallo).setOrigin(0.5, 34 / 168).setScale(0.66));
-    const hero = createCharacterPose(this, skin.characterId, hx, feetY, 0.18, false, skin.id).container.setScale(1.9);
-    box.add(hero);
-    this.tweens.add({ targets: hero, scaleY: 1.94, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-
-    // ---- a destra: nome, rarità, descrizione ----
-    const rx = -PANEL_W / 2 + 396;
-    const write = (y: number, text: string, size: number, color: string, wrap = 0) => {
-      const t = this.add.text(rx, y, text, { fontFamily: FONT_FAMILY, fontSize: `${size}px`, color, wordWrap: wrap ? { width: wrap } : undefined });
-      box.add(t);
-      return t;
-    };
-    const title = write(-PANEL_H / 2 + 34, skin.name, 46, '#FFFFFF');
-    if (title.width > 450) title.setScale(450 / title.width);
-    const chip = this.add.graphics();
-    chip.fillStyle(rarity.color, 1).fillRoundedRect(rx, -PANEL_H / 2 + 98, 160, 36, 18);
-    box.add(chip);
-    box.add(this.add.text(rx + 80, -PANEL_H / 2 + 116, rarity.name, { fontFamily: FONT_FAMILY, fontSize: '22px', color: css(PALETTE.bluNotte) }).setOrigin(0.5));
-    box.add(this.add.text(rx + 176, -PANEL_H / 2 + 116, SKIN_RARITY_TEXT[skin.rarity], { fontFamily: FONT_FAMILY, fontSize: '22px', color: '#DCE4FF' }).setOrigin(0, 0.5));
-    write(-PANEL_H / 2 + 154, skin.text, 27, '#FFFFFF', 500);
-    const shot = SKIN_ART[skin.id]?.shot;
-    if (shot) {
-      const y = -PANEL_H / 2 + 256;
-      box.add(this.add.text(rx, y, 'Il suo colpo:', { fontFamily: FONT_FAMILY, fontSize: '25px', color: css(PALETTE.oro) }).setOrigin(0, 0.5));
-      const ball = this.add.image(rx + 200, y, Object.values(shot.textures)[0]);
-      box.add(ball);
-      this.tweens.add({ targets: ball, x: rx + 420, duration: 900, repeat: -1, repeatDelay: 300, ease: 'Sine.in' });
-    }
-    if (!SaveManager.isUnlocked(skin.characterId)) {
-      const y = 24;
-      box.add(this.add.image(rx + 20, y + 24, TEX.lucchetto));
-      write(y, `Non hai ancora ${god.name}: potrai usare\nquesta skin quando lo sblocchi.`, 24, '#FFC98A').setX(rx + 52);
-    }
-
-    this.addAction(box, rx + 250, PANEL_H / 2 - 84, skin);
-
-    const close = this.add.container(PANEL_W / 2 - 14, -PANEL_H / 2 + 14);
-    const cg = this.add.graphics();
-    cg.fillStyle(PALETTE.rossoDeserto, 1).fillCircle(0, 0, 30).lineStyle(4, PALETTE.bluNotte, 1).strokeCircle(0, 0, 30);
-    cg.lineStyle(7, 0xffffff, 1).beginPath().moveTo(-10, -10).lineTo(10, 10).moveTo(10, -10).lineTo(-10, 10).strokePath();
-    close.add(cg);
-    makePressable(close, 74, 74, () => this.closePanel());
-    box.add(close);
-
-    if (celebrate) {
-      flashScreen(this, 200, 255, 240, 190);
-      sparkBurst(this, box.x + hx, box.y + 20, 28, 240);
-      this.tweens.add({ targets: hero, y: feetY - 34, duration: 200, yoyo: true, repeat: 1, ease: 'Quad.out' });
-    }
+    this.closePanel();
+    this.panel = openSkinPanel(this, skin, {
+      onClose: () => this.closePanel(),
+      addAction: (box, x, y) => this.addAction(box, x, y, skin),
+      celebrate,
+    });
   }
 
   /** Il pulsante giusto: "Equipaggia"/"Togli" se è comprata, "Compra", oppure quanti scarabei mancano. */
@@ -239,7 +233,9 @@ export class ShopScene extends Phaser.Scene {
     const price = skinPrice(skin);
     const back = () => this.openPanel(skin);
     const h = locked ? 440 : 340;
-    const box = this.openBox(700, h, PALETTE.oro, back);
+    this.closePanel();
+    const { root, box } = openModal(this, 700, h, PALETTE.oro, back);
+    this.panel = root;
     box.add(outlinedText(this, 0, -h / 2 + 56, `Compri ${skin.name}?`, 40, css(PALETTE.oro)));
     const left = SaveManager.getCurrencies().scarabs - price;
     box.add(outlinedText(this, 0, -h / 2 + 128, `Costa ${price} scarabei d'oro.\nTe ne restano ${left}.`, 28));

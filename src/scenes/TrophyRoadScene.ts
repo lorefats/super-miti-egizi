@@ -3,9 +3,10 @@ import { playSfx } from '../audio/Sound';
 import { startMenuMusic } from '../audio/Music';
 import { TEX } from '../art';
 import { PALETTE, css } from '../art/palette';
+import { SARC_TINT } from '../art/sarcophagi';
 import { FONT_FAMILY } from '../config';
 import { getRosterEntry } from '../data/characters';
-import { TROPHY_ROAD, getSarcophagus, type RoadReward, type RoadStep, type SarcophagusTier } from '../data/progression';
+import { TROPHY_ROAD, getSarcophagus, type RoadReward, type RoadStep } from '../data/progression';
 import { SaveManager } from '../save/SaveManager';
 import { createCharacterPose } from '../ui/CharacterPose';
 import { backButton, currencyPill, goTo, makePressable, outlinedText, sparkBurst, sunRays } from '../ui/MenuKit';
@@ -18,9 +19,6 @@ const START_X = 260;
 const END_PAD = 520;
 /** Un tocco che si muove più di così è un trascinamento (non preme i pulsanti). */
 const DRAG_SLOP = 14;
-
-/** Colore dell'icona del sarcofago per tipo (sull'icona dorata della Lobby). */
-const SARC_TINT: Record<SarcophagusTier, number> = { legno: 0xc08a5a, bronzo: 0xe0995a, oro: 0xffffff, faraone: 0x7ff5ea };
 
 /**
  * Cammino delle Coppe (sezione 6): una strada di sabbia illuminata da torce, da trascinare col dito.
