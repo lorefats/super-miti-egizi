@@ -2,10 +2,11 @@ import Phaser from 'phaser';
 import { TEX } from '../art';
 import { SKIN_ART, type SkinShotArt } from '../art/skins';
 import { isOnScreen } from '../art/effects';
+import { fxBit } from '../art/shotFx';
 import type { SkinId } from '../data/skins';
 import type { Combat, Damageable, Shot } from './Combat';
 
-/** Ogni quanti secondi un colpo con la skin lascia una stellina dietro di sé. */
+/** Ogni quanti secondi un colpo con la skin (o con un effetto del Pass) lascia una stellina dietro di sé. */
 const SKIN_TRAIL_EVERY = 0.03;
 
 export interface ProjectileOptions {
@@ -145,7 +146,7 @@ export class Projectile extends Phaser.GameObjects.Container implements Shot {
     const radius = this.opt.radius * size;
     this.setDepth(this.y + 1);
     this.trailTimer -= dt;
-    if (this.skinShot && this.trailTimer <= 0) {
+    if ((this.skinShot || this.opt.owner.shotFx) && this.trailTimer <= 0) {
       this.trailTimer = SKIN_TRAIL_EVERY;
       this.skinSpark(6, 0.32);
     }
@@ -198,9 +199,16 @@ export class Projectile extends Phaser.GameObjects.Container implements Shot {
     return this.opt.combat.touchesWall(x, y, this.opt.radius * 0.5);
   }
 
-  /** Una stellina colorata della skin, che si allontana di `spread` pixel e svanisce. */
+  /** Una stellina colorata della skin (o un pezzetto dell'effetto del Pass), che si allontana di `spread` pixel e svanisce. */
   private skinSpark(spread: number, seconds: number): void {
-    if (!this.skinShot || !isOnScreen(this.scene, this.x, this.y, 60)) return;
+    const fx = this.opt.owner.shotFx;
+    if ((!this.skinShot && !fx) || !isOnScreen(this.scene, this.x, this.y, 60)) return;
+    // l'effetto del Pass, se scelto, prende il posto delle stelline della skin
+    if (fx) {
+      fxBit(this.scene, fx, this.x, this.y + this.head.y, this.y, spread, seconds);
+      return;
+    }
+    if (!this.skinShot) return;
     const s = this.scene.add
       .image(this.x + Phaser.Math.Between(-6, 6), this.y + this.head.y + Phaser.Math.Between(-6, 6), TEX.stellaCielo)
       .setTint(Phaser.Utils.Array.GetRandom(this.skinShot.trail))
@@ -221,7 +229,7 @@ export class Projectile extends Phaser.GameObjects.Container implements Shot {
   private finish(): void {
     this.done = true;
     this.opt.combat.shots.delete(this);
-    if (this.skinShot) for (let i = 0; i < 10; i++) this.skinSpark(70, 0.45);
+    if (this.skinShot || this.opt.owner.shotFx) for (let i = 0; i < 10; i++) this.skinSpark(70, 0.45);
     this.opt.onEnd?.(this.x, this.y);
     // la scia si ritira e tutto svanisce
     this.scene.tweens.add({

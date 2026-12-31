@@ -85,6 +85,7 @@ export class TutorialScene extends Phaser.Scene {
       combat: this.combat,
       variant: SaveManager.getLook(TUTORIAL.characterId),
       isHuman: true,
+      effect: SaveManager.getShotEffect(),
     });
     this.physics.add.collider(this.player, this.view.walls);
 

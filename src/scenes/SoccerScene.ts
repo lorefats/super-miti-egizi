@@ -216,7 +216,7 @@ export class SoccerScene extends Phaser.Scene {
         ally,
       };
       let p: Player;
-      if (isMe) p = new Player(this, f.x, f.y, { ...opt, isHuman: true });
+      if (isMe) p = new Player(this, f.x, f.y, { ...opt, isHuman: true, effect: SaveManager.getShotEffect() });
       else if (isBot && this.authority) {
         const level = this.botLevels.get(f.id) ?? currentBotLevel();
         p = new Bot(this, f.x, f.y, opt, level, (b) => new SoccerBrain(b, this.combat, level, world));

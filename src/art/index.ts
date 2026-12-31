@@ -74,6 +74,7 @@ import { burstSvg, crossedSwordsSvg, hitArrowSvg } from './hud';
 import { createNumberFont } from './numberFont';
 import * as XM from './christmas';
 import { SKIN_ART, dressUp, skinExtraArts } from './skins';
+import { passArts } from './pass';
 import { SKINS, type Look } from '../data/skins';
 
 /**
@@ -396,6 +397,7 @@ export async function createAllTextures(scene: Phaser.Scene): Promise<void> {
       return list;
     }),
     ...skinExtraArts(),
+    ...passArts(),
     { key: TEX.scintilla, ...sparkSvg() },
     { key: TEX.impatto, ...impactSvg() },
     { key: TEX.piramideGrandeTetto, ...bigPyramidRoofSvg() },

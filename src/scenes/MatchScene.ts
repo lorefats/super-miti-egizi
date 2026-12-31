@@ -344,7 +344,7 @@ export class MatchScene extends Phaser.Scene {
       let p: Player;
       if (isBot && host) p = this.makeBot(f, opt, level, duo);
       // io, oppure un amico (o, sul telefono di un amico, un bot): lo muovono i messaggi del suo telefono
-      else p = new Player(this, f.x, f.y, { ...opt, isHuman: isMe });
+      else p = new Player(this, f.x, f.y, { ...opt, isHuman: isMe, effect: isMe ? SaveManager.getShotEffect() : undefined });
       if (isMe) this.player = p;
       this.fighters.push(p);
       this.ids.set(p, f.id);

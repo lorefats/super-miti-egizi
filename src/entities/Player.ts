@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { TEX, characterTexture, weaponTexture, legTexture, getHeldWeapon, getLegs } from '../art';
 import { DAMAGE_NUMBER } from '../config';
 import { dustPuff, footstepDust, isOnScreen, turnToSand } from '../art/effects';
+import { SHOT_FX, fxBurst, type ShotFx } from '../art/shotFx';
 import { PALETTE } from '../art/palette';
+import type { EffectId } from '../data/pass';
 import type { Look } from '../data/skins';
 import { SkinGlow } from '../ui/SkinGlow';
 import { playSfx, playSfxAt, vibrate, type SfxName } from '../audio/Sound';
@@ -60,6 +62,8 @@ const HIP_SWAY = 1.5;
 const ACCEL = 18;
 /** Durata del piccolo "rimbalzo" quando si ferma (secondi). */
 const SETTLE_TIME = 0.22;
+/** Tempo minimo tra due scoppi dell'effetto dei colpi (ms). */
+const FX_BURST_EVERY = 120;
 
 export interface FighterOptions {
   characterId: string;
@@ -75,6 +79,8 @@ export interface FighterOptions {
   level?: number;
   /** È il compagno di squadra del giocatore (Duo)? La sua barra è azzurra. */
   ally?: boolean;
+  /** Effetto dei colpi scelto nel Pass (solo aspetto). */
+  effect?: EffectId;
 }
 
 /**
@@ -114,6 +120,9 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
   readonly displayName: string;
   /** Colori del personaggio (es. "rosso" per una squadra nemica in Duo) o skin. */
   readonly variant: Look;
+  readonly shotFx: ShotFx | undefined;
+  /** Fino a quando (tempo di gioco, ms) non si fa un altro scoppio: chi colpisce di continuo ne farebbe troppi. */
+  private nextFxBurst = 0;
   /** Nascondiglio in cui si trova adesso (lo aggiorna la partita). */
   hideout: object | null = null;
   /** Velocità in più o in meno per il terreno (acqua = più lento). La aggiorna la partita. */
@@ -229,6 +238,7 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     const { characterId, team, combat } = opt;
     const variant = opt.variant ?? 'base';
     this.variant = variant;
+    this.shotFx = opt.effect && SHOT_FX[opt.effect];
     this.combat = combat;
     this.isHuman = opt.isHuman ?? false;
     this.displayName = opt.name ?? '';
@@ -474,6 +484,13 @@ export class Player extends Phaser.GameObjects.Container implements Damageable, 
     if (!this.hasBuff('confuso')) this.confusedTimer = 0;
     this.addBuff('confuso', seconds);
     this.netTell(['confuso', seconds]);
+  }
+
+  /** Un colpo è andato a segno: scoppio dell'effetto scelto nel Pass. */
+  onStrike(target: Damageable): void {
+    if (!this.shotFx || this.scene.time.now < this.nextFxBurst) return;
+    this.nextFxBurst = this.scene.time.now + FX_BURST_EVERY;
+    fxBurst(this.scene, this.shotFx, target.x, target.y - 60, target.y + 3);
   }
 
   /** Chiamato da Combat quando i colpi di questo personaggio vanno a segno: carica la super. */

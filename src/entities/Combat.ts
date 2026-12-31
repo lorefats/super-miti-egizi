@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { ShotFx } from '../art/shotFx';
 import type { Look } from '../data/skins';
 import { HIDEOUT_REVEAL_DISTANCE } from '../data/combat';
 import { WallGrid } from './WallGrid';
@@ -22,6 +23,8 @@ export interface Damageable {
   readonly isHuman?: boolean;
   /** Con che colori o skin si vede (le skin del Sole cambiano anche i colpi). */
   readonly variant?: Look;
+  /** Effetto dei colpi del Pass in uso (solo aspetto). */
+  readonly shotFx?: ShotFx;
   /** Nascondiglio in cui si trova (es. una piramide grande), oppure null. */
   readonly hideout?: object | null;
   isAlive(): boolean;
@@ -107,6 +110,8 @@ export interface Attacker {
   /** È il giocatore vero? */
   readonly isHuman?: boolean;
   onDealtDamage?(amount: number): void;
+  /** Un suo colpo ha preso `target` (serve per gli effetti dei colpi del Pass). */
+  onStrike?(target: Damageable): void;
 }
 
 const targetable = (d: Damageable) => d.isAlive() && (d.isTargetable ? d.isTargetable() : true);
@@ -235,6 +240,7 @@ export class Combat {
       // i colpi non passano attraverso i muri
       if (this.lineBlocked(from.x, from.y, d.x, d.y)) continue;
       d.takeDamage(damage, from);
+      from.onStrike?.(d);
       hit.push(d);
     }
     // la super si carica solo colpendo i nemici: i bauli non contano
@@ -248,6 +254,7 @@ export class Combat {
     // i compagni di squadra non si fanno male tra loro
     if (target.team === from.team) return;
     target.takeDamage(amount, from);
+    from.onStrike?.(target);
     if (target.kind !== 'baule') from.onDealtDamage?.(amount);
   }
 
@@ -256,7 +263,10 @@ export class Combat {
     const hit = this.alongLine(from.x, from.y, angle, length, width, from.team).filter(
       (d) => !this.lineBlocked(from.x, from.y, d.x, d.y),
     );
-    for (const d of hit) d.takeDamage(damage, from);
+    for (const d of hit) {
+      d.takeDamage(damage, from);
+      from.onStrike?.(d);
+    }
     const chargers = hit.filter((d) => d.kind !== 'baule').length;
     if (chargers) from.onDealtDamage?.(damage * chargers);
     return hit;

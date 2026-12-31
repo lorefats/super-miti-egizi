@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { TEX, characterTexture } from '../art';
 import { PALETTE, css } from '../art/palette';
+import { FRAME_RADIUS } from '../art/pass';
 import { FONT_FAMILY } from '../config';
 import { ROSTER, getCharacter, isPlayable } from '../data/characters';
 import { PRESTIGE_TROPHIES, PROFILE } from '../data/progression';
@@ -23,9 +24,10 @@ function label(scene: Phaser.Scene, x: number, y: number, text: string, size: nu
 
 /**
  * Ritratto rotondo di un dio (si vede la parte alta: testa e spalle) con la cornice; d'oro se ha il Prestigio.
+ * `frame` = cornice del Pass, che prende il posto di quella normale (lo stemma del Prestigio resta).
  * (x, y) = centro del cerchio in coordinate dello schermo (serve per la maschera).
  */
-function portrait(scene: Phaser.Scene, x: number, y: number, r: number, id: string, depth = 0): Phaser.GameObjects.GameObject[] {
+function portrait(scene: Phaser.Scene, x: number, y: number, r: number, id: string, depth = 0, frame?: string): Phaser.GameObjects.GameObject[] {
   const prestige = SaveManager.hasPrestige(id);
   const back = scene.add.circle(x, y, r, PALETTE.lapislazzuli).setDepth(depth);
   const key = characterTexture(id, SaveManager.getLook(id));
@@ -34,7 +36,9 @@ function portrait(scene: Phaser.Scene, x: number, y: number, r: number, id: stri
   const shape = scene.make.graphics({}, false);
   shape.fillStyle(0xffffff).fillCircle(x, y, r);
   pic.setMask(shape.createGeometryMask());
-  const ring = scene.add.circle(x, y, r).setStrokeStyle(prestige ? 6 : 4, prestige ? PALETTE.oro : PALETTE.sabbia).setDepth(depth);
+  const ring = frame
+    ? scene.add.image(x, y, frame).setScale(r / FRAME_RADIUS).setDepth(depth)
+    : scene.add.circle(x, y, r).setStrokeStyle(prestige ? 6 : 4, prestige ? PALETTE.oro : PALETTE.sabbia).setDepth(depth);
   const out: Phaser.GameObjects.GameObject[] = [back, pic, ring, shape];
   if (prestige) out.push(scene.add.image(x, y + r - 4, TEX.stemmaPrestigio).setScale((r / 40) * 0.42).setDepth(depth));
   return out;
@@ -82,30 +86,39 @@ export class ProfileCard {
   private draw(): void {
     const { scene, x, y } = this;
     const summary = SaveManager.getPrestigeSummary();
+    const frame = SaveManager.getCosmeticInUse('cornice')?.id;
     const g = scene.add.graphics();
     g.fillStyle(PALETTE.bluNotte, 0.88).fillRoundedRect(x, y, CARD_W, CARD_H, 22);
     g.lineStyle(summary.prestiges.length ? 5 : 3, PALETTE.oro, 1).strokeRoundedRect(x, y, CARD_W, CARD_H, 22);
     this.parts.push(g);
-    this.parts.push(...portrait(scene, x + 60, y + CARD_H / 2, 44, SaveManager.getSelectedCharacter()));
+    this.parts.push(...portrait(scene, x + 60, y + CARD_H / 2, frame ? 40 : 44, SaveManager.getSelectedCharacter(), 0, frame));
 
     const tx = x + 118;
-    const name = label(scene, tx, y + 14, SaveManager.getPlayerName(), 30);
+    // con un titolo del Pass sotto il nome, le righe si stringono un po'
+    const title = SaveManager.getCosmeticInUse('titolo')?.name;
+    const name = label(scene, tx, y + (title ? 6 : 14), SaveManager.getPlayerName(), title ? 27 : 30);
+    if (title) {
+      const t = label(scene, tx, y + 38, title, 19, '#7FF5EA');
+      if (t.width > CARD_W - 130) t.setScale((CARD_W - 130) / t.width);
+      this.parts.push(t);
+    }
     if (name.width > CARD_W - 130) name.setScale((CARD_W - 130) / name.width);
     this.parts.push(name);
     // quanti prestigi (con lo stemma)
     const n = summary.prestiges.length;
-    if (n) this.parts.push(scene.add.image(tx + 12, y + 66, TEX.stemmaPrestigio).setScale(0.3));
-    this.parts.push(label(scene, tx + (n ? 30 : 0), y + 54, prestigeCountText(n), 20, css(n ? PALETTE.oro : PALETTE.sabbia)));
+    const down = title ? 8 : 0;
+    if (n) this.parts.push(scene.add.image(tx + 12, y + 66 + down, TEX.stemmaPrestigio).setScale(0.3));
+    this.parts.push(label(scene, tx + (n ? 30 : 0), y + 54 + down, prestigeCountText(n), 20, css(n ? PALETTE.oro : PALETTE.sabbia)));
     // il dio più vicino al prestigio, con la sua barra
     const next = summary.closest[0];
     if (next) {
-      const t = label(scene, tx, y + 84, `${getCharacter(next.id).name}`, 18);
+      const t = label(scene, tx, y + 84 + down, `${getCharacter(next.id).name}`, 18);
       this.parts.push(t);
       const bx = tx + t.width + 10;
       const bw = Math.max(40, x + CARD_W - 18 - bx);
-      this.parts.push(prestigeBar(scene, bx, y + 89, bw, next.best));
+      this.parts.push(prestigeBar(scene, bx, y + 89 + down, bw, next.best));
     } else if (n) {
-      this.parts.push(label(scene, tx, y + 84, 'Tutti i tuoi dèi al Prestigio!', 18, css(PALETTE.oro)));
+      this.parts.push(label(scene, tx, y + 84 + down, 'Tutti i tuoi dèi al Prestigio!', 18, css(PALETTE.oro)));
     }
 
     // tutta la scheda si tocca
@@ -146,11 +159,13 @@ export function showProfilePanel(scene: Phaser.Scene, onChange: () => void): voi
         .setOrigin(0.5),
     );
 
-    // ---- a sinistra: ritratto, nome, numeri ----
+    // ---- a sinistra: ritratto, nome (con il titolo del Pass), numeri ----
+    const title = SaveManager.getCosmeticInUse('titolo')?.name;
     const lx = L + s(170);
-    for (const o of portrait(scene, lx, T + s(165), s(78), SaveManager.getSelectedCharacter(), DEPTH + 1)) parts.push(o);
-    const name = add(label(scene, lx, T + s(262), SaveManager.getPlayerName(), s(34)).setOrigin(0.5, 0));
+    for (const o of portrait(scene, lx, T + s(title ? 156 : 165), s(title ? 70 : 78), SaveManager.getSelectedCharacter(), DEPTH + 1, SaveManager.getCosmeticInUse('cornice')?.id)) parts.push(o);
+    const name = add(label(scene, lx, T + s(title ? 252 : 262), SaveManager.getPlayerName(), s(title ? 30 : 34)).setOrigin(0.5, 0));
     if (name.width > s(300)) name.setScale(s(300) / name.width);
+    if (title) add(label(scene, lx, T + s(286), title, s(20), '#7FF5EA').setOrigin(0.5, 0));
     const rename = createGoldButton(scene, lx, T + s(340), 'Cambia nome', async () => {
       const typed = await askPlayerName(SaveManager.hasPlayerName() ? SaveManager.getPlayerName() : '');
       if (typed === null) return;
