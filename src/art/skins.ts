@@ -1,5 +1,6 @@
 import type { SkinId } from '../data/skins';
 import { LINE, S } from './characters/common';
+import { sunCrescentSvg } from './props';
 import type { SvgArt } from './svg';
 
 // Disegni delle skin (GAME_DESIGN.md, sezione 15). Una skin parte dal disegno normale del dio (112×160, girato a
@@ -38,6 +39,8 @@ export const SKIN_TEX = {
   frecciaFenice: 'freccia-fenice',
   pianeta: 'palla-pianeta',
   alone: 'alone-skin',
+  mezzalunaSole: 'mezzaluna-sole',
+  rotoloSole: 'rotolo-sole',
 } as const;
 
 const star = (x: number, y: number, r: number, fill: string) => {
@@ -51,6 +54,16 @@ const star5 = (x: number, y: number, r: number) =>
     const q = i % 2 ? r * 0.5 : r;
     return `${(x + Math.cos(a) * q).toFixed(1)},${(y + Math.sin(a) * q).toFixed(1)}`;
   }).join(' ');
+
+/** Fiorellino a cinque petali e ingranaggio (skin del Pass). */
+const flower = (x: number, y: number, fill: string) =>
+  Array.from({ length: 5 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+    return `<circle cx="${(x + Math.cos(a) * 3.4).toFixed(1)}" cy="${(y + Math.sin(a) * 3.4).toFixed(1)}" r="2.7" fill="${fill}" stroke="${LINE}" stroke-width="1"/>`;
+  }).join('') + `<circle cx="${x}" cy="${y}" r="2.2" fill="#F2A21C"/>`;
+const gear = (x: number, y: number, r: number, fill: string) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${LINE}" stroke-width="5.6" stroke-dasharray="${(r * 0.52).toFixed(2)} ${(r * 0.527).toFixed(2)}"/>
+   <circle cx="${x}" cy="${y}" r="${r * 0.86}" fill="${fill}" stroke="${LINE}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r * 0.34}" fill="${LINE}"/>`;
 
 export const SKIN_ART: Record<SkinId, SkinArt> = {
   // ------------------------------------------------------------ Bronzo: solo colori
@@ -219,6 +232,73 @@ export const SKIN_ART: Record<SkinId, SkinArt> = {
     glow: { color: 0x9a4dff, sparks: 0x9ff3ff },
     shot: { textures: { 'palla-sabbia': SKIN_TEX.pianeta }, trail: [0xffffff, 0x4de3ff, 0xc79bff] },
   },
+
+  // ------------------------------------------------------------ esclusive del Pass del Faraone
+  'skin-tefnut-tramonto': {
+    colors: {
+      '#8EEBFF': '#FF9E6B', '#00A6CC': '#DB3F6A', '#005E78': '#5E1F6B', '#D8FAFF': '#FFE6C4', '#3C7E96': '#5E1F6B',
+      '#F6D08F': '#FFE3A6', '#D99A48': '#EDB055', '#9C6426': '#B8692E', '#E9A07A': '#F0653A',
+    },
+  },
+  'skin-geb-giardiniere': {
+    colors: {
+      '#D9B98A': '#8FB6F0', '#9C6B3C': '#3F6FC4', '#5A3A1A': '#1F3A7A', '#6B4C20': '#D0402F',
+      '#2E2A22': '#8A4A1E', '#9AA0AA': '#C98A5A', '#5D6475': '#7A4522',
+    },
+    // rastrello sulla schiena
+    back: `<path d="M40 128 L14 44" stroke="${LINE}" stroke-width="7.5" stroke-linecap="round"/>
+      <path d="M40 128 L14 44" stroke="#C98A4B" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M2 46 L26 38 M4 45 L1 33 M10 43 L7 31 M17 41 L14 29 M24 39 L21 27" stroke="${LINE}" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M2 46 L26 38 M4 45 L1 33 M10 43 L7 31 M17 41 L14 29 M24 39 L21 27" stroke="#C3CBD8" stroke-width="3.2" stroke-linecap="round"/>`,
+    // grembiule con la carota in tasca e coroncina di fiori dell'oca
+    front: `<path d="M44 74 L50 74 L52 84 L66 84 L68 74 L73 74 L74 102 L79 122 L41 122 L43 102 Z" fill="#4FA64B" ${S}/>
+      <path d="M46 118 L75 118" stroke="#BDF29A" stroke-width="2" stroke-dasharray="4 3"/>
+      <path d="M63 100 L60 91 M65 100 L66 89 M67 100 L71 92" stroke="#2F7A35" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M61 99 L70 99 L68 110 L63 110 Z" fill="#FF8C2E" ${S}/>
+      <path d="M50 104 L73 104 L71 115 L52 115 Z" fill="#6CC065" ${S}/>
+      ${flower(45, 25, '#FF6FA8')}${flower(56, 27, '#FFD23F')}${flower(67, 25, '#FF6FA8')}${flower(70, 6, '#FFFFFF')}`,
+  },
+  'skin-thoth-inventore': {
+    colors: {
+      '#9EE7F5': '#D9A066', '#48CAE4': '#9A5A2C', '#1B6F82': '#4E2A12', '#1E2236': '#6B3A1C', '#2B2D42': '#4A2C18',
+      '#C9B48A': '#5A3416', '#FFFFFF': '#FFF3DE', '#FFF6D6': '#BFE3FF', '#E0CC93': '#5E9BE0',
+    },
+    // zaino con i tubi che fumano
+    back: `<path d="M22 66 L22 40 M34 66 L34 46" stroke="${LINE}" stroke-width="9" stroke-linecap="round"/>
+      <path d="M22 66 L22 40 M34 66 L34 46" stroke="#C97B3A" stroke-width="5.2" stroke-linecap="round"/>
+      <circle cx="20" cy="29" r="6.5" fill="#F1F3F8" ${S}/><circle cx="12" cy="20" r="4.6" fill="#F1F3F8" ${S}/><circle cx="33" cy="37" r="4.4" fill="#F1F3F8" ${S}/>
+      <rect x="12" y="62" width="32" height="42" rx="6" fill="#B8703A" ${S}/>
+      <circle cx="24" cy="84" r="8" fill="#F2B632" ${S}/><circle cx="24" cy="84" r="3" fill="${LINE}"/>`,
+    front: `<path d="M43 40 Q56 32 74 36" fill="none" stroke="${LINE}" stroke-width="6.5"/>
+      <path d="M43 40 Q56 32 74 36" fill="none" stroke="#5A3416" stroke-width="3.8"/>
+      <circle cx="65" cy="38" r="8.6" fill="#F2B632" ${S}/><circle cx="65" cy="38" r="5.6" fill="#7FE3F5" stroke="${LINE}" stroke-width="1.6"/>
+      <circle cx="66" cy="38.5" r="2" fill="${LINE}"/><path d="M61.5 36.5 L64 34" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M57 13 Q50 2 60 1 Q70 2 64 13 Z" fill="#FFF27A" ${S}/><rect x="57" y="12" width="7" height="6" rx="1.5" fill="#9AA0AA" ${S}/>
+      <path d="M58.5 9 L60.5 5.5 L62.5 9" fill="none" stroke="#E07B1C" stroke-width="1.5"/>
+      ${gear(52, 90, 9, '#F2B632')}${gear(65, 95, 6, '#C3CBD8')}`,
+  },
+  'skin-anubi-sole': {
+    colors: {
+      '#454A66': '#FFFDF2', '#23263A': '#F7DFA4', '#121424': '#C98B34', '#5E6488': '#FFFFFF', '#191B2C': '#D9A24A',
+      '#1F3A93': '#D8372B', '#2EC4B6': '#FF7B1C', '#D8CCB4': '#FFC65C', '#CBBE9F': '#D9822B', '#8A5A2B': '#D8372B',
+    },
+    // il sole che sorge dietro la testa e un mantello di fuoco
+    back: `<defs><radialGradient id="soleRe"><stop offset="0" stop-color="#FFF6C2"/><stop offset="0.6" stop-color="#FFC53A"/><stop offset="1" stop-color="#F2711C"/></radialGradient>
+      <linearGradient id="mantelloRe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8372B"/><stop offset="1" stop-color="#FFB53A"/></linearGradient></defs>
+      ${Array.from({ length: 14 }, (_, i) => {
+        const a = (i * Math.PI * 2) / 14;
+        const at = (r: number, d: number) => `${(56 + Math.cos(a + d) * r).toFixed(1)} ${(46 + Math.sin(a + d) * r).toFixed(1)}`;
+        return `<path d="M${at(35, -0.15)} L${at(i % 2 ? 44 : 53, 0)} L${at(35, 0.15)} Z" fill="#FFB02E" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>`;
+      }).join('')}
+      <circle cx="56" cy="46" r="35" fill="url(#soleRe)" ${S}/>
+      <path d="M42 72 Q14 92 8 146 Q22 138 32 146 Q44 136 54 140 L62 80 Z" fill="url(#mantelloRe)" ${S}/>`,
+    // corona e disco solare sul petto
+    front: `<path d="M42 32 L39 17 L47 24 L51 13 L56 25 Q50 27 42 32 Z" fill="#F2B632" ${S}/>
+      <circle cx="50.5" cy="22" r="2.4" fill="#E63946" stroke="${LINE}" stroke-width="1.2"/>
+      <circle cx="59" cy="93" r="6" fill="#FFF0A8" ${S}/><circle cx="59" cy="93" r="2.8" fill="#F2711C"/>`,
+    glow: { color: 0xffb52e, sparks: 0xfff2a8 },
+    shot: { textures: { 'colpo-mezzaluna': SKIN_TEX.mezzalunaSole, 'rotolo-bende': SKIN_TEX.rotoloSole }, trail: [0xfff2a8, 0xffb52e, 0xf2511c] },
+  },
 };
 
 /** Il disegno di una skin a partire da quello normale (`accessories` solo sul corpo, non su arma e gambe). */
@@ -243,11 +323,16 @@ export function skinExtraArts(): SvgArt[] {
     <path d="M20 16 Q36 24 53 14 M18 28 Q36 36 55 26" fill="none" stroke="#FFC2EC" stroke-width="3" opacity="0.6"/>
     <path d="M16 20 Q-2 34 12 36 Q38 38 62 18 Q74 6 54 12" fill="none" stroke="${LINE}" stroke-width="7" stroke-linecap="round"/>
     <path d="M16 20 Q-2 34 12 36 Q38 38 62 18 Q74 6 54 12" fill="none" stroke="#4DE3FF" stroke-width="3.6" stroke-linecap="round"/>`;
+  const sunBall = `${Array.from({ length: 10 }, (_, i) => `<path d="M20 10 L24 1 L28 10 Z" fill="#F2511C" transform="rotate(${i * 36} 24 24)"/>`).join('')}
+    <circle cx="24" cy="24" r="15" fill="#FFC53A" stroke="${LINE}" stroke-width="2.5"/>
+    <path d="M24 24 m-3 0 a3 3 0 1 1 6 0 a6 6 0 1 1 -12 0 a9 9 0 1 1 18 0" fill="none" stroke="#FFF6C2" stroke-width="2.4"/>`;
   const halo = `<defs><radialGradient id="h"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.5"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient></defs>
     <circle cx="80" cy="80" r="80" fill="url(#h)"/>`;
   return [
     { key: SKIN_TEX.frecciaFenice, width: 100, height: 30, body: arrow },
     { key: SKIN_TEX.pianeta, width: 72, height: 48, body: planet },
     { key: SKIN_TEX.alone, width: 160, height: 160, body: halo },
+    { key: SKIN_TEX.mezzalunaSole, ...sunCrescentSvg() },
+    { key: SKIN_TEX.rotoloSole, width: 48, height: 48, body: sunBall },
   ];
 }

@@ -43,9 +43,11 @@ export interface SkinData {
   rarity: SkinRarity;
   /** frase breve per la scheda dello Shop */
   text: string;
+  /** skin esclusiva del Pass del Faraone (src/data/pass.ts): nello Shop non si compra */
+  pass?: true;
 }
 
-/** Tutte le skin, nell'ordine in cui si vedono nello Shop. */
+/** Tutte le skin, nell'ordine in cui si vedono nello Shop; in fondo quelle del Pass. */
 export const SKINS: SkinData[] = [
   { id: 'skin-anubi-rame', characterId: 'anubi', name: 'Anubi di Rame', rarity: 'bronzo', text: 'Pelo color rame e copricapo turchese.' },
   { id: 'skin-sobek-corallo', characterId: 'sobek', name: 'Sobek Corallo', rarity: 'bronzo', text: 'Un coccodrillo rosso come i coralli del Mar Rosso.' },
@@ -57,7 +59,15 @@ export const SKINS: SkinData[] = [
   { id: 'skin-nefti-luna', characterId: 'nefti', name: 'Nefti Luna d\'Argento', rarity: 'oro', text: 'Ali d\'argento e una falce di luna che brilla.' },
   { id: 'skin-horus-fenice', characterId: 'horus', name: 'Horus Fenice', rarity: 'sole', text: 'Ali di fuoco e frecce infuocate con la scia.' },
   { id: 'skin-khepri-galattico', characterId: 'khepri', name: 'Khepri Galattico', rarity: 'sole', text: 'Corazza di stelle: fa rotolare un pianeta intero!' },
+  // esclusive del Pass del Faraone
+  { id: 'skin-tefnut-tramonto', characterId: 'tefnut', name: 'Tefnut Tramonto', rarity: 'bronzo', text: 'I colori del cielo quando il sole scende sul Nilo.', pass: true },
+  { id: 'skin-geb-giardiniere', characterId: 'geb', name: 'Geb Giardiniere', rarity: 'turchese', text: 'Grembiule, rastrello e un\'oca piena di fiori.', pass: true },
+  { id: 'skin-thoth-inventore', characterId: 'thoth', name: 'Thoth Inventore', rarity: 'lapislazzuli', text: 'Occhialoni, ingranaggi e una lampadina piena di idee.', pass: true },
+  { id: 'skin-anubi-sole', characterId: 'anubi', name: 'Anubi Re del Sole', rarity: 'sole', text: 'Il sole alle spalle e fendenti di luce infuocata.', pass: true },
 ];
+
+/** Le skin che si comprano nello Shop. */
+export const SHOP_SKINS = SKINS.filter((s) => !s.pass);
 
 export function getSkin(id: string | undefined): SkinData | undefined {
   return SKINS.find((s) => s.id === id);

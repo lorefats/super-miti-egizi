@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { TEX } from '../art';
+import { SKIN_ART } from '../art/skins';
+import type { SkinId } from '../data/skins';
 import { hitSpark, isOnScreen } from '../art/effects';
 import { Projectile } from '../entities/Projectile';
 import type { CharacterModule } from './types';
@@ -32,8 +34,9 @@ export const anubi: CharacterModule = {
     const sweep = Phaser.Math.DegToRad(w.arcDegrees) * 0.45;
 
     // scia (più tenue, parte un attimo dopo) e lama principale
-    const trail = scene.add.image(0, 0, TEX.mezzaluna).setAlpha(0.45).setScale(baseScale * 0.85);
-    const blade = scene.add.image(0, 0, TEX.mezzaluna).setScale(baseScale * 0.7);
+    const crescent = SKIN_ART[user.variant as SkinId]?.shot?.textures[TEX.mezzaluna] ?? TEX.mezzaluna;
+    const trail = scene.add.image(0, 0, crescent).setAlpha(0.45).setScale(baseScale * 0.85);
+    const blade = scene.add.image(0, 0, crescent).setScale(baseScale * 0.7);
     holder.add([trail, blade]);
     blade.setRotation(localAngle - sweep * side);
     trail.setRotation(localAngle - sweep * side * 1.3);

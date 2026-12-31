@@ -133,7 +133,7 @@ async function restoreBackup(scene: Phaser.Scene, onRestored: () => void): Promi
   const yes = await askReplace({
     title: 'Vuoi sostituire i progressi?',
     hint:
-      then.trophies < now.trophies || then.gods < now.gods
+      then.trophies < now.trophies || then.gods < now.gods || (now.passBought && !then.passBought)
         ? 'Attenzione: nel codice c\'è meno di quello che hai adesso! I progressi di adesso spariscono.'
         : 'I progressi di adesso spariscono e tornano quelli del codice.',
     rows: [
@@ -141,6 +141,8 @@ async function restoreBackup(scene: Phaser.Scene, onRestored: () => void): Promi
       ['Dèi', now.gods, then.gods],
       ['Skin', now.skins, then.skins],
       ['Scarabei d\'oro', now.scarabs, then.scarabs],
+      ['Livello del Pass', now.passLevel, then.passLevel],
+      ['Pass comprato', now.passBought ? 'sì' : 'no', then.passBought ? 'sì' : 'no'],
     ],
     confirm: 'Sì, sostituisci',
   });

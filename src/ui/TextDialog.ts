@@ -142,7 +142,7 @@ export function showTextToCopy(opt: { title: string; hint: string; text: string;
 }
 
 /** Una riga del confronto: nome, com'è adesso, come diventa. */
-export type CompareRow = [label: string, now: number, then: number];
+export type CompareRow = [label: string, now: number | string, then: number | string];
 
 /** Chiede conferma prima di sostituire i progressi, mostrando quelli di adesso accanto a quelli nuovi. */
 export function askReplace(opt: { title: string; hint: string; rows: CompareRow[]; confirm: string }): Promise<boolean> {

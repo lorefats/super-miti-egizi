@@ -180,6 +180,13 @@ export function crescentSvg() {
   return { width: C * 2, height: C * 2, body };
 }
 
+/** Il fendente di Anubi Re del Sole: stessa forma e grandezza della mezzaluna, ma di fuoco. */
+export function sunCrescentSvg() {
+  const art = crescentSvg();
+  const colors: [string, string][] = [['stop-color="#F2B632" stop-opacity="0.15"', 'stop-color="#D8261C" stop-opacity="0.25"'], ['stop-color="#F2B632"', 'stop-color="#FF6A1C"'], ['#FFF3C4', '#FFD84A'], [css(PALETTE.oroOmbra), '#B3261A']];
+  return { ...art, body: colors.reduce((body, [from, to]) => body.replace(from, to), art.body) };
+}
+
 /** Granello di sabbia per le particelle. */
 export function grainSvg() {
   const body = `<circle cx="5" cy="5" r="4" fill="${css(PALETTE.sabbia)}" stroke="${css(PALETTE.sabbiaScura)}" stroke-width="1.5"/>`;
