@@ -176,6 +176,10 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 - [x] **14. Tre missioni al giorno**
 - [x] **15. Statistiche per ogni dio e medaglie**
 
+**E — Pass**
+- [x] **16. Pass del Faraone** (richiesta del cugino): Shop diviso in skin e Pass, 30 livelli che avanzano giocando, 6.000 scarabei,
+  premi estetici con 4 skin esclusive, non scade mai. Dettagli in GAME_DESIGN.md, sezione 23
+
 ## Fase 8 — Un giorno, forse
 In ordine di utilità (dal confronto con i giochi più famosi):
 - [ ] **Comandi spostabili e per mancini:** stick e pulsanti dove sono comodi per ognuno
@@ -184,6 +188,7 @@ In ordine di utilità (dal confronto con i giochi più famosi):
 - [ ] **Nuove mappe e modalità**
 - [ ] **Potenziamenti in partita:** oggetti da raccogliere (velocità, scudo, cura)
 - [ ] **Dèi da comprare con gli scarabei**, oltre a quelli dei sarcofagi (Rà resta solo nel Cammino delle Coppe)
+- [ ] **Cornici, titoli ed effetti del Pass** visibili anche sui telefoni degli amici
 - [ ] **Cammino stagionale:** premi nuovi ogni stagione, senza perdere nulla se non si gioca
 - [ ] **Abilità extra:** una seconda abilità da scegliere per ogni dio
 - [ ] **Altre skin**
