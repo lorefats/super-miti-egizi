@@ -2,7 +2,7 @@ import type { FrameId } from '../data/pass';
 import { LINE, S } from './characters/common';
 import type { SvgArt } from './svg';
 
-// Disegni del Pass del Faraone: cornici del ritratto, pergamena dei titoli e petalo per i colpi.
+// Disegni del Pass: cornici del ritratto, pergamena dei titoli e petalo per i colpi.
 
 /** Le cornici sono disegnate attorno a un cerchio di questo raggio, in un quadrato di lato FRAME_SIZE. */
 export const FRAME_RADIUS = 64;
@@ -24,7 +24,7 @@ const lotus = `<path d="M${C} ${TOP - 20} Q${C + 9} ${TOP - 8} ${C} ${TOP + 7} Q
   <path d="M${C - 4} ${TOP + 7} Q${C - 22} ${TOP + 2} ${C - 20} ${TOP - 13} Q${C - 8} ${TOP - 9} ${C - 4} ${TOP + 7} Z" fill="#FF8FC0" ${S}/>
   <path d="M${C + 4} ${TOP + 7} Q${C + 22} ${TOP + 2} ${C + 20} ${TOP - 13} Q${C + 8} ${TOP - 9} ${C + 4} ${TOP + 7} Z" fill="#FF8FC0" ${S}/>`;
 
-const FRAMES: Record<FrameId, string> = {
+const BASE_FRAMES: Record<FrameId, string> = {
   'cornice-papiro':
     ring('#7DB65A') +
     around([-150, -110, -70, -30, 30, 70, 110, 150], `<path d="M${C} ${TOP + 2} Q${C - 13} ${TOP - 8} ${C - 5} ${TOP - 20} Q${C + 8} ${TOP - 12} ${C} ${TOP + 2} Z" fill="#A9DB6E" ${S}/>`),
@@ -50,6 +50,26 @@ const FRAMES: Record<FrameId, string> = {
     around([-90, 90, 180], `<path d="M${C} ${TOP - 17} L${C + 13} ${TOP} L${C} ${TOP + 13} L${C - 13} ${TOP} Z" fill="#E63946" ${S}/>`) +
     around([0], `<path d="M${C - 34} ${TOP + 11} L${C - 39} ${TOP - 16} L${C - 18} ${TOP - 5} L${C} ${TOP - 23} L${C + 18} ${TOP - 5} L${C + 39} ${TOP - 16} L${C + 34} ${TOP + 11} Q${C} ${TOP} ${C - 34} ${TOP + 11} Z" fill="#FFD75A" ${S}/>
       <circle cx="${C}" cy="${TOP - 3}" r="6" fill="#2EC4B6" ${S}/>`),
+};
+
+/**
+ * Versione più bella di una cornice (Pass Egizio): punte di luce dietro, un anello d'oro con le gemme attorno e il pezzo
+ * in alto (`crest`) se la cornice normale non ne ha uno suo.
+ */
+const royal = (id: FrameId, light: string, gem: string, crest = '') =>
+  around(every(24), `<path d="M${C - 5} ${TOP - 4} L${C} ${TOP - 23} L${C + 5} ${TOP - 4} Z" fill="${light}" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/>`) +
+  `<circle cx="${C}" cy="${C}" r="${FRAME_RADIUS + 6}" fill="none" stroke="${LINE}" stroke-width="13"/><circle cx="${C}" cy="${C}" r="${FRAME_RADIUS + 6}" fill="none" stroke="${GOLD}" stroke-width="8.5"/>` +
+  BASE_FRAMES[id] +
+  around([45, 90, 135, 180, 225, 270, 315], `<path d="M${C} ${TOP - 13} L${C + 8} ${TOP - 3} L${C} ${TOP + 8} L${C - 8} ${TOP - 3} Z" fill="${gem}" ${S}/><path d="M${C} ${TOP - 13} L${C} ${TOP + 8} L${C - 8} ${TOP - 3} Z" fill="#FFFFFF" opacity="0.45"/>`) +
+  crest;
+const CROWN = `<path d="M${C - 30} ${TOP + 9} L${C - 33} ${TOP - 15} L${C - 15} ${TOP - 4} L${C} ${TOP - 22} L${C + 15} ${TOP - 4} L${C + 33} ${TOP - 15} L${C + 30} ${TOP + 9} Q${C} ${TOP - 1} ${C - 30} ${TOP + 9} Z" fill="#FFD75A" ${S}/><circle cx="${C}" cy="${TOP - 4}" r="5.5" fill="#7DDB5A" ${S}/>`;
+
+const FRAMES: Record<FrameId, string> = {
+  ...BASE_FRAMES,
+  'cornice-papiro-reale': royal('cornice-papiro', '#D6F59A', '#3FAE5A', CROWN),
+  'cornice-scarabeo-reale': royal('cornice-scarabeo', '#7FF5EA', '#1F8FD0'),
+  'cornice-occhio-reale': royal('cornice-occhio', '#8FB4FF', '#8A5BE0'),
+  'cornice-faraone-reale': royal('cornice-faraone', '#FFE98A', '#E63946'),
 };
 
 export function passArts(): SvgArt[] {

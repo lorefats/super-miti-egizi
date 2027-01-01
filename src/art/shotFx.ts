@@ -4,7 +4,7 @@ import { TEX } from './index';
 import { PASS_TEX } from './pass';
 import { isOnScreen } from './effects';
 
-/** Effetto dei colpi (Pass del Faraone): cosa vola nella scia e nello scoppio. Solo aspetto: il danno non cambia. */
+/** Effetto dei colpi (premio del primo Pass): cosa vola nella scia e nello scoppio. Solo aspetto: il danno non cambia. */
 export interface ShotFx {
   textures: string[];
   /** colori a caso (se mancano: quelli del disegno) */

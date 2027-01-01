@@ -1,6 +1,6 @@
 import type { SkinId } from '../data/skins';
 import { LINE, S } from './characters/common';
-import { sunCrescentSvg } from './props';
+import { colorCrescentSvg } from './props';
 import type { SvgArt } from './svg';
 
 // Disegni delle skin (GAME_DESIGN.md, sezione 15). Una skin parte dal disegno normale del dio (112×160, girato a
@@ -41,6 +41,12 @@ export const SKIN_TEX = {
   alone: 'alone-skin',
   mezzalunaSole: 'mezzaluna-sole',
   rotoloSole: 'rotolo-sole',
+  mezzalunaImperatore: 'mezzaluna-imperatore',
+  rotoloImperatore: 'rotolo-imperatore',
+  mezzalunaOssidiana: 'mezzaluna-ossidiana',
+  rotoloOssidiana: 'rotolo-ossidiana',
+  mezzalunaReale: 'mezzaluna-reale',
+  rotoloReale: 'rotolo-reale',
 } as const;
 
 const star = (x: number, y: number, r: number, fill: string) => {
@@ -233,7 +239,7 @@ export const SKIN_ART: Record<SkinId, SkinArt> = {
     shot: { textures: { 'palla-sabbia': SKIN_TEX.pianeta }, trail: [0xffffff, 0x4de3ff, 0xc79bff] },
   },
 
-  // ------------------------------------------------------------ esclusive del Pass del Faraone
+  // ------------------------------------------------------------ nate con il primo Pass (le prime due ora sono nello Shop)
   'skin-tefnut-tramonto': {
     colors: {
       '#8EEBFF': '#FF9E6B', '#00A6CC': '#DB3F6A', '#005E78': '#5E1F6B', '#D8FAFF': '#FFE6C4', '#3C7E96': '#5E1F6B',
@@ -301,6 +307,100 @@ export const SKIN_ART: Record<SkinId, SkinArt> = {
   },
 };
 
+// ------------------------------------------------------------ Pass Egizio: le versioni più belle
+
+/** Una fiamma o una piuma a punta che parte da (x, y), lunga `l`, girata di `a` gradi. */
+const blade = (x: number, y: number, l: number, w: number, a: number, fill: string) =>
+  `<path d="M${x} ${y} Q${x - w} ${y - l * 0.45} ${x} ${y - l} Q${x + w} ${y - l * 0.45} ${x} ${y} Z" fill="${fill}" ${S} transform="rotate(${a} ${x} ${y})"/>`;
+/** Cristallo sfaccettato. */
+const crystal = (x: number, y: number, r: number, a = 0) =>
+  `<g transform="rotate(${a} ${x} ${y})"><path d="M${x} ${y - r * 1.7} L${x + r} ${y - r * 0.3} L${x} ${y + r * 1.5} L${x - r} ${y - r * 0.3} Z" fill="#2EC4B6" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+   <path d="M${x} ${y - r * 1.7} L${x} ${y + r * 1.5} L${x - r} ${y - r * 0.3} Z" fill="#A8FFF4"/></g>`;
+/** Le vene che brillano nell'ossidiana: un tratto largo di colore e uno sottile chiaro. */
+const veins = (d: string, color: string) =>
+  `<path d="${d}" fill="none" stroke="${color}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#E6FFFB" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`;
+const OBSIDIAN_VEINS = 'M46 47 L52 50 L50 56 M47 84 L53 89 L51 97 M73 78 L67 87 L70 95 M78 81 L86 90 M38 84 L40 95 M82 46 L92 48';
+
+SKIN_ART['skin-thoth-maestro'] = {
+  colors: {
+    ...SKIN_ART['skin-thoth-inventore'].colors,
+    '#9EE7F5': '#FFE9A8', '#48CAE4': '#E8A52C', '#1B6F82': '#8A5410', '#FFF6D6': '#A8FFF4', '#E0CC93': '#1FA79B',
+  },
+  // ali meccaniche: aste d'ottone con le piume di metallo
+  back: `<defs><linearGradient id="ottone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0B0"/><stop offset="0.6" stop-color="#F2B632"/><stop offset="1" stop-color="#B9701C"/></linearGradient></defs>
+    ${[-96, -78, -60, -42, -24].map((a, i) => blade(42, 84, [38, 41, 46, 58, 66][i], 8, a, i % 2 ? '#2EC4B6' : 'url(#ottone)')).join('')}
+    ${[30, 48, 66].map((a, i) => blade(68, 82, 62 - i * 10, 7.5, a, i % 2 ? '#2EC4B6' : 'url(#ottone)')).join('')}
+    ${gear(32, 82, 12, '#F2B632')}`,
+  front: `${SKIN_ART['skin-thoth-inventore'].front}${gear(45, 112, 6.5, '#2EC4B6')}${gear(74, 110, 5, '#F2B632')}`,
+  glow: { color: 0xffc94a, sparks: 0x9ffcf0 },
+};
+
+SKIN_ART['skin-anubi-imperatore'] = {
+  colors: {
+    ...SKIN_ART['skin-anubi-sole'].colors,
+    '#454A66': '#FFF3C2', '#23263A': '#FFC94F', '#121424': '#B5651A', '#191B2C': '#C07A22',
+    '#1F3A93': '#7A1040', '#2EC4B6': '#FF3D2E', '#FFFFFF': '#FF9B4A', '#D8CCB4': '#C2241F', '#CBBE9F': '#FFD75A',
+  },
+  // il sole doppio con le punte, due ali di fiamma e il mantello porpora
+  back: `<defs><radialGradient id="soleImp"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.45" stop-color="#FFE56B"/><stop offset="1" stop-color="#FF8A1C"/></radialGradient>
+    <linearGradient id="alaImp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#C2183A"/><stop offset="0.5" stop-color="#FF6A1C"/><stop offset="1" stop-color="#FFE56B"/></linearGradient>
+    <linearGradient id="mantelloImp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A1040"/><stop offset="1" stop-color="#E0325A"/></linearGradient></defs>
+    ${Array.from({ length: 16 }, (_, i) => blade(56, 46, i % 2 ? 46 : 54, 11, i * 22.5, i % 2 ? '#FF6A1C' : '#FFD23F')).join('')}
+    <circle cx="56" cy="46" r="36" fill="#E0325A" ${S}/><circle cx="56" cy="46" r="30" fill="url(#soleImp)" ${S}/>
+    ${[-104, -86, -68, -50].map((a, i) => blade(44, 92, 36 + i * 4, 8, a, 'url(#alaImp)')).join('')}
+    ${[104, 86, 68, 50].map((a, i) => blade(68, 92, 34 + i * 4, 8, a, 'url(#alaImp)')).join('')}
+    <path d="M42 74 Q16 98 12 150 Q24 142 34 149 Q46 140 56 144 L62 82 Z" fill="url(#mantelloImp)" ${S}/><path d="M12 150 Q24 142 34 149 Q46 140 56 144" fill="none" stroke="#FFD75A" stroke-width="3"/>`,
+  // corona alta a cinque punte, spallina e sole sul petto
+  front: `<path d="M41 33 L36 13 L45 21 L48 7 L54 18 L61 6 L61 24 Q50 27 41 33 Z" fill="#FFD23F" ${S}/>
+    <circle cx="49.5" cy="22" r="3" fill="#FF3D2E" stroke="${LINE}" stroke-width="1.3"/><circle cx="57" cy="20.5" r="2" fill="#FFFFFF" stroke="${LINE}" stroke-width="1"/>
+    <path d="M36 70 Q40 60 52 66 L48 80 Q40 80 36 70 Z" fill="#FFD23F" ${S}/><path d="M69 66 Q80 62 84 74 L74 81 Z" fill="#FFD23F" ${S}/>
+    ${Array.from({ length: 8 }, (_, i) => `<path d="M57 86 L59 80 L61 86 Z" fill="#FF3D2E" transform="rotate(${i * 45} 59 92)"/>`).join('')}
+    <circle cx="59" cy="92" r="6" fill="#FFF6C2" ${S}/><circle cx="59" cy="92" r="2.6" fill="#FF3D2E"/>`,
+  glow: { color: 0xff8a1c, sparks: 0xffffff },
+  shot: { textures: { 'colpo-mezzaluna': SKIN_TEX.mezzalunaImperatore, 'rotolo-bende': SKIN_TEX.rotoloImperatore }, trail: [0xffffff, 0xffd23f, 0xe0325a] },
+};
+
+SKIN_ART['skin-anubi-ossidiana'] = {
+  colors: {
+    '#454A66': '#3E5B70', '#23263A': '#16202F', '#121424': '#070B14', '#5E6488': '#6FF5E6', '#191B2C': '#0B1220',
+    '#1F3A93': '#0B6E74', '#2EC4B6': '#6FF5E6', '#FFFFFF': '#C9FFF7', '#D8CCB4': '#2FA79E', '#CBBE9F': '#0E5E60', '#FFF6DA': '#D9FFFA', '#8A5A2B': '#16202F',
+  },
+  // ali di fuoco turchese e coda di fiamme
+  back: `<defs><linearGradient id="fuocoOss" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0B3F6E"/><stop offset="0.5" stop-color="#16B3AE"/><stop offset="1" stop-color="#C9FFF7"/></linearGradient></defs>
+    ${[-112, -92, -72, -52, -32].map((a, i) => blade(46, 82, [40, 42, 47, 54, 58][i], 9, a, 'url(#fuocoOss)')).join('')}
+    ${[88, 68, 48, 28].map((a, i) => blade(68, 80, [38, 42, 48, 54][i], 8.5, a, 'url(#fuocoOss)')).join('')}
+    <path d="M42 100 Q20 112 10 148 Q20 138 26 146 Q32 134 42 140 Q46 128 56 122 Z" fill="url(#fuocoOss)" ${S}/>`,
+  // vene che brillano, corona di cristalli e cristallo sul petto
+  front: `${veins(OBSIDIAN_VEINS, '#16B3AE')}
+    ${crystal(43, 27, 4.6, -22)}${crystal(51, 22, 5.6, -8)}
+    ${crystal(59, 92, 5)}`,
+  glow: { color: 0x2ee6d6, sparks: 0xd9fffa },
+  shot: { textures: { 'colpo-mezzaluna': SKIN_TEX.mezzalunaOssidiana, 'rotolo-bende': SKIN_TEX.rotoloOssidiana }, trail: [0xd9fffa, 0x2ee6d6, 0x1474b8] },
+};
+
+SKIN_ART['skin-anubi-ossidiana-reale'] = {
+  colors: {
+    ...SKIN_ART['skin-anubi-ossidiana'].colors,
+    '#1F3A93': '#14A39B', '#FFFFFF': '#FFF0B0', '#D8CCB4': '#E8A52C', '#CBBE9F': '#9C5F0A',
+  },
+  // disco d'oro, ali doppie (oro fuori, turchese dentro) e strascico
+  back: `<defs><linearGradient id="oroOss" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9C5F0A"/><stop offset="0.5" stop-color="#F2B632"/><stop offset="1" stop-color="#FFF6C2"/></linearGradient>
+    <linearGradient id="fuocoReale" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0B3F6E"/><stop offset="0.5" stop-color="#16B3AE"/><stop offset="1" stop-color="#C9FFF7"/></linearGradient></defs>
+    <circle cx="56" cy="42" r="37" fill="none" stroke="${LINE}" stroke-width="10"/><circle cx="56" cy="42" r="37" fill="none" stroke="#F2B632" stroke-width="5.6"/>
+    ${Array.from({ length: 12 }, (_, i) => `<circle cx="56" cy="5" r="2.6" fill="#6FF5E6" stroke="${LINE}" stroke-width="1" transform="rotate(${i * 30} 56 42)"/>`).join('')}
+    ${[-116, -97, -78, -59, -40].map((a, i) => blade(46, 84, [42, 43, 46, 54, 60][i], 9.5, a, 'url(#oroOss)') + blade(46, 84, 27 + i * 3, 6, a + 6, 'url(#fuocoReale)')).join('')}
+    ${[100, 80, 60, 40].map((a, i) => blade(68, 82, [41, 42, 46, 50][i], 9, a, 'url(#oroOss)') + blade(68, 82, 26 + i * 3, 5.6, a - 6, 'url(#fuocoReale)')).join('')}
+    <path d="M42 98 Q18 112 8 152 Q20 142 27 150 Q34 138 44 144 Q48 130 58 122 Z" fill="url(#fuocoReale)" ${S}/><path d="M8 152 Q20 142 27 150 Q34 138 44 144" fill="none" stroke="#F2B632" stroke-width="3.2"/>`,
+  // doppia corona, spalline d'oro e tre cristalli
+  front: `${veins(OBSIDIAN_VEINS, '#16B3AE')}
+    <path d="M41 33 Q34 18 40 10 L45 21 Q44 4 51 1 Q59 4 58 24 Q49 27 41 33 Z" fill="#F2B632" ${S}/><path d="M47 24 Q46 9 51 6 Q55 9 54 22 Z" fill="#C9FFF7" stroke="${LINE}" stroke-width="1.6"/>
+    <path d="M41 33 Q49 27 58 25" fill="none" stroke="#6FF5E6" stroke-width="3" stroke-linecap="round"/>
+    <path d="M35 71 Q39 60 52 66 L48 81 Q39 81 35 71 Z" fill="#F2B632" ${S}/><path d="M69 66 Q81 61 85 74 L74 82 Z" fill="#F2B632" ${S}/>
+    ${crystal(43, 72, 3.2)}${crystal(77, 72, 3)}${crystal(59, 92, 6)}${crystal(60, 115, 3.6)}`,
+  glow: { color: 0x5effe8, sparks: 0xffe27a },
+  shot: { textures: { 'colpo-mezzaluna': SKIN_TEX.mezzalunaReale, 'rotolo-bende': SKIN_TEX.rotoloReale }, trail: [0xffffff, 0xffd75a, 0x2ee6d6] },
+};
+
 /** Il disegno di una skin a partire da quello normale (`accessories` solo sul corpo, non su arma e gambe). */
 export function dressUp<T extends Drawing>(base: T, art: SkinArt, accessories: boolean): T {
   // tutti i colori in un colpo solo, così un colore nuovo non viene cambiato di nuovo
@@ -323,16 +423,23 @@ export function skinExtraArts(): SvgArt[] {
     <path d="M20 16 Q36 24 53 14 M18 28 Q36 36 55 26" fill="none" stroke="#FFC2EC" stroke-width="3" opacity="0.6"/>
     <path d="M16 20 Q-2 34 12 36 Q38 38 62 18 Q74 6 54 12" fill="none" stroke="${LINE}" stroke-width="7" stroke-linecap="round"/>
     <path d="M16 20 Q-2 34 12 36 Q38 38 62 18 Q74 6 54 12" fill="none" stroke="#4DE3FF" stroke-width="3.6" stroke-linecap="round"/>`;
-  const sunBall = `${Array.from({ length: 10 }, (_, i) => `<path d="M20 10 L24 1 L28 10 Z" fill="#F2511C" transform="rotate(${i * 36} 24 24)"/>`).join('')}
-    <circle cx="24" cy="24" r="15" fill="#FFC53A" stroke="${LINE}" stroke-width="2.5"/>
-    <path d="M24 24 m-3 0 a3 3 0 1 1 6 0 a6 6 0 1 1 -12 0 a9 9 0 1 1 18 0" fill="none" stroke="#FFF6C2" stroke-width="2.4"/>`;
+  /** rotolo di bende che brilla: punte, palla e spirale */
+  const glowBall = (spikes: string, ball: string, swirl: string) => `${Array.from({ length: 10 }, (_, i) => `<path d="M20 10 L24 1 L28 10 Z" fill="${spikes}" transform="rotate(${i * 36} 24 24)"/>`).join('')}
+    <circle cx="24" cy="24" r="15" fill="${ball}" stroke="${LINE}" stroke-width="2.5"/>
+    <path d="M24 24 m-3 0 a3 3 0 1 1 6 0 a6 6 0 1 1 -12 0 a9 9 0 1 1 18 0" fill="none" stroke="${swirl}" stroke-width="2.4"/>`;
   const halo = `<defs><radialGradient id="h"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.5"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient></defs>
     <circle cx="80" cy="80" r="80" fill="url(#h)"/>`;
   return [
     { key: SKIN_TEX.frecciaFenice, width: 100, height: 30, body: arrow },
     { key: SKIN_TEX.pianeta, width: 72, height: 48, body: planet },
     { key: SKIN_TEX.alone, width: 160, height: 160, body: halo },
-    { key: SKIN_TEX.mezzalunaSole, ...sunCrescentSvg() },
-    { key: SKIN_TEX.rotoloSole, width: 48, height: 48, body: sunBall },
+    { key: SKIN_TEX.mezzalunaSole, ...colorCrescentSvg('#D8261C', '#FF6A1C', '#FFD84A', '#B3261A') },
+    { key: SKIN_TEX.rotoloSole, width: 48, height: 48, body: glowBall('#F2511C', '#FFC53A', '#FFF6C2') },
+    { key: SKIN_TEX.mezzalunaImperatore, ...colorCrescentSvg('#7A1040', '#F03A3A', '#FFD23F', '#7A1040') },
+    { key: SKIN_TEX.rotoloImperatore, width: 48, height: 48, body: glowBall('#E0325A', '#FFD23F', '#FFFFFF') },
+    { key: SKIN_TEX.mezzalunaOssidiana, ...colorCrescentSvg('#0B3F6E', '#16B3AE', '#A8FFF4', '#0B3F6E') },
+    { key: SKIN_TEX.rotoloOssidiana, width: 48, height: 48, body: glowBall('#16B3AE', '#16202F', '#6FF5E6') },
+    { key: SKIN_TEX.mezzalunaReale, ...colorCrescentSvg('#0B6E74', '#2EE6D6', '#FFE27A', '#9C5F0A') },
+    { key: SKIN_TEX.rotoloReale, width: 48, height: 48, body: glowBall('#F2B632', '#14A39B', '#FFF0B0') },
   ];
 }

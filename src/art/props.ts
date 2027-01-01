@@ -180,10 +180,10 @@ export function crescentSvg() {
   return { width: C * 2, height: C * 2, body };
 }
 
-/** Il fendente di Anubi Re del Sole: stessa forma e grandezza della mezzaluna, ma di fuoco. */
-export function sunCrescentSvg() {
+/** Il fendente delle skin di Anubi: stessa forma e grandezza della mezzaluna, con altri colori (dall'interno al bordo). */
+export function colorCrescentSvg(inner: string, mid: string, light: string, edge: string) {
   const art = crescentSvg();
-  const colors: [string, string][] = [['stop-color="#F2B632" stop-opacity="0.15"', 'stop-color="#D8261C" stop-opacity="0.25"'], ['stop-color="#F2B632"', 'stop-color="#FF6A1C"'], ['#FFF3C4', '#FFD84A'], [css(PALETTE.oroOmbra), '#B3261A']];
+  const colors: [string, string][] = [['stop-color="#F2B632" stop-opacity="0.15"', `stop-color="${inner}" stop-opacity="0.25"`], ['stop-color="#F2B632"', `stop-color="${mid}"`], ['#FFF3C4', light], [css(PALETTE.oroOmbra), edge]];
   return { ...art, body: colors.reduce((body, [from, to]) => body.replace(from, to), art.body) };
 }
 
