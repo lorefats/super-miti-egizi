@@ -23,7 +23,8 @@ export function makePressable(
   c.on('pointerdown', () => {
     pressed = true;
     base = c.scaleX;
-    c.setScale(base * 0.93);
+    // i pulsanti larghi si stringono meno: se no il bordo scappa da sotto il dito e il tocco si perde
+    c.setScale(base * Math.max(0.93, 1 - 14 / Math.max(w, h)));
   });
   c.on('pointerout', () => {
     if (pressed) c.setScale(base);
