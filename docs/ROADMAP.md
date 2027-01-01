@@ -184,6 +184,10 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 - [x] **17. Colori scuri e Lobby tagliata** (telefono del cugino): il gioco rifiuta la modalità scura forzata e avvisa se il browser
   la usa lo stesso; i menu si riadattano quando lo schermo cambia grandezza. Da provare su un telefono vero
 
+**G — Pass, seconda versione**
+- [x] **18. Pass Normale e Pass Egizio** (scelta del cugino): 35 soglie con gli XP, premi doppi nell'Egizio, passaggio pagando la
+  differenza, nuova skin Anubi d'Ossidiana. Sostituisce il punto 16; dettagli in GAME_DESIGN.md, sezione 23
+
 ## Fase 8 — Un giorno, forse
 In ordine di utilità (dal confronto con i giochi più famosi):
 - [ ] **Comandi spostabili e per mancini:** stick e pulsanti dove sono comodi per ognuno

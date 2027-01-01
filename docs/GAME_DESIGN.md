@@ -151,7 +151,7 @@ cornice dorata attorno all'icona, effetto luminoso sul personaggio in lobby e un
 - **A destra:** grande pulsante **GIOCA** a forma di cartiglio dorato; sopra, la scelta Solo / Duo.
 - **A sinistra:** pila dei sarcofagi da aprire (con numerino), Cammino delle Coppe.
 - **In basso:** barra con Personaggi, Shop, Sarcofagi, Coppe, Missioni, Amici, Impostazioni (icone a geroglifico).
-  "Shop" apre il negozio: sopra le skin (sezione 15), sotto il Pass del Faraone (sezione 23). Un numerino rosso dice quanti premi del Pass aspettano.
+  "Shop" apre il negozio: sopra le skin (sezione 15), sotto il Pass (sezione 23). Un numerino rosso dice quanti premi del Pass aspettano.
   "Amici" apre il multiplayer con gli amici (sezione 13).
 
 ## 9. Rarità dei personaggi
@@ -480,17 +480,17 @@ scarabei d'oro**, mai con soldi veri. Prezzi ed elenco in `src/data/skins.ts`, d
 *Conto dei prezzi:* gli scarabei arrivano dai sarcofagi, uno per ogni vittoria, e in media un sarcofago ne contiene
 circa 66 (chi perde non ne riceve). In più ci sono quelli del Cammino delle Coppe.
 
-**Le prime 10 skin:**
+**Le 12 skin dello Shop** (quelle esclusive del Pass sono nella sezione 23):
 | Rarità | Skin |
 |---|---|
-| Bronzo | Anubi di Rame · Sobek Corallo |
-| Turchese | Bastet Ninja (fascia e mascherina) · Shu Aviatore (casco, occhialoni e sciarpa) |
+| Bronzo | Anubi di Rame · Sobek Corallo · Tefnut Tramonto |
+| Turchese | Bastet Ninja (fascia e mascherina) · Shu Aviatore (casco, occhialoni e sciarpa) · Geb Giardiniere (grembiule e rastrello) |
 | Lapislazzuli | Seth Pirata (cappello, benda e sciabola) · Sekhmet Rockstar (occhiali a stella e chitarra) |
 | Oro | Ammit Regina (corona, mantello e luce d'oro) · Nefti Luna d'Argento (falce di luna e luce azzurra) |
 | Sole | Horus Fenice (ali di fuoco, frecce infuocate) · Khepri Galattico (corazza di stelle, lancia un pianeta) |
 
 - **Schermata Shop:** divisa in due. Sopra le skin con anteprima, rarità e prezzo, in una fila (con le frecce si cambia pagina);
-  sotto, il riquadro grande del Pass del Faraone (sezione 23). Toccandone una si apre la scheda grande con
+  sotto, il riquadro grande del Pass (sezione 23). Toccandone una si apre la scheda grande con
   "Compra", che chiede sempre **conferma**. Se gli scarabei non bastano dice **quanti ne mancano**.
 - **Personaggio bloccato:** la skin si può comprare lo stesso, ma prima un avviso dice che si potrà usare solo
   quando si sblocca quel dio.
@@ -574,28 +574,41 @@ difficile. Due giorni di fila non sono mai le stesse. Esempi: "Gioca 3 partite",
 - Chi giocava già riceve subito quelle che ha meritato (partite, vittorie, coppe, dèi e livelli erano già salvati).
 - Nomi e traguardi in `src/data/medals.ts`. Tutto fa parte del codice di backup.
 
-## 23. Pass del Faraone
-Un percorso di **30 livelli** con un premio ciascuno (Shop → riquadro grande in basso). "Pass del Faraone" è un nome provvisorio.
-- **Si compra una volta sola**, con **6.000 scarabei d'oro**. Mai con soldi veri. Prima di pagare si vedono tutti i premi e il prezzo, e si
-  chiede conferma. Se gli scarabei non bastano, una barra mostra quanti ne mancano.
-- **I livelli avanzano anche prima di comprarlo:** chi lo compra ritira subito i premi dei livelli già raggiunti (uno alla volta o "Ritira tutto").
-- **Non scade mai:** chi gioca poco ci mette di più, ma non perde nulla.
-- **Punti:** 10 per una partita finita (anche con gli amici, non in Allenamento), altri 10 se si vince, 15 per ogni missione del giorno.
-  Uscendo prima si prendono solo i punti delle missioni compiute. Ogni livello costa 120 punti.
-- **Chi giocava già** parte con 10 punti per ogni partita fatta, fino al livello 10 al massimo.
+## 23. Pass
+Un percorso di **35 soglie** con un premio ciascuna, in due versioni (Shop → riquadro grande in basso, sotto le skin).
 
-*Conto del prezzo:* chi vince 1 partita su 4 guadagna in media 32 scarabei a partita, più le missioni (77 al giorno se si fanno tutte e tre).
-Senza spendere altro, 6.000 scarabei sono circa 27 giorni con 5 partite al giorno e 15 con 10. Nel Pass ne tornano indietro circa 1.300.
+| | Pass Normale | Pass Egizio |
+|---|---|---|
+| Prezzo | **6.000** scarabei d'oro | **10.000** scarabei d'oro |
+| Premi | quelli della tabella | quantità **doppie** (anche i sarcofagi); cornici e skin anche nella **versione più bella** |
 
-| Livelli | Premi |
+- **Si compra una volta sola**, mai con soldi veri. Prima si vedono tutti i premi e i prezzi, e si chiede conferma. Se gli scarabei non
+  bastano, una barra mostra quanti ne mancano.
+- **Dal Normale all'Egizio** si passa quando si vuole pagando la differenza (4.000): arriva subito la parte che manca dei premi già
+  ritirati. Alla fine si ha esattamente quello che ha chi compra subito l'Egizio (che riceve anche cornici e skin normali).
+- **XP:** 10 per una partita finita (anche con gli amici, non in Allenamento), altri 10 se si vince, 15 per ogni missione del giorno.
+  Uscendo prima si prendono solo gli XP delle missioni compiute. Una soglia ogni 100 XP: con 5 partite al giorno e le missioni si
+  arriva in fondo in circa 5 settimane.
+- Gli XP **contano anche prima di comprarlo** e si vedono **solo nella schermata del Pass**, mai nella Lobby. Non scade mai.
+- **Chi giocava prima del Pass** parte con 10 XP per ogni partita fatta, al massimo 1.200.
+
+*Conto del prezzo:* chi vince 1 partita su 4 guadagna circa 210 scarabei al giorno con 5 partite e le missioni: 6.000 sono circa 4 settimane,
+10.000 circa 7. Nel Pass ne tornano indietro, sarcofagi compresi, circa 1.900 (Normale) o 3.900 (Egizio): molti meno del prezzo.
+
+| Soglie | Premi del Normale |
 |---|---|
-| 1-10 | Titolo "Amico del Faraone" · Cornice Papiro · 100 scarabei · Effetto Sabbia d'oro · **Skin Tefnut Tramonto** (Bronzo) · Sarcofago di Bronzo · Titolo "Esploratore" · Cornice Scarabeo · Effetto Gocce del Nilo · Sarcofago di Bronzo |
-| 11-20 | Titolo "Re delle Dune" · Cornice Loto · Effetto Petali · Sarcofago d'Oro · **Skin Geb Giardiniere** (Turchese) · Titolo "Custode del Nilo" · 150 scarabei · Cornice Piramide · Effetto Geroglifici · Titolo "Cuore di Leone" |
-| 21-30 | Cornice Occhio di Horus · Titolo "Signore della Tempesta" · Sarcofago d'Oro · Effetto Stelle · **Skin Thoth Inventore** (Lapislazzuli) · Titolo "Leggenda d'Egitto" · 200 scarabei · Cornice del Faraone · Sarcofago del Faraone · **Skin Anubi Re del Sole** (Sole) |
+| 1-10 | 40 scarabei · 30 polvere · **Cornice Papiro** · 50 scarabei · 40 polvere · Sarcofago a sorpresa · 60 scarabei · 50 polvere · 70 scarabei · **Skin Thoth Inventore** |
+| 11-20 | 60 polvere · 80 scarabei · **Cornice Scarabeo** · Sarcofago a sorpresa · 80 polvere · 100 scarabei · 90 polvere · 110 scarabei · **Cornice Occhio di Horus** · Sarcofago a sorpresa |
+| 21-30 | 110 polvere · **Skin Anubi Re del Sole** · 120 scarabei · 120 polvere · 130 scarabei · 140 polvere · Sarcofago a sorpresa · 150 scarabei · **Cornice del Faraone** · 160 polvere |
+| 31-35 | 180 scarabei · 180 polvere · 210 scarabei · **Skin Anubi d'Ossidiana** · **Sarcofago del Faraone** |
 
-- **Skin:** esclusive, nello Shop non si comprano. Si equipaggiano dalla schermata del Pass. **Rà non c'è:** resta solo nel Cammino delle Coppe.
-- **Cornici e titoli:** si vedono nella scheda della Lobby e nel Profilo. Se ne usa uno per tipo.
-- **Effetti dei colpi:** cambiano la scia e lo scoppio, mai il danno. Chi combatte da vicino non ha proiettili: si vede lo scoppio su chi colpisce.
+- **Versioni più belle (Egizio):** Thoth Maestro Inventore, Anubi Imperatore del Sole, **Anubi d'Ossidiana Reale**; cornici Papiro Reale,
+  Scarabeo Reale, Occhio Reale e Gran Faraone.
+- **Skin esclusive:** nello Shop non si comprano. **Rà non c'è:** resta solo nel Cammino delle Coppe.
+- **"I miei oggetti"** (nella schermata del Pass): cornici, titoli ed effetti già presi, da usare o togliere. Se ne usa uno per tipo.
+- **Il primo Pass** ("del Faraone", 30 livelli, una versione sola): chi l'aveva comprato ha il Normale, tiene tutto quello che aveva
+  ritirato (anche titoli, effetti dei colpi e le cornici Loto e Piramide, che non si vincono più) e può ritirare anche i premi nuovi.
+  Le sue skin Tefnut Tramonto e Geb Giardiniere ora si comprano nello Shop.
 - Con gli amici le skin si vedono su tutti i telefoni; cornici, titoli ed effetti per ora solo sul proprio.
-- Fa parte del salvataggio e del codice di backup; i codici fatti prima del Pass funzionano ancora.
-- Prezzo, punti e premi in `src/data/pass.ts`; disegni in `src/art/pass.ts` (cornici), `src/art/shotFx.ts` (effetti) e `src/art/skins.ts`.
+- Fa parte del salvataggio (versione 11) e del codice di backup; i codici fatti prima funzionano ancora.
+- Prezzi, XP e premi in `src/data/pass.ts`; disegni in `src/art/pass.ts` (cornici), `src/art/skins.ts` e `src/art/shotFx.ts` (effetti).
