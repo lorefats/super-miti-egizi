@@ -12,7 +12,7 @@ export interface SvgArt {
 function loadSvg(scene: Phaser.Scene, art: SvgArt): Promise<void> {
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${art.width}" height="${art.height}" ` +
-    `viewBox="0 0 ${art.width} ${art.height}">${art.body}</svg>`;
+    `viewBox="0 0 ${art.width} ${art.height}" style="color-scheme:only light">${art.body}</svg>`;
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {

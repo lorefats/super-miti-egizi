@@ -22,6 +22,7 @@ interface Dialog {
 /** Il riquadro blu con il titolo, la spiegazione e la riga dei pulsanti. Quello che sta in mezzo lo mette chi la apre. */
 function openDialog(titleText: string, hintText: string, content: HTMLElement[]): Dialog {
   const overlay = document.createElement('div');
+  overlay.className = 'finestrella';
   overlay.style.cssText =
     'position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;' +
     `background:rgba(20,33,61,0.75);font-family:${FONT_FAMILY};touch-action:auto;`;
@@ -173,4 +174,24 @@ export function askReplace(opt: { title: string; hint: string; rows: CompareRow[
     dialog.button('Annulla', false, () => close(false));
     dialog.button(opt.confirm, true, () => close(true));
   });
+}
+
+/** Avviso: il browser sta cambiando i colori del gioco. Spiega i passi per spegnere la modalità scura. */
+export function showColorWarning(opt: { steps: string[]; onNever: () => void }): void {
+  const list = document.createElement('div');
+  list.style.cssText =
+    `width:100%;box-sizing:border-box;padding:10px 18px;background:${NIGHT};border-radius:14px;color:#FFFFFF;` +
+    'font-size:19px;line-height:1.45;flex-shrink:0;';
+  opt.steps.forEach((text, i) => {
+    const row = document.createElement('div');
+    row.textContent = `${i + 1}. ${text}`;
+    list.append(row);
+  });
+  const dialog = openDialog('Colori strani?', 'La modalità scura del browser cambia i colori. Puoi giocare lo stesso!', [list]);
+  dialog.button('Non dirlo più', false, () => {
+    opt.onNever();
+    dialog.close();
+  });
+  dialog.button('Dopo', false, () => dialog.close());
+  dialog.button('Ricarica', true, () => location.reload());
 }

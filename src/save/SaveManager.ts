@@ -154,6 +154,8 @@ export interface Settings {
   lessFlashes: boolean;
   /** "Gira schermo": col telefono in verticale il gioco si ruota da solo in orizzontale */
   rotateScreen: boolean;
+  /** "Non dirlo più" nell'avviso sui colori cambiati dal browser */
+  colorWarningOff: boolean;
 }
 
 /** Risultato di una partita, per la schermata Risultati. */
@@ -217,6 +219,7 @@ function emptySave(): SaveData {
       // chi sul telefono ha già scelto "Riduci movimento" parte con meno lampi
       lessFlashes: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
       rotateScreen: false,
+      colorWarningOff: false,
     },
     playerName: '',
     christmas: { season: christmasSeason(), snowballs: 0, claimed: [], snowMap: true },
@@ -277,7 +280,7 @@ function migrate(raw: unknown): SaveData {
       typeof v === 'number' && v >= 0 ? Math.min(VOLUME.steps, Math.round(v)) : old === false ? 0 : VOLUME.normal;
     data.settings.musicVolume = volume(s.musicVolume, s.music);
     data.settings.sfxVolume = volume(s.sfxVolume, s.sound);
-    for (const k of ['vibration', 'lessFlashes', 'rotateScreen'] as const) {
+    for (const k of ['vibration', 'lessFlashes', 'rotateScreen', 'colorWarningOff'] as const) {
       if (typeof s[k] === 'boolean') data.settings[k] = s[k];
     }
   }

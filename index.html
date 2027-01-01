@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <!-- il gioco ha solo i suoi colori: il browser non deve scurirlo da solo ("modalità scura" forzata) -->
+    <meta name="color-scheme" content="only light" />
     <meta name="theme-color" content="#14213D" />
     <link rel="icon" type="image/png" href="/icone/favicon-64.png" />
     <link rel="apple-touch-icon" href="/icone/apple-touch-icon.png" />
@@ -12,6 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Super Miti Egizi</title>
     <style>
+      :root { color-scheme: only light; }
       html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
         background: #E9C46A; touch-action: none; -webkit-user-select: none; user-select: none;
         -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }

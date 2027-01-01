@@ -4,6 +4,7 @@ import { PALETTE, css } from '../art/palette';
 import { TEX, createAllTextures } from '../art';
 import { TEAM_LOGO } from '../data/teamLogo';
 import { hideSplash } from '../ui/splash';
+import { warnIfColorsAltered } from '../ui/forcedDark';
 
 /** Mostra il titolo mentre prepara tutte le immagini del gioco, poi passa al logo del team. */
 export class PreloadScene extends Phaser.Scene {
@@ -38,6 +39,7 @@ export class PreloadScene extends Phaser.Scene {
     await createAllTextures(this);
     // "?partita" (o "?calcio", "?allenamento", "?tutorial") nell'indirizzo salta i loghi e la Lobby (comodo per provare)
     hideSplash();
+    void warnIfColorsAltered();
     const q = new URLSearchParams(location.search);
     this.scene.start(q.has('calcio') ? 'Soccer' : q.has('allenamento') ? 'Training' : q.has('tutorial') ? 'Tutorial' : q.has('partita') ? 'Match' : 'TeamLogo');
   }
