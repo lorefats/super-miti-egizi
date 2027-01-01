@@ -1,34 +1,39 @@
 import Phaser from 'phaser';
 import { TEX } from '../art';
-import { PALETTE } from '../art/palette';
+import { PALETTE, css } from '../art/palette';
 import { FRAME_RADIUS, PASS_TEX } from '../art/pass';
 import { SARC_TINT } from '../art/sarcophagi';
 import { SHOT_FX } from '../art/shotFx';
+import { FONT_FAMILY } from '../config';
 import { getCosmetic, type EffectId, type PassReward } from '../data/pass';
 import { getSarcophagus } from '../data/progression';
-import { SKIN_RARITY_TEXT, getSkin } from '../data/skins';
+import { getSkin } from '../data/skins';
 import { RARITIES } from '../data/characters';
 import { SaveManager } from '../save/SaveManager';
 import { createCharacterPose } from './CharacterPose';
 import { addHead } from './heads';
 
-/** Che cos'è un premio del Pass: il tipo (es. "Cornice"), il nome e una frase che lo spiega. */
-export function describePassReward(r: PassReward): { type: string; name: string; text: string } {
+/** Che cos'è un premio del Pass: il tipo (es. "Cornice") e il nome. */
+export function describePassReward(r: PassReward): { type: string; name: string } {
   switch (r.kind) {
     case 'scarabei':
-      return { type: 'Scarabei', name: `+${r.amount}`, text: "Scarabei d'oro da spendere come vuoi." };
-    case 'sarcofago':
-      return { type: 'Sarcofago', name: getSarcophagus(r.tier).name.replace('Sarcofago ', ''), text: 'Lo apri nella Lobby, insieme agli altri sarcofagi.' };
+      return { type: "Scarabei d'oro", name: `+${r.amount}` };
+    case 'polvere':
+      return { type: 'Polvere di stelle', name: `+${r.amount}` };
+    case 'sarcofago': {
+      const what = r.tier === 'sorpresa' ? 'a sorpresa' : getSarcophagus(r.tier).name.replace('Sarcofago ', '');
+      return r.count > 1 ? { type: 'Sarcofagi', name: `${r.count} ${what}` } : { type: 'Sarcofago', name: what };
+    }
     case 'skin': {
       const skin = getSkin(r.skin)!;
-      return { type: `Skin ${RARITIES[skin.rarity].name}`, name: skin.name, text: SKIN_RARITY_TEXT[skin.rarity] };
+      return { type: `Skin ${RARITIES[skin.rarity].name}`, name: skin.name };
     }
     case 'cornice':
-      return { type: 'Cornice', name: getCosmetic('cornice', r.id)!.name, text: 'Decora il tuo ritratto nella Lobby e nel Profilo.' };
+      return { type: 'Cornice', name: getCosmetic('cornice', r.id)!.name };
     case 'titolo':
-      return { type: 'Titolo', name: getCosmetic('titolo', r.id)!.name, text: 'Si legge sotto il tuo nome, nella Lobby e nel Profilo.' };
+      return { type: 'Titolo', name: getCosmetic('titolo', r.id)!.name };
     case 'effetto':
-      return { type: 'Effetto dei colpi', name: getCosmetic('effetto', r.id)!.name, text: "La scia dei tuoi colpi: cambia l'aspetto, non il danno." };
+      return { type: 'Effetto dei colpi', name: getCosmetic('effetto', r.id)!.name };
   }
 }
 
@@ -39,8 +44,21 @@ export function passRewardIcon(scene: Phaser.Scene, r: PassReward, x: number, y:
     case 'scarabei':
       c.add([scene.add.image(-20, 14, TEX.scarabeo), scene.add.image(22, 14, TEX.scarabeo), scene.add.image(0, -14, TEX.scarabeo).setScale(1.3)]);
       break;
+    case 'polvere':
+      c.add([scene.add.image(-24, 16, TEX.polvereStelle), scene.add.image(24, 16, TEX.polvereStelle), scene.add.image(0, -16, TEX.polvereStelle).setScale(1.3)]);
+      break;
     case 'sarcofago':
-      c.add(scene.add.image(0, 0, TEX.sarcofagoIcona).setScale(1.1).setTint(SARC_TINT[r.tier]));
+      for (let i = 0; i < r.count; i++) {
+        const dx = (i - (r.count - 1) / 2) * 46;
+        const img = scene.add.image(dx, 0, TEX.sarcofagoIcona).setScale(r.count > 1 ? 0.95 : 1.1);
+        if (r.tier !== 'sorpresa') img.setTint(SARC_TINT[r.tier]);
+        c.add(img);
+        // di tipo a caso: un punto di domanda
+        if (r.tier === 'sorpresa') {
+          const q = { fontFamily: FONT_FAMILY, fontSize: '54px', color: '#FFFFFF', stroke: css(PALETTE.bluNotte), strokeThickness: 9 };
+          c.add(scene.add.text(dx, 6, '?', q).setOrigin(0.5));
+        }
+      }
       break;
     case 'skin':
       c.add(createCharacterPose(scene, getSkin(r.skin)!.characterId, 0, 62, 0.18, false, r.skin).container.setScale(0.8));

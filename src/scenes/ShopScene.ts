@@ -6,12 +6,12 @@ import { PALETTE, css } from '../art/palette';
 import { FONT_FAMILY, formatNumber } from '../config';
 import { RARITIES, getRosterEntry } from '../data/characters';
 import { ROAD_CHARACTERS } from '../data/progression';
-import { PASS, PASS_LEVELS, PASS_REWARDS } from '../data/pass';
+import { PASS, PASS_LAST, PASS_STAR, type PassTier } from '../data/pass';
 import { SHOP_SKINS, getSkin, skinPrice, type SkinData } from '../data/skins';
 import { SaveManager } from '../save/SaveManager';
 import { createCharacterPose } from '../ui/CharacterPose';
 import { createGoldButton } from '../ui/GoldButton';
-import { backButton, currencyPill, goTo, makePressable, menuBackground, outlinedText, progressBar, sunRays } from '../ui/MenuKit';
+import { backButton, currencyPill, goTo, makePressable, menuBackground, outlinedText, sunRays } from '../ui/MenuKit';
 import { openModal } from '../ui/Modal';
 import { openSkinPanel } from '../ui/SkinPanel';
 import { showToast } from '../ui/Toast';
@@ -26,7 +26,7 @@ const PASS_H = 304;
 const MARGIN = 16;
 
 /**
- * Shop (sezioni 15 e 23): sopra le skin, sotto il Pass del Faraone. Si paga solo con gli scarabei d'oro.
+ * Shop (sezioni 15 e 23): sopra le skin, sotto il Pass. Si paga solo con gli scarabei d'oro.
  * Toccando una skin si apre la scheda con "Compra" (chiede sempre conferma) oppure "Equipaggia"; se non ci stanno tutte
  * si cambia pagina con le frecce. Toccando il riquadro del Pass si apre la sua schermata.
  */
@@ -74,16 +74,13 @@ export class ShopScene extends Phaser.Scene {
     g.lineStyle(6, PALETTE.oro, 1).strokeRoundedRect(-hw, -hh, w, PASS_H, 28);
     c.add(g);
 
-    // a sinistra il premio più bello
-    const last = PASS_REWARDS[PASS_LEVELS - 1];
-    const star = last.kind === 'skin' ? getSkin(last.skin) : undefined;
-    if (star) {
-      const hx = -hw + 175;
-      const rays = sunRays(this, hx, 0, 135, 0xffd166, 0.4, 12);
-      const pose = createCharacterPose(this, star.characterId, hx, hh - 34, 0.18, false, star.id).container.setScale(1.45);
-      c.add([rays, pose]);
-      this.tweens.add({ targets: rays, angle: 360, duration: 24000, repeat: -1 });
-    }
+    // a sinistra la skin più bella
+    const star = getSkin(PASS_STAR)!;
+    const hx = -hw + 175;
+    const rays = sunRays(this, hx, 0, 135, 0xffd166, 0.4, 12);
+    const pose = createCharacterPose(this, star.characterId, hx, hh - 34, 0.18, false, star.id).container.setScale(1.45);
+    c.add([rays, pose]);
+    this.tweens.add({ targets: rays, angle: 360, duration: 24000, repeat: -1 });
 
     const x = -hw + 372;
     const barW = w - 372 - 340;
@@ -92,30 +89,49 @@ export class ShopScene extends Phaser.Scene {
       if (t.width > barW) t.setScale(barW / t.width);
       c.add(t);
     };
-    const bought = SaveManager.isPassBought();
-    const { level, points } = SaveManager.getPassProgress();
-    write(-hh + 46, PASS.name, 46, css(PALETTE.oro));
-    write(-hh + 92, `${PASS_LEVELS} premi da ritirare · non scade mai`, 25, '#FFFFFF');
-    write(-hh + 140, level >= PASS_LEVELS ? `Livello ${level}: sei in cima!` : `Sei al livello ${level}`, 27, '#FFE9B8');
-    c.add(progressBar(this, x, -hh + 162, barW, 24, level >= PASS_LEVELS ? 1 : points / PASS.pointsPerLevel, PALETTE.turchese));
-
-    // a destra: quanto costa, oppure quanti premi aspettano
-    const bx = hw - 172;
+    const tier = SaveManager.getPassTier();
     const money = SaveManager.getCurrencies().scarabs;
-    const ready = SaveManager.getClaimablePassLevels().length;
-    if (!bought) {
-      const missing = Math.max(0, PASS.price - money);
-      write(-hh + 220, missing ? `Ti mancano ${formatNumber(missing)} scarabei` : 'Hai abbastanza scarabei!', 27, missing ? '#FFFFFF' : '#7CF08A');
-      c.add(progressBar(this, x, -hh + 242, barW, 24, money / PASS.price, PALETTE.oro));
-      c.add(this.add.image(bx - 62, -46, TEX.scarabeo).setScale(1.1));
-      c.add(this.add.text(bx - 26, -46, formatNumber(PASS.price), { fontFamily: FONT_FAMILY, fontSize: '48px', color: css(PALETTE.oro) }).setOrigin(0, 0.5));
-    } else {
-      write(-hh + 230, ready ? 'Ci sono premi da ritirare!' : 'Gioca e fai le missioni per salire', 27, ready ? '#7CF08A' : '#FFFFFF');
-      c.add(this.add.text(bx, -46, ready ? `${ready} ${ready === 1 ? 'premio' : 'premi'}` : 'È tuo!', { fontFamily: FONT_FAMILY, fontSize: '44px', color: ready ? '#7CF08A' : css(PALETTE.oro) }).setOrigin(0.5));
-    }
+    const ready = SaveManager.getClaimablePassSteps().length;
+    write(-hh + 46, tier ? PASS.tiers[tier].name : PASS.name, 46, css(PALETTE.oro));
+    write(-hh + 92, `${PASS_LAST} premi · non scade mai`, 25, '#FFFFFF');
+
+    // le due versioni con il prezzo di adesso (gli XP si vedono solo nella schermata del Pass)
+    (['normale', 'egizio'] as PassTier[]).forEach((t, i) => {
+      const y = -hh + 152 + i * 62;
+      const price = SaveManager.getPassPrice(t);
+      const mine = tier === t;
+      const row = this.add.graphics();
+      row.fillStyle(t === 'egizio' ? 0xf2b632 : 0x2f56b8, t === 'egizio' ? 0.3 : 0.6).fillRoundedRect(x, y - 26, barW, 52, 14);
+      row.lineStyle(3, t === 'egizio' ? PALETTE.oro : 0x8fb4ff, 1).strokeRoundedRect(x, y - 26, barW, 52, 14);
+      c.add(row);
+      c.add(this.add.text(x + 18, y, PASS.tiers[t].name, { fontFamily: FONT_FAMILY, fontSize: '27px', color: '#FFFFFF' }).setOrigin(0, 0.5));
+      const right = mine ? 'È tuo!' : price === null ? 'Compreso' : formatNumber(price);
+      const label = this.add.text(x + barW - 18, y, right, { fontFamily: FONT_FAMILY, fontSize: '27px', color: mine ? '#7CF08A' : css(PALETTE.oro) }).setOrigin(1, 0.5);
+      c.add(label);
+      if (price !== null) c.add(this.add.image(label.x - label.width - 24, y, TEX.scarabeo).setScale(0.62));
+    });
+
+    // a destra: premi da ritirare, oppure quanto manca alla versione più vicina
+    const bx = hw - 172;
+    const next = tier === 'egizio' ? null : SaveManager.getPassPrice(tier ? 'egizio' : 'normale');
+    const missing = next === null ? 0 : next - money;
+    const note = ready
+      ? `${ready} ${ready === 1 ? 'premio' : 'premi'}\nda ritirare!`
+      : next === null
+        ? 'Gioca per\ni prossimi premi'
+        : missing > 0
+          ? `Ti mancano\n${formatNumber(missing)} scarabei`
+          : tier
+            ? 'Puoi passare\nall\'Egizio!'
+            : 'Hai abbastanza\nscarabei!';
+    c.add(
+      this.add
+        .text(bx, -58, note, { fontFamily: FONT_FAMILY, fontSize: '31px', color: ready || (next !== null && missing <= 0) ? '#7CF08A' : '#FFFFFF', align: 'center' })
+        .setOrigin(0.5),
+    );
     const open = () => goTo(this, 'Pass');
     makePressable(c, w, PASS_H, open);
-    c.add(createGoldButton(this, bx, 46, bought ? 'Apri il Pass' : 'Guarda il Pass', open, 290, 92, 36));
+    c.add(createGoldButton(this, bx, 46, tier ? 'Apri il Pass' : 'Guarda il Pass', open, 290, 92, 36));
   }
 
   // ------------------------------------------------------------ griglia

@@ -5,6 +5,7 @@ import { applyVolumes } from '../audio/engine';
 import { refreshMusic } from '../audio/Music';
 import { playSfx, vibrate } from '../audio/Sound';
 import { VOLUME } from '../data/audio';
+import type { PassTier } from '../data/pass';
 import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
 import { GIFT_CODE_MAX_LENGTH } from '../data/gifts';
@@ -19,6 +20,10 @@ const ROW_H = 76;
 const DEPTH = 5000;
 
 type VolumeKey = 'musicVolume' | 'sfxVolume';
+/** Le versioni del Pass in ordine, e come si scrivono nel confronto. */
+const tierRank = (t: PassTier | null) => (t === 'egizio' ? 2 : t === 'normale' ? 1 : 0);
+const tierName = (t: PassTier | null) => (t === 'egizio' ? 'Egizio' : t === 'normale' ? 'Normale' : 'no');
+
 type SwitchKey = 'vibration' | 'lessFlashes' | 'rotateScreen';
 
 const VOLUMES: { key: VolumeKey; label: string }[] = [
@@ -134,7 +139,7 @@ async function restoreBackup(scene: Phaser.Scene, onRestored: () => void): Promi
   const yes = await askReplace({
     title: 'Vuoi sostituire i progressi?',
     hint:
-      then.trophies < now.trophies || then.gods < now.gods || (now.passBought && !then.passBought)
+      then.trophies < now.trophies || then.gods < now.gods || tierRank(then.passTier) < tierRank(now.passTier) || then.passStep < now.passStep
         ? 'Attenzione: nel codice c\'è meno di quello che hai adesso! I progressi di adesso spariscono.'
         : 'I progressi di adesso spariscono e tornano quelli del codice.',
     rows: [
@@ -142,8 +147,8 @@ async function restoreBackup(scene: Phaser.Scene, onRestored: () => void): Promi
       ['Dèi', now.gods, then.gods],
       ['Skin', now.skins, then.skins],
       ['Scarabei d\'oro', now.scarabs, then.scarabs],
-      ['Livello del Pass', now.passLevel, then.passLevel],
-      ['Pass comprato', now.passBought ? 'sì' : 'no', then.passBought ? 'sì' : 'no'],
+      ['Soglia del Pass', now.passStep, then.passStep],
+      ['Pass comprato', tierName(now.passTier), tierName(then.passTier)],
     ],
     confirm: 'Sì, sostituisci',
   });

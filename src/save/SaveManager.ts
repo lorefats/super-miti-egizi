@@ -12,17 +12,20 @@ import { SOCCER } from '../data/soccer';
 import {
   COSMETICS,
   PASS,
-  PASS_LEVELS,
-  PASS_MAX_POINTS,
-  PASS_REWARDS,
+  PASS_LAST,
+  PASS_MAX_XP,
+  PASS_STEPS,
+  PASS_UPGRADE_PRICE,
+  egyptianExtra,
   getCosmetic,
-  passLevel,
-  pointsForPastMatches,
+  passStep,
+  xpForPastMatches,
   type Cosmetic,
   type CosmeticId,
   type CosmeticKind,
   type EffectId,
   type PassReward,
+  type PassTier,
 } from '../data/pass';
 import { getSkin, skinPrice, type Look, type SkinId } from '../data/skins';
 import { GIFT_CODES } from '../data/gifts';
@@ -48,7 +51,7 @@ import {
 } from '../data/progression';
 
 const STORAGE_KEY = 'super-miti-egizi:salvataggio';
-const CURRENT_VERSION = 10;
+const CURRENT_VERSION = 11;
 /** Il personaggio che hanno tutti fin dall'inizio. */
 const STARTER = 'anubi';
 /**
@@ -105,17 +108,18 @@ export interface SaveData {
   godStats: Record<string, GodStats>;
   /** medaglie già vinte: restano anche se poi si perdono coppe */
   medals: MedalId[];
-  /** Pass del Faraone */
+  /** Il Pass */
   pass: PassProgress;
 }
 
 export interface PassProgress {
-  bought: boolean;
-  /** i punti si accumulano anche prima di comprarlo */
+  /** la versione comprata (null = nessuna) */
+  tier: PassTier | null;
+  /** gli XP: si accumulano anche prima di comprarlo */
   points: number;
-  /** livelli di cui si è già ritirato il premio */
+  /** soglie di cui si è già ritirato tutto il premio della propria versione */
   claimed: number[];
-  /** cornici, titoli ed effetti ritirati, e quelli in uso */
+  /** cornici, titoli ed effetti presi, e quelli in uso */
   items: CosmeticId[];
   using: Partial<Record<CosmeticKind, CosmeticId>>;
 }
@@ -175,8 +179,8 @@ export interface MatchReward {
   missions: Mission[];
   /** medaglie vinte con questa partita */
   medals: Medal[];
-  /** livello del Pass raggiunto con questa partita (manca se non si è saliti) */
-  passLevelReached?: number;
+  /** soglia del Pass raggiunta con questa partita (manca se non si è saliti) */
+  passStepReached?: number;
 }
 
 /** Risultato di un tentativo di potenziamento. */
@@ -188,8 +192,8 @@ export interface ProgressSummary {
   gods: number;
   skins: number;
   scarabs: number;
-  passLevel: number;
-  passBought: boolean;
+  passStep: number;
+  passTier: PassTier | null;
 }
 
 /** Cosa c'è in un codice di backup: "sbagliato" = non è un codice intero, "nuovo" = viene da un gioco più nuovo di questo. */
@@ -229,7 +233,7 @@ function emptySave(): SaveData {
     missions: { day: 0, progress: [0, 0, 0] },
     godStats: {},
     medals: [],
-    pass: { bought: false, points: 0, claimed: [], items: [], using: {} },
+    pass: { tier: null, points: 0, claimed: [], items: [], using: {} },
   };
 }
 
@@ -326,18 +330,21 @@ function migrate(raw: unknown): SaveData {
     }
   }
   if (Array.isArray(r.medals)) data.medals = MEDALS.map((m) => m.id).filter((id) => r.medals!.includes(id));
-  // Versione 9 → 10: arriva il Pass (se manca: non comprato, con i punti delle partite già fatte)
+  // Versione 9 → 10: arriva il Pass (se manca: non comprato, con gli XP delle partite già fatte)
   const ps = r.pass;
   if (ps && typeof ps === 'object') {
-    data.pass.bought = ps.bought === true;
-    data.pass.points = Math.min(PASS_MAX_POINTS, count(ps.points));
-    if (Array.isArray(ps.claimed)) data.pass.claimed = [...new Set(ps.claimed.map(Number).filter((l) => Number.isInteger(l) && l >= 1 && l <= PASS_LEVELS))];
+    // Versione 10 → 11: il Pass ha due versioni e premi nuovi. Chi aveva comprato il primo ha il Normale, tiene tutto quello
+    // che aveva ritirato e può prendere anche i premi nuovi: per questo le soglie ritirate ripartono da zero.
+    const firstPass = (ps as { bought?: unknown }).bought === true;
+    data.pass.tier = ps.tier === 'egizio' || ps.tier === 'normale' ? ps.tier : firstPass ? 'normale' : null;
+    data.pass.points = Math.min(PASS_MAX_XP, count(ps.points));
+    if (Array.isArray(ps.claimed) && ps.tier) data.pass.claimed = [...new Set(ps.claimed.map(Number).filter((l) => Number.isInteger(l) && l >= 1 && l <= PASS_LAST))];
     if (Array.isArray(ps.items)) data.pass.items = [...new Set(ps.items.filter((i) => typeof i === 'string'))];
     for (const kind of Object.keys(COSMETICS) as CosmeticKind[]) {
       const id = ps.using?.[kind];
       if (id && data.pass.items.includes(id)) data.pass.using[kind] = id;
     }
-  } else data.pass.points = pointsForPastMatches(data.stats.matches);
+  } else data.pass.points = xpForPastMatches(data.stats.matches);
   if (r.mode === 'duo' || r.mode === 'calcio' || r.mode === 'allenamento') data.mode = r.mode;
   const sel = r.selectedCharacter;
   if (typeof sel === 'string' && data.unlocked.includes(sel) && isPlayable(sel)) data.selectedCharacter = sel;
@@ -350,8 +357,8 @@ function summaryOf(d: SaveData): ProgressSummary {
     gods: d.unlocked.length,
     skins: d.skins.owned.length,
     scarabs: d.scarabs,
-    passLevel: passLevel(d.pass.points),
-    passBought: d.pass.bought,
+    passStep: passStep(d.pass.points),
+    passTier: d.pass.tier,
   };
 }
 
@@ -565,51 +572,78 @@ class SaveManagerImpl {
     this.save();
   }
 
-  // ------------------------------------------------------------ Pass del Faraone
+  // ------------------------------------------------------------ Pass
 
-  isPassBought(): boolean {
-    return this.data.pass.bought;
+  /** La versione del Pass che si ha (null = nessuna). */
+  getPassTier(): PassTier | null {
+    return this.data.pass.tier;
   }
 
-  /** Livello raggiunto e punti fatti verso quello dopo. */
-  getPassProgress(): { level: number; points: number } {
+  /** Soglia raggiunta e XP fatti verso quella dopo. */
+  getPassProgress(): { step: number; xp: number } {
     const { points } = this.data.pass;
-    const level = passLevel(points);
-    return { level, points: points - level * PASS.pointsPerLevel };
+    const step = passStep(points);
+    return { step, xp: points - step * PASS.xpPerStep };
   }
 
-  isPassClaimed(level: number): boolean {
-    return this.data.pass.claimed.includes(level);
+  isPassClaimed(step: number): boolean {
+    return this.data.pass.claimed.includes(step);
   }
 
-  /** I livelli raggiunti con il premio ancora da ritirare (nessuno, se il Pass non è comprato). */
-  getClaimablePassLevels(): number[] {
-    if (!this.data.pass.bought) return [];
-    return PASS_REWARDS.map((_, i) => i + 1).filter((l) => l <= passLevel(this.data.pass.points) && !this.isPassClaimed(l));
+  /** Le soglie raggiunte con il premio ancora da ritirare (nessuna, se il Pass non è comprato). */
+  getClaimablePassSteps(): number[] {
+    if (!this.data.pass.tier) return [];
+    return PASS_STEPS.map((_, i) => i + 1).filter((n) => n <= passStep(this.data.pass.points) && !this.isPassClaimed(n));
   }
 
-  /** Compra il Pass, una volta sola. */
-  buyPass(): BuyResult {
-    if (this.data.pass.bought) return 'gia';
-    if (this.data.scarabs < PASS.price) return 'scarabei';
-    this.data.scarabs -= PASS.price;
-    this.data.pass.bought = true;
+  /** Quanto costa adesso una versione: chi ha il Normale paga l'Egizio solo la differenza. Null se ce l'ha già. */
+  getPassPrice(tier: PassTier): number | null {
+    const mine = this.data.pass.tier;
+    if (!mine) return PASS.tiers[tier].price;
+    return mine === 'normale' && tier === 'egizio' ? PASS_UPGRADE_PRICE : null;
+  }
+
+  /**
+   * Compra una versione del Pass, o passa dal Normale all'Egizio. In questo caso dà subito la parte che manca dei premi
+   * già ritirati, e la restituisce in `extras`.
+   */
+  buyPass(tier: PassTier): { result: BuyResult; extras: PassReward[] } {
+    const price = this.getPassPrice(tier);
+    if (price === null) return { result: 'gia', extras: [] };
+    if (this.data.scarabs < price) return { result: 'scarabei', extras: [] };
+    this.data.scarabs -= price;
+    this.data.pass.tier = tier;
+    const extras = this.data.pass.claimed.map((n) => egyptianExtra(PASS_STEPS[n - 1]));
+    for (const r of extras) this.givePassReward(r);
     this.save();
-    return 'ok';
+    return { result: 'ok', extras };
   }
 
-  /** Ritira il premio di un livello. Null se non è ancora da ritirare. */
-  claimPassReward(level: number): PassReward | null {
-    if (!this.getClaimablePassLevels().includes(level)) return null;
-    const r = PASS_REWARDS[level - 1];
+  /** Ritira il premio di una soglia e dice cosa si è ricevuto. Null se non è ancora da ritirare. */
+  claimPassReward(n: number): PassReward[] | null {
+    if (!this.getClaimablePassSteps().includes(n)) return null;
+    const step = PASS_STEPS[n - 1];
+    const rewards = this.data.pass.tier === 'egizio' ? [step.reward, egyptianExtra(step)] : [step.reward];
+    for (const r of rewards) this.givePassReward(r);
+    this.data.pass.claimed.push(n);
+    this.save();
+    return rewards;
+  }
+
+  private givePassReward(r: PassReward): void {
     if (r.kind === 'scarabei') this.data.scarabs += r.amount;
-    else if (r.kind === 'sarcofago') this.data.sarcophagusQueue.push(r.tier);
-    else if (r.kind === 'skin') {
+    else if (r.kind === 'polvere') this.data.stardust += r.amount;
+    else if (r.kind === 'sarcofago') {
+      if (r.tier === 'sorpresa') this.data.pendingSarcophagi += r.count;
+      else for (let i = 0; i < r.count; i++) this.data.sarcophagusQueue.push(r.tier);
+    } else if (r.kind === 'skin') {
       if (!this.isSkinOwned(r.skin)) this.data.skins.owned.push(r.skin);
     } else if (!this.data.pass.items.includes(r.id)) this.data.pass.items.push(r.id);
-    this.data.pass.claimed.push(level);
-    this.save();
-    return r;
+  }
+
+  /** Cornici, titoli ed effetti che si possiedono. */
+  getCosmetics(): readonly CosmeticId[] {
+    return this.data.pass.items;
   }
 
   /** La cornice, il titolo o l'effetto in uso (se ce n'è uno). */
@@ -630,13 +664,13 @@ class SaveManagerImpl {
     this.save();
   }
 
-  /** Punti di una partita per il Pass. Restituisce il livello nuovo, se si è saliti. */
+  /** XP di una partita per il Pass. Restituisce la soglia nuova, se si è saliti. */
   private advancePass(d: MatchDeeds, missionsDone: number): number | undefined {
     const pass = this.data.pass;
-    const before = passLevel(pass.points);
-    const played = d.quit ? 0 : PASS.points.match + (d.place === 1 ? PASS.points.victory : 0);
-    pass.points = Math.min(PASS_MAX_POINTS, pass.points + played + missionsDone * PASS.points.mission);
-    const after = passLevel(pass.points);
+    const before = passStep(pass.points);
+    const played = d.quit ? 0 : PASS.xp.match + (d.place === 1 ? PASS.xp.victory : 0);
+    pass.points = Math.min(PASS_MAX_XP, pass.points + played + missionsDone * PASS.xp.mission);
+    const after = passStep(pass.points);
     return after > before ? after : undefined;
   }
 
@@ -853,7 +887,7 @@ class SaveManagerImpl {
     return fresh;
   }
 
-  /** Registra la fine di una partita: dà coppe, premio per il posto, missioni, punti del Pass e medaglie, e salva subito. */
+  /** Registra la fine di una partita: dà coppe, premio per il posto, missioni, XP del Pass e medaglie, e salva subito. */
   recordMatch(characterId: string, deeds: MatchDeeds): MatchReward {
     const { place, mode } = deeds;
     const c = this.character(characterId);
@@ -868,7 +902,7 @@ class SaveManagerImpl {
     else if (prize.sarcophagus) this.data.sarcophagusQueue.push(prize.sarcophagus);
     this.data.scarabs += prize.scarabs ?? 0;
     const missions = this.advanceMissions(deeds);
-    const passLevelReached = this.advancePass(deeds, missions.length);
+    const passStepReached = this.advancePass(deeds, missions.length);
     this.addToGodStats(characterId, deeds);
     const medals = this.collectNewMedals();
     this.save();
@@ -883,7 +917,7 @@ class SaveManagerImpl {
       prestigeReached: !hadPrestige && this.hasPrestige(characterId),
       missions,
       medals,
-      passLevelReached,
+      passStepReached,
     };
   }
 

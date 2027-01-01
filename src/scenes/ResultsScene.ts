@@ -204,7 +204,7 @@ export class ResultsScene extends Phaser.Scene {
     // per sicurezza il pulsante compare comunque
     this.time.delayedCall(4500, showButton);
 
-    if (d.missions.length || d.medals.length || d.passLevelReached) this.showNews(W, d.missions, d.medals, d.passLevelReached);
+    if (d.missions.length || d.medals.length || d.passStepReached) this.showNews(W, d.missions, d.medals, d.passStepReached);
 
     // Evento di Natale: palle di neve prese e (se si è arrivati a un traguardo) il regalo
     if (d.snowballs !== undefined) {
@@ -214,9 +214,9 @@ export class ResultsScene extends Phaser.Scene {
     }
   }
 
-  /** In alto a destra: missioni compiute (gli scarabei sono già arrivati), livello del Pass e medaglie vinte con questa partita. */
-  private showNews(W: number, missions: Mission[], medals: Medal[], passLevel?: number): void {
-    const lines = [...missions.map((m) => [m.text, `+${m.scarabs}`]), ...(passLevel ? [[`Pass: sei al livello ${passLevel}!`, '']] : []), ...medals.map((m) => [`Medaglia: ${m.name}`, ''])].slice(0, 5);
+  /** In alto a destra: missioni compiute (gli scarabei sono già arrivati), soglia del Pass e medaglie vinte con questa partita. */
+  private showNews(W: number, missions: Mission[], medals: Medal[], passStep?: number): void {
+    const lines = [...missions.map((m) => [m.text, `+${m.scarabs}`]), ...(passStep ? [[`Pass: soglia ${passStep} sbloccata!`, '']] : []), ...medals.map((m) => [`Medaglia: ${m.name}`, ''])].slice(0, 5);
     const w = 360;
     const h = 46 + lines.length * 26;
     const c = this.add.container(W - 24, 24);
@@ -228,7 +228,7 @@ export class ResultsScene extends Phaser.Scene {
       const t = this.add.text(right ? -18 : -w + 18, y, text, { fontFamily: FONT_FAMILY, fontSize: `${size}px`, color }).setOrigin(right ? 1 : 0, 0.5);
       c.add(right ? t : t.setScale(Math.min(1, (w - 90) / t.width)));
     };
-    const title = !missions.length && !medals.length ? 'Livello nuovo!' : !missions.length && !passLevel ? 'Nuova medaglia!' : !missions.length || medals.length ? 'Evviva!' : missions.length > 1 ? 'Missioni compiute!' : 'Missione compiuta!';
+    const title = !missions.length && !medals.length ? 'Nuova soglia!' : !missions.length && !passStep ? 'Nuova medaglia!' : !missions.length || medals.length ? 'Evviva!' : missions.length > 1 ? 'Missioni compiute!' : 'Missione compiuta!';
     line(23, title, 26, '#7CF08A');
     c.add(this.add.image(-34, 23, missions.length ? TEX.scarabeo : TEX.coppa).setScale(0.45));
     lines.forEach(([text, right], i) => {
