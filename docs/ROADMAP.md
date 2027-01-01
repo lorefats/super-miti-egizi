@@ -180,6 +180,10 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 - [x] **16. Pass del Faraone** (richiesta del cugino): Shop diviso in skin e Pass, 30 livelli che avanzano giocando, 6.000 scarabei,
   premi estetici con 4 skin esclusive, non scade mai. Dettagli in GAME_DESIGN.md, sezione 23
 
+**F — Correzioni**
+- [x] **17. Colori scuri e Lobby tagliata** (telefono del cugino): il gioco rifiuta la modalità scura forzata e avvisa se il browser
+  la usa lo stesso; i menu si riadattano quando lo schermo cambia grandezza. Da provare su un telefono vero
+
 ## Fase 8 — Un giorno, forse
 In ordine di utilità (dal confronto con i giochi più famosi):
 - [ ] **Comandi spostabili e per mancini:** stick e pulsanti dove sono comodi per ognuno

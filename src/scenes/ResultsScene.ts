@@ -17,6 +17,7 @@ import { addChristmasLook } from '../ui/ChristmasLook';
 import { SaveManager } from '../save/SaveManager';
 import type { MatchSummary } from './matchSummary';
 import { flashScreen } from '../ui/screenFx';
+import { fitToScreen, screenSize } from '../ui/fitScreen';
 
 /** Il mio risultato. `playerCount` = giocatori (Solo) o squadre (Duo). `score` = gol (tuoi, loro) nel Calcio. */
 export type MatchResult = MatchReward & {
@@ -63,7 +64,8 @@ export class ResultsScene extends Phaser.Scene {
 
   create(): void {
     startMenuMusic();
-    const { width: W, height: H } = this.scale;
+    fitToScreen(this);
+    const { width: W, height: H } = screenSize(this);
     const d = this.result;
     const victory = d.place === 1;
     this.cameras.main.fadeIn(300, 20, 33, 61);
@@ -260,7 +262,7 @@ export class ResultsScene extends Phaser.Scene {
   private showChristmasPrizes(prizes: ChristmasPrize[]): void {
     const prize = prizes[0];
     if (!prize) return;
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     const parts: Phaser.GameObjects.GameObject[] = [];
     const dim = this.add.rectangle(0, 0, W, H, PALETTE.bluNotte, 0.75).setOrigin(0).setDepth(9000).setInteractive();
     parts.push(dim);

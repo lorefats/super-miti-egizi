@@ -19,6 +19,7 @@ import { createCharacterPose } from '../ui/CharacterPose';
 import { backButton, currencyPill, goTo, makePressable, menuBackground, outlinedText, sparkBurst } from '../ui/MenuKit';
 import { showToast } from '../ui/Toast';
 import { flashScreen } from '../ui/screenFx';
+import { fitToScreen, screenSize } from '../ui/fitScreen';
 
 const COLS = 8;
 const CARD_W = 136;
@@ -43,7 +44,8 @@ export class CharactersScene extends Phaser.Scene {
 
   create(): void {
     startMenuMusic();
-    const { width: W, height: H } = this.scale;
+    fitToScreen(this, () => this.scene.restart({}));
+    const { width: W, height: H } = screenSize(this);
     this.grid = undefined;
     this.panel = undefined;
     this.cameras.main.fadeIn(250, 20, 33, 61);
@@ -71,7 +73,7 @@ export class CharactersScene extends Phaser.Scene {
 
   private buildGrid(): void {
     this.grid?.destroy();
-    const { width: W } = this.scale;
+    const { width: W } = screenSize(this);
     const totalW = COLS * CARD_W + (COLS - 1) * GAP;
     const left = W / 2 - totalW / 2 + CARD_W / 2;
     const top = 110 + CARD_H / 2;
@@ -176,7 +178,7 @@ export class CharactersScene extends Phaser.Scene {
 
   private openPanel(id: string, celebrate = false): void {
     this.panel?.destroy();
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     const entry = ROSTER.find((c) => c.id === id)!;
     const rarity = RARITIES[entry.rarity];
     const locked = !SaveManager.isUnlocked(id);

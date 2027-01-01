@@ -5,6 +5,7 @@ import { FONT_FAMILY } from '../config';
 import { CHRISTMAS_REWARDS, SNOWBALLS } from '../data/natale';
 import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
+import { screenSize } from './fitScreen';
 
 const PANEL_W = 760;
 const PANEL_H = 520;
@@ -15,7 +16,7 @@ const DEPTH = 5000;
  * (quelli presi hanno la spunta) e quante palle di neve mancano al prossimo.
  */
 export function showChristmasPanel(scene: Phaser.Scene): void {
-  const { width: W, height: H } = scene.scale;
+  const { width: W, height: H } = screenSize(scene);
   const parts: Phaser.GameObjects.GameObject[] = [];
   const text = (x: number, y: number, t: string, size: number, color = '#FFFFFF', stroke = 0) =>
     scene.add

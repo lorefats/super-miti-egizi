@@ -6,6 +6,7 @@ import type { MedalId } from '../data/medals';
 import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
 import { makePressable, outlinedText } from './MenuKit';
+import { screenSize } from './fitScreen';
 
 const PANEL_W = 960;
 const PANEL_H = 610;
@@ -30,7 +31,7 @@ const ICONS: Record<MedalId, string> = {
 
 /** Le medaglie: d'oro quelle vinte, grigie le altre con quanto manca. Toccandone una si legge come si vince. */
 export function showMedalsPanel(scene: Phaser.Scene): void {
-  const { width: W, height: H } = scene.scale;
+  const { width: W, height: H } = screenSize(scene);
   const dim = scene.add.rectangle(0, 0, W, H, PALETTE.bluNotte, 0.65).setOrigin(0).setDepth(DEPTH).setInteractive();
   const box = scene.add.container(W / 2, H / 2).setDepth(DEPTH + 1);
   const text = (x: number, y: number, t: string, size: number, color = '#FFFFFF') =>

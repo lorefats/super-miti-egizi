@@ -12,6 +12,7 @@ import { goTo, makePressable, outlinedText } from './MenuKit';
 import { askReplace, askText, showTextToCopy } from './TextDialog';
 import { applyScreenRotation } from './screenRotation';
 import { showToast } from './Toast';
+import { screenSize } from './fitScreen';
 
 const COLUMN_W = 420;
 const ROW_H = 76;
@@ -43,7 +44,7 @@ interface SettingsCallbacks {
  * Senza `callbacks` (dal menu di pausa della partita) c'è solo la colonna di sinistra, senza "Gira schermo".
  */
 export function showSettingsPanel(scene: Phaser.Scene, callbacks?: SettingsCallbacks, onClose?: () => void): void {
-  const { width: W, height: H } = scene.scale;
+  const { width: W, height: H } = screenSize(scene);
   const parts: Phaser.GameObjects.GameObject[] = [];
   const switches = callbacks ? SWITCHES : SWITCHES.filter((s) => s.key !== 'rotateScreen');
   const rows = VOLUMES.length + switches.length;

@@ -20,6 +20,7 @@ import { LIGHT_COLORS } from '../art/christmas';
 import { addChristmasLook } from '../ui/ChristmasLook';
 import { showChristmasPanel } from '../ui/ChristmasPanel';
 import { showMissionsPanel } from '../ui/MissionsPanel';
+import { fitToScreen, screenSize } from '../ui/fitScreen';
 
 const TIMES: TimeOfDay[] = ['alba', 'giorno', 'tramonto', 'notte'];
 /** Metà larghezza dell'apertura del tempio da cui si vedono le piramidi. */
@@ -57,8 +58,9 @@ export class LobbyScene extends Phaser.Scene {
 
   create(): void {
     startMenuMusic();
+    fitToScreen(this, () => this.scene.restart({}));
     this.leaving = false;
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     fullscreenOnFirstTap(this);
     this.cameras.main.fadeIn(300, 20, 33, 61);
 
@@ -298,7 +300,7 @@ export class LobbyScene extends Phaser.Scene {
   /** In alto: a sinistra la scheda del giocatore (Profilo), a destra coppe totali, scarabei e polvere di stelle. */
   private drawTopBar(): void {
     new ProfileCard(this, 16, 14);
-    const W = this.scale.width;
+    const W = screenSize(this).width;
     const money = SaveManager.getCurrencies();
     const items: [string, number, number][] = [
       [TEX.coppa, SaveManager.getTotalTrophies(), 0.62],

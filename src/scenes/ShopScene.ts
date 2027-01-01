@@ -15,6 +15,7 @@ import { backButton, currencyPill, goTo, makePressable, menuBackground, outlined
 import { openModal } from '../ui/Modal';
 import { openSkinPanel } from '../ui/SkinPanel';
 import { showToast } from '../ui/Toast';
+import { fitToScreen, screenSize } from '../ui/fitScreen';
 
 const CARD_W = 214;
 const CARD_H = 282;
@@ -41,7 +42,8 @@ export class ShopScene extends Phaser.Scene {
 
   create(): void {
     startMenuMusic();
-    const { width: W, height: H } = this.scale;
+    fitToScreen(this, () => this.scene.restart({}));
+    const { width: W, height: H } = screenSize(this);
     this.page = 0;
     this.grid = undefined;
     this.panel = undefined;
@@ -60,7 +62,7 @@ export class ShopScene extends Phaser.Scene {
   // ------------------------------------------------------------ riquadro del Pass
 
   private buildPassBox(): void {
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     const w = Math.min(1240, W - 40);
     const hw = w / 2;
     const hh = PASS_H / 2;
@@ -120,7 +122,7 @@ export class ShopScene extends Phaser.Scene {
 
   private buildGrid(): void {
     this.grid?.destroy();
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     const grid = (this.grid = this.add.container(0, 0));
     // quante ce ne stanno: una fila sola sui telefoni, di più sui tablet
     const cols = Math.max(1, Math.floor((W - 146 + GAP) / (CARD_W + GAP)));

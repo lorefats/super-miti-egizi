@@ -12,6 +12,7 @@ import { createCharacterPose } from '../ui/CharacterPose';
 import { backButton, currencyPill, goTo, makePressable, outlinedText, sparkBurst, sunRays } from '../ui/MenuKit';
 import { showToast } from '../ui/Toast';
 import { flashScreen } from '../ui/screenFx';
+import { fitToScreen, screenSize } from '../ui/fitScreen';
 
 /** Distanza tra due tappe e margini della strada (pixel). */
 const STEP_GAP = 250;
@@ -44,7 +45,8 @@ export class TrophyRoadScene extends Phaser.Scene {
 
   create(): void {
     startMenuMusic();
-    const { width: W, height: H } = this.scale;
+    fitToScreen(this, () => this.scene.restart({}), () => !this.busy);
+    const { width: W, height: H } = screenSize(this);
     this.busy = false;
     this.velocity = 0;
     this.dragging = false;
@@ -146,7 +148,7 @@ export class TrophyRoadScene extends Phaser.Scene {
     for (let x = 30; x < w; x += 46) g.fillEllipse(x, roadY + 20 + ((x / 46) % 2 ? 14 : -10), 14, 8);
     r.add(g);
     // sotto la strada: papiri, palme e sassi (la sabbia non resta vuota)
-    const bottom = this.scale.height;
+    const bottom = screenSize(this).height;
     for (let x = 60, i = 0; x < w; x += 170, i++) {
       const y = roadY + 190 + ((i * 37) % 3) * 22;
       if (y > bottom - 10) continue;
@@ -354,7 +356,7 @@ export class TrophyRoadScene extends Phaser.Scene {
   /** Ridisegna la strada (dopo aver preso un premio) restando nello stesso punto. */
   private rebuild(): void {
     this.road.removeAll(true);
-    this.buildRoad(this.scale.height);
+    this.buildRoad(screenSize(this).height);
     this.busy = false;
   }
 
@@ -364,7 +366,7 @@ export class TrophyRoadScene extends Phaser.Scene {
   private sunrise(characterId: string, test: boolean): void {
     this.busy = true;
     this.time.delayedCall(600, () => playSfx('victory'));
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     const entry = getRosterEntry(characterId);
     const layer = this.add.container(0, 0).setDepth(2000);
     const night = this.add.rectangle(0, 0, W, H, 0x050914, 0).setOrigin(0).setInteractive();

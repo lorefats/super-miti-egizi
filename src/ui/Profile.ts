@@ -10,6 +10,7 @@ import { createGoldButton } from './GoldButton';
 import { makePressable } from './MenuKit';
 import { showMedalsPanel } from './MedalsPanel';
 import { askPlayerName } from './TextDialog';
+import { screenSize } from './fitScreen';
 
 const CARD_W = 350;
 const CARD_H = 122;
@@ -132,7 +133,7 @@ export class ProfileCard {
  * e quelli più vicini al prestigio con la loro barra. `onChange` = il nome è cambiato.
  */
 export function showProfilePanel(scene: Phaser.Scene, onChange: () => void): void {
-  const { width: W, height: H } = scene.scale;
+  const { width: W, height: H } = screenSize(scene);
   let parts: Phaser.GameObjects.GameObject[] = [];
   const dim = scene.add.rectangle(0, 0, W, H, PALETTE.bluNotte, 0.65).setOrigin(0).setDepth(DEPTH).setInteractive();
   const scale = Math.min(1, (W - 30) / PANEL_W, (H - 30) / PANEL_H);

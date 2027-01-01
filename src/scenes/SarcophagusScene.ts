@@ -12,6 +12,7 @@ import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from '../ui/GoldButton';
 import { outlinedText } from '../ui/MenuKit';
 import { flashScreen, shakeScreen } from '../ui/screenFx';
+import { fitToScreen, screenSize } from '../ui/fitScreen';
 
 /** Disegni e colori di ogni tipo di sarcofago. Il Faraone usa il sarcofago del logo (sogghigna). */
 const LOOK: Record<SarcophagusTier, { case: string; lid: string; glow: number; title: string }> = {
@@ -74,7 +75,8 @@ export class SarcophagusScene extends Phaser.Scene {
 
   create(): void {
     startMenuMusic();
-    const { width: W, height: H } = this.scale;
+    fitToScreen(this);
+    const { width: W, height: H } = screenSize(this);
     const test = this.forcedTier !== undefined;
     const before = SaveManager.getCurrencies();
     // prima i sarcofagi di tipo già deciso (Cammino delle Coppe, 2° posto), poi quelli a sorpresa
@@ -299,7 +301,7 @@ export class SarcophagusScene extends Phaser.Scene {
     }
     this.state = 'busy';
     playSfx(r.pill < 0 ? 'victory' : 'reward');
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     const rx = Math.min(W * 0.76, W / 2 + 360);
     const ry = H * 0.5;
     const fromX = this.sarc.x;
@@ -429,7 +431,7 @@ export class SarcophagusScene extends Phaser.Scene {
   /** Riepilogo dei premi, con "Apri il prossimo" se nella pila ce ne sono altri. */
   private showSummary(): void {
     this.state = 'done';
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     const rx = Math.min(W * 0.76, W / 2 + 360);
     const box = this.add.container(rx, H * 0.36).setScale(0);
     const g = this.add.graphics();

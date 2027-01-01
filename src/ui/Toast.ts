@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { DEPTH, FONT_FAMILY } from '../config';
 import { PALETTE } from '../art/palette';
+import { screenSize } from './fitScreen';
 
 /** Messaggio breve in alto che sparisce da solo (es. "Arriva presto!"). Uno alla volta. */
 export function showToast(scene: Phaser.Scene, message: string, seconds = 1.5): void {
   const old = scene.children.getByName('toast');
   old?.destroy();
-  const { width } = scene.scale;
+  const { width } = screenSize(scene);
   const text = scene.add
     .text(0, 0, message, { fontFamily: FONT_FAMILY, fontSize: '30px', color: '#FFFFFF', align: 'center' })
     .setOrigin(0.5);

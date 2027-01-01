@@ -10,6 +10,7 @@ import { showToast } from '../ui/Toast';
 import { askInstall, canOfferInstall } from '../pwa/install';
 import { SaveManager } from '../save/SaveManager';
 import { shakeScreen } from '../ui/screenFx';
+import { fitToScreen, screenSize } from '../ui/fitScreen';
 
 /**
  * Schermata iniziale con il logo (sezione 1): il sarcofago cade giù, socchiude il coperchio
@@ -29,8 +30,9 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     startMenuMusic();
+    fitToScreen(this, () => this.scene.restart({}));
     this.leaving = false;
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     fullscreenOnFirstTap(this);
     this.cameras.main.fadeIn(300, 20, 33, 61);
 
@@ -118,7 +120,7 @@ export class TitleScene extends Phaser.Scene {
   /** Pulsante in alto a destra per installare il gioco sulla Home del telefono. */
   private addInstallButton(): void {
     if (this.installBtn || this.leaving || !canOfferInstall()) return;
-    const W = this.scale.width;
+    const W = screenSize(this).width;
     this.installBtn = createGoldButton(this, W - 190, 56, 'Metti sul telefono', () => void this.install(), 330, 64, 28);
     this.installBtn.setAlpha(0);
     this.tweens.add({ targets: this.installBtn, alpha: 1, duration: 300 });

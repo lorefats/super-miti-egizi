@@ -14,6 +14,7 @@ import type { FriendsMode, Member } from '../net/protocol';
 import { createGoldButton } from '../ui/GoldButton';
 import { backButton, goTo, makePressable, outlinedText } from '../ui/MenuKit';
 import { showToast } from '../ui/Toast';
+import { fitToScreen, screenSize } from '../ui/fitScreen';
 
 type View = 'scelta' | 'codice' | 'collegamento' | 'stanza';
 
@@ -34,9 +35,18 @@ export class FriendsScene extends Phaser.Scene {
     super('Friends');
   }
 
-  create(): void {
+  create(data: { typed?: string } = {}): void {
     startMenuMusic();
-    const { width: W, height: H } = this.scale;
+    // mentre ci si collega non si può ripartire; negli altri casi la stanza aperta e le cifre scritte restano
+    fitToScreen(
+      this,
+      () => {
+        this.goingToMatch = true; // la stanza non va chiusa
+        this.scene.restart(this.view === 'codice' ? { typed: this.typed } : {});
+      },
+      () => this.view !== 'collegamento' && !(this.view === 'codice' && this.typed.length === NET.codeDigits),
+    );
+    const { width: W, height: H } = screenSize(this);
     this.goingToMatch = false;
     this.unsubscribe = [];
     this.cameras.main.fadeIn(250, 20, 33, 61);
@@ -56,7 +66,10 @@ export class FriendsScene extends Phaser.Scene {
     // si torna qui con una stanza ancora aperta (per esempio dopo l'Allenamento con gli amici)
     const s = getSession();
     if (s && !s.closed) this.enterRoom(s);
-    else this.show('scelta');
+    else if (data.typed !== undefined) {
+      this.typed = data.typed;
+      this.show('codice');
+    } else this.show('scelta');
   }
 
   private me(): Me {
@@ -73,7 +86,7 @@ export class FriendsScene extends Phaser.Scene {
     this.view = view;
     this.ui.removeAll(true);
     this.codeText = null;
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     if (view === 'scelta') {
       this.ui.add(createGoldButton(this, W / 2, H * 0.4, 'Crea una stanza', () => void this.createRoom(), 420, 96, 40));
       this.ui.add(createGoldButton(this, W / 2, H * 0.4 + 130, 'Entra con il codice', () => this.startTyping(), 420, 96, 40));
@@ -91,7 +104,7 @@ export class FriendsScene extends Phaser.Scene {
 
   /** Il tastierino con le cifre: quando si scrive l'ultima cifra si entra da soli. */
   private drawKeypad(): void {
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     this.ui.add(outlinedText(this, W * 0.27, H * 0.3, 'Scrivi il codice\ndella stanza', 38));
     this.codeText = outlinedText(this, W * 0.27, H * 0.55, '', 96, css(PALETTE.oro));
     this.ui.add(this.codeText);
@@ -216,7 +229,7 @@ export class FriendsScene extends Phaser.Scene {
   private drawRoom(s: NetSession): void {
     this.view = 'stanza';
     this.ui.removeAll(true);
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     const mode = s.choice.mode;
     this.ui.add(outlinedText(this, W / 2, 112, s.isHost ? 'Codice della stanza: dillo ai tuoi amici!' : 'Sei nella stanza', 26));
     this.ui.add(outlinedText(this, W / 2, 168, s.code.split('').join(' '), 72, css(PALETTE.oro)));

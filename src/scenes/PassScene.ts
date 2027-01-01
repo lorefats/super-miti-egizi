@@ -16,6 +16,7 @@ import { describePassReward, passRewardIcon } from '../ui/PassReward';
 import { openSkinPanel } from '../ui/SkinPanel';
 import { showToast } from '../ui/Toast';
 import { flashScreen } from '../ui/screenFx';
+import { fitToScreen, screenSize } from '../ui/fitScreen';
 
 const CARD_W = 196;
 const CARD_H = 326;
@@ -51,7 +52,8 @@ export class PassScene extends Phaser.Scene {
 
   create(): void {
     startMenuMusic();
-    const { width: W, height: H } = this.scale;
+    fitToScreen(this, () => this.scene.restart({}));
+    const { width: W, height: H } = screenSize(this);
     this.panel = undefined;
     this.bottom = undefined;
     this.dragging = false;
@@ -110,7 +112,7 @@ export class PassScene extends Phaser.Scene {
 
   private buildStrip(): void {
     this.strip.removeAll(true);
-    const y = (164 + this.scale.height - BOTTOM_H) / 2 + 12;
+    const y = (164 + screenSize(this).height - BOTTOM_H) / 2 + 12;
     PASS_REWARDS.forEach((reward, i) => this.strip.add(this.buildCard(reward, i + 1, y)));
   }
 
@@ -170,7 +172,7 @@ export class PassScene extends Phaser.Scene {
       this.dragDist = 0;
       this.velocity = 0;
       // con una finestra aperta, o toccando il pannello in basso, i livelli stanno fermi
-      if (this.panel || p.y > this.scale.height - BOTTOM_H) return;
+      if (this.panel || p.y > screenSize(this).height - BOTTOM_H) return;
       this.dragging = true;
       this.dragStartX = this.lastMoveX = p.x;
       this.stripStartX = this.strip.x;
@@ -198,7 +200,7 @@ export class PassScene extends Phaser.Scene {
 
   private buildBottom(): void {
     this.bottom?.destroy();
-    const { width: W, height: H } = this.scale;
+    const { width: W, height: H } = screenSize(this);
     const c = (this.bottom = this.add.container(0, H - BOTTOM_H));
     const g = this.add.graphics();
     g.fillStyle(PALETTE.bluNotte, 0.92).fillRect(0, 0, W, BOTTOM_H).fillStyle(PALETTE.oro, 1).fillRect(0, 0, W, 4);
@@ -307,7 +309,7 @@ export class PassScene extends Phaser.Scene {
     if (SaveManager.buyPass() !== 'ok') return;
     playSfx('victory');
     flashScreen(this, 300, 255, 230, 160);
-    sparkBurst(this, this.scale.width / 2, this.scale.height / 2, 40, 360);
+    sparkBurst(this, screenSize(this).width / 2, screenSize(this).height / 2, 40, 360);
     showToast(this, `Il ${PASS.name} è tuo!`, 2.5);
     this.refresh();
   }
@@ -324,7 +326,7 @@ export class PassScene extends Phaser.Scene {
     if (!reward) return;
     playSfx('reward');
     this.refresh();
-    sparkBurst(this, this.strip.x + this.cardX(level), this.scale.height / 2, 20, 200);
+    sparkBurst(this, this.strip.x + this.cardX(level), screenSize(this).height / 2, 20, 200);
     if (reward.kind === 'scarabei') showToast(this, `+${reward.amount} scarabei d'oro!`);
     else if (reward.kind === 'sarcofago') showToast(this, 'Sarcofago preso!\nAprilo nella Lobby', 2);
     else this.openReward(level, true); // così lo si può usare subito
@@ -334,7 +336,7 @@ export class PassScene extends Phaser.Scene {
     const rewards = SaveManager.getClaimablePassLevels().map((l) => SaveManager.claimPassReward(l));
     playSfx('reward');
     this.refresh();
-    sparkBurst(this, this.scale.width / 2, this.scale.height / 2, 40, 360);
+    sparkBurst(this, screenSize(this).width / 2, screenSize(this).height / 2, 40, 360);
     const chests = rewards.filter((r) => r?.kind === 'sarcofago').length;
     const extra = chests === 1 ? '\nIl sarcofago ti aspetta nella Lobby' : chests ? `\nI ${chests} sarcofagi ti aspettano nella Lobby` : '';
     showToast(this, `Hai ritirato ${rewards.length} premi!${extra}`, 3);

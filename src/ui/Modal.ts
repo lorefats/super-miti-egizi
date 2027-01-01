@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { PALETTE } from '../art/palette';
 import { makePressable } from './MenuKit';
+import { screenSize } from './fitScreen';
 
 /** Una finestra sopra la schermata: `root` è tutto (da distruggere per chiudere), `box` il riquadro centrato in cui disegnare. */
 export interface Modal {
@@ -10,7 +11,7 @@ export interface Modal {
 
 /** Riquadro sopra uno sfondo scuro che ferma i tocchi. `onOutside` = si è toccato fuori. */
 export function openModal(scene: Phaser.Scene, w: number, h: number, border: number, onOutside: () => void): Modal {
-  const { width: W, height: H } = scene.scale;
+  const { width: W, height: H } = screenSize(scene);
   const root = scene.add.container(0, 0).setDepth(100);
   const shade = scene.add.rectangle(0, 0, W, H, 0x050914, 0.75).setOrigin(0).setInteractive();
   shade.on('pointerup', onOutside);

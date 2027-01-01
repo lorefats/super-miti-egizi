@@ -5,6 +5,7 @@ import { FONT_FAMILY } from '../config';
 import { SaveManager } from '../save/SaveManager';
 import { createGoldButton } from './GoldButton';
 import { outlinedText } from './MenuKit';
+import { screenSize } from './fitScreen';
 
 const PANEL_W = 820;
 const PANEL_H = 570;
@@ -13,7 +14,7 @@ const DEPTH = 5000;
 
 /** "Missioni di oggi": le tre missioni con quanto manca e il premio (la spunta verde se è già arrivato). */
 export function showMissionsPanel(scene: Phaser.Scene): void {
-  const { width: W, height: H } = scene.scale;
+  const { width: W, height: H } = screenSize(scene);
   const dim = scene.add.rectangle(0, 0, W, H, PALETTE.bluNotte, 0.65).setOrigin(0).setDepth(DEPTH).setInteractive();
   const box = scene.add.container(W / 2, H / 2).setDepth(DEPTH + 1);
   const text = (x: number, y: number, t: string, size: number, color = '#FFFFFF') =>

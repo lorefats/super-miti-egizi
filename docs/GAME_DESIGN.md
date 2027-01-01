@@ -389,6 +389,13 @@ Al "VIA!" anche i bot ci mettono un attimo a partire. In una squadra di soli bot
   e i pulsanti **Codice regalo** (sezione 16), **Salva i progressi** e **Ripristina i progressi** (sezione 17),
   **Rifai il tutorial** (sezione 18).
 
+### Colori e grandezza dello schermo
+- Il gioco ha **solo i suoi colori**: chiede al browser di non scurirlo (`color-scheme: only light` in `index.html` e nei disegni SVG).
+  Se un browser in modalità scura li cambia lo stesso, all'avvio un avviso spiega come spegnerla (`src/ui/forcedDark.ts`);
+  con "Non dirlo più" non torna.
+- Se lo schermo cambia grandezza (schermo intero, schermo diviso), i menu si rimpiccioliscono subito per farsi vedere interi e poi
+  si ridisegnano su misura, mai con una finestra aperta (`src/ui/fitScreen.ts`). Ogni schermata di menu nuova deve chiamare `fitToScreen`.
+
 ### Gira schermo (telefono bloccato in verticale)
 Il gioco si gioca in orizzontale. Se il telefono è in verticale appare l'avviso "Gira il telefono" con sotto il
 pulsante **"Gira schermo"**: serve quando il blocco della rotazione (frequente su iPhone) impedisce di girarlo.
