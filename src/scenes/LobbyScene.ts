@@ -581,7 +581,7 @@ export class LobbyScene extends Phaser.Scene {
       b.add(this.add.image(0, -12, tex).setScale(0.72));
       b.add(this.add.text(0, 30, name, { fontFamily: FONT_FAMILY, fontSize: '18px', color: '#FFFFFF' }).setOrigin(0.5));
       // premi del Pass da ritirare
-      const ready = name === 'Shop' ? SaveManager.getClaimablePassSteps().length : 0;
+      const ready = name === 'Shop' ? SaveManager.getPassWaiting() : 0;
       if (ready) {
         b.add(this.add.circle(30, -32, 15, PALETTE.rossoDeserto).setStrokeStyle(3, PALETTE.bluNotte));
         b.add(this.add.text(30, -33, String(ready), { fontFamily: FONT_FAMILY, fontSize: '19px', color: '#FFFFFF' }).setOrigin(0.5));

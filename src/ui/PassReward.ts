@@ -6,7 +6,7 @@ import { SARC_TINT } from '../art/sarcophagi';
 import { SHOT_FX } from '../art/shotFx';
 import { FONT_FAMILY } from '../config';
 import { getCosmetic, type EffectId, type PassReward } from '../data/pass';
-import { getSarcophagus } from '../data/progression';
+import { getSarcophagus, type SarcophagusTier } from '../data/progression';
 import { getSkin } from '../data/skins';
 import { RARITIES } from '../data/characters';
 import { SaveManager } from '../save/SaveManager';
@@ -37,6 +37,35 @@ export function describePassReward(r: PassReward): { type: string; name: string 
   }
 }
 
+/** Come sopra, per tutto quello che una versione dà a una soglia: più sarcofagi si contano insieme, di due skin si dice la più bella. */
+export function describePassRewards(list: PassReward[]): { type: string; name: string } {
+  const last = list[list.length - 1];
+  if (list.length === 1 || last.kind !== 'sarcofago') return describePassReward(last);
+  return { type: 'Sarcofagi', name: list.map((r) => describePassReward(r).name.replace(/^d'/, "1 d'")).join(' + ') };
+}
+
+/** Il disegno di tutto quello che una versione dà a una soglia (di due skin si vede la più bella). */
+export function passRewardsIcon(scene: Phaser.Scene, list: PassReward[], x: number, y: number): Phaser.GameObjects.Container {
+  const sarcophagi = list.flatMap((r) => (r.kind === 'sarcofago' ? Array.from({ length: r.count }, () => r.tier) : []));
+  if (sarcophagi.length < 2) return passRewardIcon(scene, list[list.length - 1], x, y);
+  const c = scene.add.container(x, y);
+  const step = sarcophagi.length > 2 ? 40 : 48;
+  sarcophagi.forEach((tier, i) => addSarcophagus(scene, c, tier, (i - (sarcophagi.length - 1) / 2) * step, 0.95));
+  return c;
+}
+
+/** Un sarcofago del suo colore; quello di tipo a caso ha un punto di domanda. */
+function addSarcophagus(scene: Phaser.Scene, c: Phaser.GameObjects.Container, tier: SarcophagusTier | 'sorpresa', x: number, scale: number): void {
+  const img = scene.add.image(x, 0, TEX.sarcofagoIcona).setScale(scale);
+  c.add(img);
+  if (tier !== 'sorpresa') {
+    img.setTint(SARC_TINT[tier]);
+    return;
+  }
+  const q = { fontFamily: FONT_FAMILY, fontSize: '54px', color: '#FFFFFF', stroke: css(PALETTE.bluNotte), strokeThickness: 9 };
+  c.add(scene.add.text(x, 6, '?', q).setOrigin(0.5));
+}
+
 /** Il disegno di un premio, centrato in (x, y) e alto circa 120 pixel. */
 export function passRewardIcon(scene: Phaser.Scene, r: PassReward, x: number, y: number): Phaser.GameObjects.Container {
   const c = scene.add.container(x, y);
@@ -48,17 +77,7 @@ export function passRewardIcon(scene: Phaser.Scene, r: PassReward, x: number, y:
       c.add([scene.add.image(-24, 16, TEX.polvereStelle), scene.add.image(24, 16, TEX.polvereStelle), scene.add.image(0, -16, TEX.polvereStelle).setScale(1.3)]);
       break;
     case 'sarcofago':
-      for (let i = 0; i < r.count; i++) {
-        const dx = (i - (r.count - 1) / 2) * 46;
-        const img = scene.add.image(dx, 0, TEX.sarcofagoIcona).setScale(r.count > 1 ? 0.95 : 1.1);
-        if (r.tier !== 'sorpresa') img.setTint(SARC_TINT[r.tier]);
-        c.add(img);
-        // di tipo a caso: un punto di domanda
-        if (r.tier === 'sorpresa') {
-          const q = { fontFamily: FONT_FAMILY, fontSize: '54px', color: '#FFFFFF', stroke: css(PALETTE.bluNotte), strokeThickness: 9 };
-          c.add(scene.add.text(dx, 6, '?', q).setOrigin(0.5));
-        }
-      }
+      addSarcophagus(scene, c, r.tier, 0, 1.1);
       break;
     case 'skin':
       c.add(createCharacterPose(scene, getSkin(r.skin)!.characterId, 0, 62, 0.18, false, r.skin).container.setScale(0.8));

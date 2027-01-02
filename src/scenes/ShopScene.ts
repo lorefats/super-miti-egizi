@@ -6,7 +6,7 @@ import { PALETTE, css } from '../art/palette';
 import { FONT_FAMILY, formatNumber } from '../config';
 import { RARITIES, getRosterEntry } from '../data/characters';
 import { ROAD_CHARACTERS } from '../data/progression';
-import { PASS, PASS_LAST, PASS_STAR, type PassTier } from '../data/pass';
+import { PASS, PASS_LAST, PASS_STAR, PASS_ROWS } from '../data/pass';
 import { SHOP_SKINS, getSkin, skinPrice, type SkinData } from '../data/skins';
 import { SaveManager } from '../save/SaveManager';
 import { createCharacterPose } from '../ui/CharacterPose';
@@ -89,31 +89,30 @@ export class ShopScene extends Phaser.Scene {
       if (t.width > barW) t.setScale(barW / t.width);
       c.add(t);
     };
-    const tier = SaveManager.getPassTier();
+    const mine = SaveManager.getPassRow();
     const money = SaveManager.getCurrencies().scarabs;
-    const ready = SaveManager.getClaimablePassSteps().length;
-    write(-hh + 46, tier ? PASS.tiers[tier].name : PASS.name, 46, css(PALETTE.oro));
-    write(-hh + 92, `${PASS_LAST} premi · non scade mai`, 25, '#FFFFFF');
+    const ready = SaveManager.getPassWaiting();
+    write(-hh + 42, mine === 'gratis' ? PASS.name : PASS.tiers[mine].name, 44, css(PALETTE.oro));
+    write(-hh + 82, `${PASS_LAST} premi · non scade mai`, 24, '#FFFFFF');
 
-    // le due versioni con il prezzo di adesso (gli XP si vedono solo nella schermata del Pass)
-    (['normale', 'egizio'] as PassTier[]).forEach((t, i) => {
-      const y = -hh + 152 + i * 62;
+    // le tre versioni con il prezzo di adesso (gli XP si vedono solo nella schermata del Pass)
+    PASS_ROWS.forEach((t, i) => {
+      const y = -hh + 130 + i * 56;
       const price = SaveManager.getPassPrice(t);
-      const mine = tier === t;
       const row = this.add.graphics();
-      row.fillStyle(t === 'egizio' ? 0xf2b632 : 0x2f56b8, t === 'egizio' ? 0.3 : 0.6).fillRoundedRect(x, y - 26, barW, 52, 14);
-      row.lineStyle(3, t === 'egizio' ? PALETTE.oro : 0x8fb4ff, 1).strokeRoundedRect(x, y - 26, barW, 52, 14);
+      row.fillStyle(t === 'egizio' ? 0xf2b632 : t === 'normale' ? 0x2f56b8 : 0x2f8f6a, t === 'egizio' ? 0.3 : 0.6).fillRoundedRect(x, y - 24, barW, 48, 14);
+      row.lineStyle(3, t === 'egizio' ? PALETTE.oro : t === 'normale' ? 0x8fb4ff : 0x8ff0b8, 1).strokeRoundedRect(x, y - 24, barW, 48, 14);
       c.add(row);
-      c.add(this.add.text(x + 18, y, PASS.tiers[t].name, { fontFamily: FONT_FAMILY, fontSize: '27px', color: '#FFFFFF' }).setOrigin(0, 0.5));
-      const right = mine ? 'È tuo!' : price === null ? 'Compreso' : formatNumber(price);
-      const label = this.add.text(x + barW - 18, y, right, { fontFamily: FONT_FAMILY, fontSize: '27px', color: mine ? '#7CF08A' : css(PALETTE.oro) }).setOrigin(1, 0.5);
+      c.add(this.add.text(x + 18, y, PASS.tiers[t].name, { fontFamily: FONT_FAMILY, fontSize: '26px', color: '#FFFFFF' }).setOrigin(0, 0.5));
+      const right = mine === t ? (t === 'gratis' ? 'Per tutti!' : 'È tuo!') : price === null ? 'Compreso' : formatNumber(price);
+      const label = this.add.text(x + barW - 18, y, right, { fontFamily: FONT_FAMILY, fontSize: '26px', color: mine === t ? '#7CF08A' : css(PALETTE.oro) }).setOrigin(1, 0.5);
       c.add(label);
-      if (price !== null) c.add(this.add.image(label.x - label.width - 24, y, TEX.scarabeo).setScale(0.62));
+      if (price !== null) c.add(this.add.image(label.x - label.width - 24, y, TEX.scarabeo).setScale(0.6));
     });
 
     // a destra: premi da ritirare, oppure quanto manca alla versione più vicina
     const bx = hw - 172;
-    const next = tier === 'egizio' ? null : SaveManager.getPassPrice(tier ? 'egizio' : 'normale');
+    const next = mine === 'egizio' ? null : SaveManager.getPassPrice(mine === 'gratis' ? 'normale' : 'egizio');
     const missing = next === null ? 0 : next - money;
     const note = ready
       ? `${ready} ${ready === 1 ? 'premio' : 'premi'}\nda ritirare!`
@@ -121,7 +120,7 @@ export class ShopScene extends Phaser.Scene {
         ? 'Gioca per\ni prossimi premi'
         : missing > 0
           ? `Ti mancano\n${formatNumber(missing)} scarabei`
-          : tier
+          : mine === 'normale'
             ? 'Puoi passare\nall\'Egizio!'
             : 'Hai abbastanza\nscarabei!';
     c.add(
@@ -131,7 +130,7 @@ export class ShopScene extends Phaser.Scene {
     );
     const open = () => goTo(this, 'Pass');
     makePressable(c, w, PASS_H, open);
-    c.add(createGoldButton(this, bx, 46, tier ? 'Apri il Pass' : 'Guarda il Pass', open, 290, 92, 36));
+    c.add(createGoldButton(this, bx, 46, 'Apri il Pass', open, 290, 92, 36));
   }
 
   // ------------------------------------------------------------ griglia

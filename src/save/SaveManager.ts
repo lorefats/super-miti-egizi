@@ -15,9 +15,9 @@ import {
   PASS_LAST,
   PASS_MAX_XP,
   PASS_STEPS,
-  PASS_UPGRADE_PRICE,
-  egyptianExtra,
+  PASS_ROWS,
   getCosmetic,
+  passRewards,
   passStep,
   xpForPastMatches,
   type Cosmetic,
@@ -25,6 +25,7 @@ import {
   type CosmeticKind,
   type EffectId,
   type PassReward,
+  type PassRow,
   type PassTier,
 } from '../data/pass';
 import { getSkin, skinPrice, type Look, type SkinId } from '../data/skins';
@@ -51,7 +52,7 @@ import {
 } from '../data/progression';
 
 const STORAGE_KEY = 'super-miti-egizi:salvataggio';
-const CURRENT_VERSION = 11;
+const CURRENT_VERSION = 12;
 /** Il personaggio che hanno tutti fin dall'inizio. */
 const STARTER = 'anubi';
 /**
@@ -113,12 +114,14 @@ export interface SaveData {
 }
 
 export interface PassProgress {
-  /** la versione comprata (null = nessuna) */
+  /** la versione comprata (null = nessuna: si ha quella gratis) */
   tier: PassTier | null;
   /** gli XP: si accumulano anche prima di comprarlo */
   points: number;
   /** soglie di cui si è già ritirato tutto il premio della propria versione */
   claimed: number[];
+  /** soglie ritirate quando i premi erano più piccoli: aspettano la differenza (si prende una volta sola, aprendo il Pass) */
+  due: number[];
   /** cornici, titoli ed effetti presi, e quelli in uso */
   items: CosmeticId[];
   using: Partial<Record<CosmeticKind, CosmeticId>>;
@@ -193,7 +196,7 @@ export interface ProgressSummary {
   skins: number;
   scarabs: number;
   passStep: number;
-  passTier: PassTier | null;
+  passRow: PassRow;
 }
 
 /** Cosa c'è in un codice di backup: "sbagliato" = non è un codice intero, "nuovo" = viene da un gioco più nuovo di questo. */
@@ -233,7 +236,7 @@ function emptySave(): SaveData {
     missions: { day: 0, progress: [0, 0, 0] },
     godStats: {},
     medals: [],
-    pass: { tier: null, points: 0, claimed: [], items: [], using: {} },
+    pass: { tier: null, points: 0, claimed: [], due: [], items: [], using: {} },
   };
 }
 
@@ -338,7 +341,13 @@ function migrate(raw: unknown): SaveData {
     const firstPass = (ps as { bought?: unknown }).bought === true;
     data.pass.tier = ps.tier === 'egizio' || ps.tier === 'normale' ? ps.tier : firstPass ? 'normale' : null;
     data.pass.points = Math.min(PASS_MAX_XP, count(ps.points));
-    if (Array.isArray(ps.claimed) && ps.tier) data.pass.claimed = [...new Set(ps.claimed.map(Number).filter((l) => Number.isInteger(l) && l >= 1 && l <= PASS_LAST))];
+    // (il primo Pass non aveva `tier`; il campo c'è anche quando vale null, cioè con il Pass Gratis)
+    const steps = (list: unknown) => (Array.isArray(list) ? [...new Set(list.map(Number).filter((l) => Number.isInteger(l) && l >= 1 && l <= PASS_LAST))] : []);
+    if ('tier' in ps) data.pass.claimed = steps(ps.claimed);
+    // Versione 11 → 12: arriva il Gratis, e il Normale e l'Egizio danno il doppio di prima. Chi ne aveva comprato uno aspetta
+    // la differenza delle soglie già ritirate.
+    if (Number(r.version) >= 12) data.pass.due = steps(ps.due).filter((n) => data.pass.claimed.includes(n));
+    else if (data.pass.tier) data.pass.due = [...data.pass.claimed];
     if (Array.isArray(ps.items)) data.pass.items = [...new Set(ps.items.filter((i) => typeof i === 'string'))];
     for (const kind of Object.keys(COSMETICS) as CosmeticKind[]) {
       const id = ps.using?.[kind];
@@ -358,7 +367,7 @@ function summaryOf(d: SaveData): ProgressSummary {
     skins: d.skins.owned.length,
     scarabs: d.scarabs,
     passStep: passStep(d.pass.points),
-    passTier: d.pass.tier,
+    passRow: d.pass.tier ?? 'gratis',
   };
 }
 
@@ -574,9 +583,9 @@ class SaveManagerImpl {
 
   // ------------------------------------------------------------ Pass
 
-  /** La versione del Pass che si ha (null = nessuna). */
-  getPassTier(): PassTier | null {
-    return this.data.pass.tier;
+  /** La versione del Pass che si ha: chi non ha comprato niente ha quella gratis. */
+  getPassRow(): PassRow {
+    return this.data.pass.tier ?? 'gratis';
   }
 
   /** Soglia raggiunta e XP fatti verso quella dopo. */
@@ -590,55 +599,83 @@ class SaveManagerImpl {
     return this.data.pass.claimed.includes(step);
   }
 
-  /** Le soglie raggiunte con il premio ancora da ritirare (nessuna, se il Pass non è comprato). */
+  /** Le soglie raggiunte con il premio ancora da ritirare. */
   getClaimablePassSteps(): number[] {
-    if (!this.data.pass.tier) return [];
     return PASS_STEPS.map((_, i) => i + 1).filter((n) => n <= passStep(this.data.pass.points) && !this.isPassClaimed(n));
   }
 
-  /** Quanto costa adesso una versione: chi ha il Normale paga l'Egizio solo la differenza. Null se ce l'ha già. */
-  getPassPrice(tier: PassTier): number | null {
-    const mine = this.data.pass.tier;
-    if (!mine) return PASS.tiers[tier].price;
-    return mine === 'normale' && tier === 'egizio' ? PASS_UPGRADE_PRICE : null;
+  /** Quanti premi aspettano nel Pass, contando anche le differenze da ricevere. */
+  getPassWaiting(): number {
+    return this.getClaimablePassSteps().length + this.data.pass.due.length;
+  }
+
+  /** Quanto costa adesso una versione: si paga solo la differenza con quella che si ha. Null se è già compresa. */
+  getPassPrice(row: PassRow): number | null {
+    const mine = this.getPassRow();
+    return PASS_ROWS.indexOf(row) > PASS_ROWS.indexOf(mine) ? PASS.tiers[row].price - PASS.tiers[mine].price : null;
   }
 
   /**
-   * Compra una versione del Pass, o passa dal Normale all'Egizio. In questo caso dà subito la parte che manca dei premi
-   * già ritirati, e la restituisce in `extras`.
+   * Compra una versione del Pass, o passa a quella superiore. Dà subito la parte che manca dei premi già ritirati, e la
+   * restituisce in `extras`.
    */
   buyPass(tier: PassTier): { result: BuyResult; extras: PassReward[] } {
     const price = this.getPassPrice(tier);
     if (price === null) return { result: 'gia', extras: [] };
     if (this.data.scarabs < price) return { result: 'scarabei', extras: [] };
+    const due = this.takePassDue(); // prima quello che aspettava già con la versione di adesso
+    const mine = this.getPassRow();
     this.data.scarabs -= price;
     this.data.pass.tier = tier;
-    const extras = this.data.pass.claimed.map((n) => egyptianExtra(PASS_STEPS[n - 1]));
-    for (const r of extras) this.givePassReward(r);
+    const extras = this.data.pass.claimed.flatMap((n) => this.givePassRewards(passRewards(PASS_STEPS[n - 1], mine, tier)));
     this.save();
-    return { result: 'ok', extras };
+    return { result: 'ok', extras: [...due, ...extras] };
   }
 
   /** Ritira il premio di una soglia e dice cosa si è ricevuto. Null se non è ancora da ritirare. */
   claimPassReward(n: number): PassReward[] | null {
     if (!this.getClaimablePassSteps().includes(n)) return null;
-    const step = PASS_STEPS[n - 1];
-    const rewards = this.data.pass.tier === 'egizio' ? [step.reward, egyptianExtra(step)] : [step.reward];
-    for (const r of rewards) this.givePassReward(r);
+    const rewards = this.givePassRewards(passRewards(PASS_STEPS[n - 1], null, this.getPassRow()));
     this.data.pass.claimed.push(n);
     this.save();
     return rewards;
   }
 
-  private givePassReward(r: PassReward): void {
-    if (r.kind === 'scarabei') this.data.scarabs += r.amount;
-    else if (r.kind === 'polvere') this.data.stardust += r.amount;
-    else if (r.kind === 'sarcofago') {
-      if (r.tier === 'sorpresa') this.data.pendingSarcophagi += r.count;
-      else for (let i = 0; i < r.count; i++) this.data.sarcophagusQueue.push(r.tier);
-    } else if (r.kind === 'skin') {
-      if (!this.isSkinOwned(r.skin)) this.data.skins.owned.push(r.skin);
-    } else if (!this.data.pass.items.includes(r.id)) this.data.pass.items.push(r.id);
+  /**
+   * Chi aveva già il Normale o l'Egizio quando i premi sono raddoppiati riceve la differenza delle soglie che aveva ritirato:
+   * l'ultimo strato della sua versione, più le skin e le cornici nuove degli strati prima. Una volta sola.
+   */
+  takePassDue(): PassReward[] {
+    const { due } = this.data.pass;
+    if (!due.length) return [];
+    const mine = this.getPassRow();
+    const given = due.flatMap((n) => {
+      const step = PASS_STEPS[n - 1];
+      const before = PASS_ROWS.slice(0, PASS_ROWS.indexOf(mine)).flatMap((row) => step[row].filter((r) => r.kind === 'skin' || r.kind === 'cornice'));
+      return this.givePassRewards([...before, ...step[mine]]);
+    });
+    this.data.pass.due = [];
+    this.save();
+    return given;
+  }
+
+  /** Dà i premi e restituisce quelli arrivati davvero (una skin o una cornice che si ha già non conta). */
+  private givePassRewards(rewards: PassReward[]): PassReward[] {
+    return rewards.filter((r) => {
+      if (r.kind === 'scarabei') this.data.scarabs += r.amount;
+      else if (r.kind === 'polvere') this.data.stardust += r.amount;
+      else if (r.kind === 'sarcofago') {
+        if (r.tier === 'sorpresa') this.data.pendingSarcophagi += r.count;
+        else for (let i = 0; i < r.count; i++) this.data.sarcophagusQueue.push(r.tier);
+      } else if (r.kind === 'skin') {
+        if (this.isSkinOwned(r.skin)) return false;
+        this.data.skins.owned.push(r.skin);
+      } else {
+        if (this.data.pass.items.includes(r.id)) return false;
+        this.data.pass.items.push(r.id);
+      }
+      return true;
+    });
   }
 
   /** Cornici, titoli ed effetti che si possiedono. */

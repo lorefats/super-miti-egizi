@@ -1,21 +1,28 @@
 // Il Pass (GAME_DESIGN.md, sezione 23): versioni, prezzi, soglie e premi.
-// Si compra una volta sola con gli scarabei d'oro (mai con soldi veri), non scade mai e gli XP contano anche prima di comprarlo.
+// Il Gratis ce l'hanno tutti. Il Normale e l'Egizio si comprano una volta sola con gli scarabei d'oro (mai con soldi veri).
+// Non scade mai e gli XP contano anche prima di comprare qualcosa.
 //
-// Prezzo: chi gioca 5 partite al giorno e vince 1 volta su 4 guadagna circa 210 scarabei al giorno (missioni comprese):
-// 6000 sono circa 4 settimane, 10000 circa 7. Dentro ne tornano indietro, sarcofagi compresi, circa 1900 (Normale) o 3900 (Egizio).
+// Prezzi: chi gioca 5 partite al giorno e vince 1 volta su 4 guadagna circa 210 scarabei al giorno (missioni comprese).
+// Gli scarabei in più di un Pass (sarcofagi compresi) devono restare SEMPRE meno del suo prezzo, anche con la massima fortuna:
+//   Normale: in media 1940, al massimo 3550 · Egizio dal Gratis: 5930, 7850 · dal Normale all'Egizio: 3990, 4300.
 
 import type { SarcophagusTier } from './progression';
 import type { SkinId } from './skins';
 
-/** Le due versioni: l'Egizio ha le stesse soglie, con le quantità raddoppiate e cornici e skin anche in versione più bella. */
+/** Le due versioni che si comprano. */
 export type PassTier = 'normale' | 'egizio';
+/** Tutte le versioni: il Gratis è di tutti. */
+export type PassRow = 'gratis' | PassTier;
+/** Dalla più semplice alla più ricca. */
+export const PASS_ROWS: PassRow[] = ['gratis', 'normale', 'egizio'];
 
 export const PASS = {
   name: 'Pass',
   tiers: {
+    gratis: { name: 'Pass Gratis', price: 0 },
     normale: { name: 'Pass Normale', price: 6000 },
-    egizio: { name: 'Pass Egizio', price: 10000 },
-  } satisfies Record<PassTier, { name: string; price: number }>,
+    egizio: { name: 'Pass Egizio', price: 12000 },
+  } satisfies Record<PassRow, { name: string; price: number }>,
   /** XP da una soglia all'altra (uguali per tutte) */
   xpPerStep: 100,
   xp: {
@@ -58,11 +65,15 @@ export const COSMETICS: Record<CosmeticKind, Cosmetic[]> = {
     { id: 'cornice-piramide', name: 'Piramide' },
     { id: 'cornice-occhio', name: 'Occhio di Horus' },
     { id: 'cornice-faraone', name: 'del Faraone' },
-    // le versioni più belle, per il Pass Egizio
+    // le versioni più belle (Normale) e le migliori (Egizio)
     { id: 'cornice-papiro-reale', name: 'Papiro Reale' },
     { id: 'cornice-scarabeo-reale', name: 'Scarabeo Reale' },
     { id: 'cornice-occhio-reale', name: 'Occhio Reale' },
     { id: 'cornice-faraone-reale', name: 'Gran Faraone' },
+    { id: 'cornice-papiro-divina', name: 'Papiro Divino' },
+    { id: 'cornice-scarabeo-divina', name: 'Scarabeo Divino' },
+    { id: 'cornice-occhio-divina', name: 'Occhio Divino' },
+    { id: 'cornice-faraone-divina', name: 'Faraone Eterno' },
   ],
   titolo: [
     { id: 'titolo-amico', name: 'Amico del Faraone' },
@@ -90,55 +101,74 @@ export type PassReward =
   | { kind: 'skin'; skin: SkinId }
   | { kind: CosmeticKind; id: CosmeticId };
 
-export interface PassStep {
-  reward: PassReward;
-  /** quello che l'Egizio dà in più, quando il premio non si può raddoppiare: la versione più bella */
-  better?: PassReward;
-}
+/**
+ * I premi di una soglia, a strati: quello del Gratis, quello che il Normale aggiunge e quello che l'Egizio aggiunge ancora.
+ * Così chi passa a un Pass superiore riceve proprio gli strati che gli mancano, e alla fine ha le stesse cose di chi lo compra subito.
+ */
+export type PassStep = Record<PassRow, PassReward[]>;
 
-const scarabs = (amount: number): PassStep => ({ reward: { kind: 'scarabei', amount } });
-const stardust = (amount: number): PassStep => ({ reward: { kind: 'polvere', amount } });
-const sarcophagus = (tier: SarcophagusTier | 'sorpresa'): PassStep => ({ reward: { kind: 'sarcofago', tier, count: 1 } });
-const frame = (id: FrameId, better: FrameId): PassStep => ({ reward: { kind: 'cornice', id }, better: { kind: 'cornice', id: better } });
-const skin = (id: SkinId, better: SkinId): PassStep => ({ reward: { kind: 'skin', skin: id }, better: { kind: 'skin', skin: better } });
+/** Quantità: il Normale dà il doppio del Gratis, l'Egizio quattro volte tanto. */
+const amount = (kind: 'scarabei' | 'polvere', n: number): PassStep => ({
+  gratis: [{ kind, amount: n }],
+  normale: [{ kind, amount: n }],
+  egizio: [{ kind, amount: 2 * n }],
+});
+const scarabs = (n: number) => amount('scarabei', n);
+const stardust = (n: number) => amount('polvere', n);
+const sarcophagi = (tier: SarcophagusTier | 'sorpresa', count: number): PassReward[] => [{ kind: 'sarcofago', tier, count }];
+/** 1 a sorpresa, 2 a sorpresa, e per l'Egizio 2 a sorpresa più 1 d'Oro (invece di 4: meno, ma più raro). */
+const surprise = (): PassStep => ({ gratis: sarcophagi('sorpresa', 1), normale: sarcophagi('sorpresa', 1), egizio: sarcophagi('oro', 1) });
+const pharaoh = (): PassStep => ({ gratis: sarcophagi('faraone', 1), normale: sarcophagi('faraone', 1), egizio: sarcophagi('faraone', 2) });
+/** Cornice semplice, più bella e migliore. */
+const frame = (id: FrameId): PassStep => ({
+  gratis: [{ kind: 'cornice', id }],
+  normale: [{ kind: 'cornice', id: `${id}-reale` }],
+  egizio: [{ kind: 'cornice', id: `${id}-divina` }],
+});
+/** Skin semplice, più bella e migliore (se l'Egizio ne dà due, la più bella è l'ultima). */
+const skin = (simple: SkinId, better: SkinId, ...best: SkinId[]): PassStep => ({
+  gratis: [{ kind: 'skin', skin: simple }],
+  normale: [{ kind: 'skin', skin: better }],
+  egizio: best.map((id) => ({ kind: 'skin', skin: id })),
+});
 
 /** I premi in ordine: il primo è quello della soglia 1. Rà non c'è: resta solo nel Cammino delle Coppe. */
 export const PASS_STEPS: PassStep[] = [
   scarabs(40),
   stardust(30),
-  frame('cornice-papiro', 'cornice-papiro-reale'),
+  frame('cornice-papiro'),
   scarabs(50),
   stardust(40),
-  sarcophagus('sorpresa'),
+  surprise(),
   scarabs(60),
   stardust(50),
   scarabs(70),
-  skin('skin-thoth-inventore', 'skin-thoth-maestro'), // 10
+  skin('skin-thoth-inventore', 'skin-thoth-maestro', 'skin-thoth-stelle'), // 10
   stardust(60),
   scarabs(80),
-  frame('cornice-scarabeo', 'cornice-scarabeo-reale'),
-  sarcophagus('sorpresa'),
+  frame('cornice-scarabeo'),
+  surprise(),
   stardust(80),
   scarabs(100),
   stardust(90),
   scarabs(110),
-  frame('cornice-occhio', 'cornice-occhio-reale'),
-  sarcophagus('sorpresa'), // 20
+  frame('cornice-occhio'),
+  surprise(), // 20
   stardust(110),
-  skin('skin-anubi-sole', 'skin-anubi-imperatore'),
+  skin('skin-anubi-alba', 'skin-anubi-sole', 'skin-anubi-imperatore'),
   scarabs(120),
   stardust(120),
   scarabs(130),
   stardust(140),
-  sarcophagus('sorpresa'),
+  surprise(),
   scarabs(150),
-  frame('cornice-faraone', 'cornice-faraone-reale'),
+  frame('cornice-faraone'),
   stardust(160), // 30
   scarabs(180),
   stardust(180),
   scarabs(210),
-  skin('skin-anubi-ossidiana', 'skin-anubi-ossidiana-reale'),
-  sarcophagus('faraone'), // 35
+  skin('skin-iside-farfalla', 'skin-iside-regina', 'skin-anubi-ossidiana', 'skin-anubi-ossidiana-reale'),
+  pharaoh(), // 35
 ];
 
 /** La skin in vetrina nello Shop: la più bella di tutte. */
@@ -148,17 +178,24 @@ export const PASS_LAST = PASS_STEPS.length;
 /** Gli XP dell'ultima soglia: oltre non si va. */
 export const PASS_MAX_XP = PASS_LAST * PASS.xpPerStep;
 
-/** Quello che l'Egizio dà in più del Normale a una soglia: lo stesso premio un'altra volta, o la versione più bella. */
-export function egyptianExtra(step: PassStep): PassReward {
-  return step.better ?? step.reward;
+/** Cosa danno in tutto le versioni dopo `from` (null = da niente) fino a `to` compresa, a una soglia. Le quantità uguali si sommano. */
+export function passRewards(step: PassStep, from: PassRow | null, to: PassRow): PassReward[] {
+  const total: PassReward[] = [];
+  for (const row of PASS_ROWS.slice(from ? PASS_ROWS.indexOf(from) + 1 : 0, PASS_ROWS.indexOf(to) + 1)) {
+    for (const r of step[row]) {
+      const same = total.find((t) => t.kind === r.kind && (t.kind !== 'sarcofago' || t.tier === (r as typeof t).tier));
+      if (same && (same.kind === 'scarabei' || same.kind === 'polvere')) same.amount += (r as typeof same).amount;
+      else if (same?.kind === 'sarcofago') same.count += (r as typeof same).count;
+      else total.push({ ...r });
+    }
+  }
+  return total;
 }
 
-/** Il premio di una soglia come si mostra: per l'Egizio la quantità totale, o la versione più bella. */
-export function shownReward(step: PassStep, tier: PassTier): PassReward {
-  if (tier === 'normale') return step.reward;
-  const r = egyptianExtra(step);
-  if (r.kind === 'scarabei' || r.kind === 'polvere') return { ...r, amount: r.amount * 2 };
-  return r.kind === 'sarcofago' ? { ...r, count: r.count * 2 } : r;
+/** Il premio di una versione come si mostra: la quantità totale, oppure la sua skin o cornice (senza quelle più semplici). */
+export function shownRewards(step: PassStep, row: PassRow): PassReward[] {
+  const own = step[row];
+  return own[0].kind === 'skin' || own[0].kind === 'cornice' ? own : passRewards(step, null, row);
 }
 
 /** A che soglia si è con questi XP (0 = non ancora alla prima). */
