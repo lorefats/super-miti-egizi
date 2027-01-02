@@ -1,5 +1,6 @@
 import type { SkinId } from '../data/skins';
 import { LINE, S } from './characters/common';
+import { glyphSvg } from './godFxOro';
 import { colorCrescentSvg } from './props';
 import type { SvgArt } from './svg';
 
@@ -47,6 +48,9 @@ export const SKIN_TEX = {
   rotoloOssidiana: 'rotolo-ossidiana',
   mezzalunaReale: 'mezzaluna-reale',
   rotoloReale: 'rotolo-reale',
+  geroglificoStelle0: 'geroglifico-stelle-0',
+  geroglificoStelle1: 'geroglifico-stelle-1',
+  geroglificoStelle2: 'geroglifico-stelle-2',
 } as const;
 
 const star = (x: number, y: number, r: number, fill: string) => {
@@ -307,7 +311,7 @@ export const SKIN_ART: Record<SkinId, SkinArt> = {
   },
 };
 
-// ------------------------------------------------------------ Pass Egizio: le versioni più belle
+// ------------------------------------------------------------ Pass: le versioni semplici, più belle e migliori
 
 /** Una fiamma o una piuma a punta che parte da (x, y), lunga `l`, girata di `a` gradi. */
 const blade = (x: number, y: number, l: number, w: number, a: number, fill: string) =>
@@ -401,6 +405,81 @@ SKIN_ART['skin-anubi-ossidiana-reale'] = {
   shot: { textures: { 'colpo-mezzaluna': SKIN_TEX.mezzalunaReale, 'rotolo-bende': SKIN_TEX.rotoloReale }, trail: [0xffffff, 0xffd75a, 0x2ee6d6] },
 };
 
+// la migliore di Thoth: mantello di notte stellata, ali di cielo e una grande stella d'oro dietro la testa
+SKIN_ART['skin-thoth-stelle'] = {
+  colors: {
+    '#9EE7F5': '#6E6BE8', '#48CAE4': '#2B2A8C', '#1B6F82': '#120F45', '#1E2236': '#2B2A8C', '#2B2D42': '#F2B632', '#C9A86A': '#F2B632',
+    '#C9B48A': '#2B2A8C', '#FFFFFF': '#F1EDFF', '#D8CCB4': '#A79BE8', '#FFF6D6': '#3A38B8', '#E0CC93': '#120F45', '#2EC4B6': '#B58CFF',
+  },
+  back: `<defs><linearGradient id="cieloStelle" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1A1660"/><stop offset="0.55" stop-color="#6A4BE0"/><stop offset="1" stop-color="#FFC2F2"/></linearGradient>
+    <linearGradient id="oroStelle" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#B9701C"/><stop offset="0.5" stop-color="#F2B632"/><stop offset="1" stop-color="#FFF6C2"/></linearGradient></defs>
+    ${Array.from({ length: 12 }, (_, i) => blade(57, 42, i % 2 ? 42 : 51, 7, i * 30, i % 2 ? '#B58CFF' : '#FFD75A')).join('')}<circle cx="57" cy="42" r="34" fill="#F2B632" ${S}/><circle cx="57" cy="42" r="28" fill="#1A1660" ${S}/>
+    ${star(38, 32, 4, '#FFFFFF')}${star(76, 30, 4.4, '#FFE27A')}${star(78, 54, 3, '#FFFFFF')}${star(36, 52, 3.2, '#FFE27A')}
+    ${[-112, -93, -74, -55, -36].map((a, i) => blade(44, 86, [40, 43, 48, 56, 62][i], 9.5, a, i % 2 ? 'url(#oroStelle)' : 'url(#cieloStelle)')).join('')}
+    ${[108, 88, 68, 48].map((a, i) => blade(70, 84, [38, 40, 44, 50][i], 9, a, i % 2 ? 'url(#oroStelle)' : 'url(#cieloStelle)')).join('')}
+    <path d="M42 98 Q20 114 12 150 Q24 141 33 148 Q46 138 54 142 L62 110 Z" fill="url(#cieloStelle)" ${S}/>${star(28, 132, 4, '#FFFFFF')}${star(41, 124, 3, '#FFE27A')}`,
+  // occhialone d'oro con la stella, corona di stelle e costellazione sul petto
+  front: `<path d="M43 40 Q56 32 74 36" fill="none" stroke="${LINE}" stroke-width="6.5"/><path d="M43 40 Q56 32 74 36" fill="none" stroke="#F2B632" stroke-width="3.8"/>
+    <circle cx="65" cy="38" r="8.6" fill="#F2B632" ${S}/><circle cx="65" cy="38" r="5.8" fill="#2B2A8C" stroke="${LINE}" stroke-width="1.6"/>${star(65, 38, 5, '#FFF6C2')}
+    <path d="M43 28 L39 11 L48 18 L53 4 L59 15 L67 4 L69 18 L77 12 L73 28 Q58 20 43 28 Z" fill="#F2B632" ${S}/><circle cx="58.5" cy="18.5" r="3" fill="#B58CFF" stroke="${LINE}" stroke-width="1.3"/>
+    <path d="M36 71 Q40 61 52 67 L48 80 Q40 80 36 71 Z" fill="#F2B632" ${S}/><path d="M69 67 Q80 62 84 74 L74 80 Z" fill="#F2B632" ${S}/>
+    <path d="M49 88 L57 94 L66 88 L70 96" fill="none" stroke="#FFE27A" stroke-width="1.5"/>${star(49, 88, 3.4, '#FFFFFF')}${star(57, 94, 4, '#FFE27A')}${star(66, 88, 3.4, '#FFFFFF')}`,
+  glow: { color: 0x8f6bff, sparks: 0xffe27a },
+  shot: {
+    textures: { 'geroglifico-0': SKIN_TEX.geroglificoStelle0, 'geroglifico-1': SKIN_TEX.geroglificoStelle1, 'geroglifico-2': SKIN_TEX.geroglificoStelle2 },
+    trail: [0xffffff, 0xb58cff, 0xffe27a],
+  },
+};
+
+// la più semplice di Anubi: il cielo rosa dell'alba e una sciarpa
+SKIN_ART['skin-anubi-alba'] = {
+  colors: {
+    '#454A66': '#FFC9B0', '#23263A': '#E8836F', '#121424': '#8E3B4E', '#5E6488': '#FFE3D1', '#191B2C': '#A84A58',
+    '#1F3A93': '#6C4BB0', '#2EC4B6': '#FFD36B', '#D8CCB4': '#F0B7C6', '#8A5A2B': '#6C4BB0',
+  },
+  back: `<path d="M46 66 Q24 70 10 90 Q20 90 22 98 Q34 82 50 80 Z" fill="#FFD36B" ${S}/><path d="M46 70 Q26 82 20 108 Q28 104 33 110 Q38 92 52 82 Z" fill="#FF9F6B" ${S}/>`,
+  // sciarpa e un piccolo sole che nasce
+  front: `<path d="M40 64 Q57 78 76 64 L77 73 Q57 87 39 74 Z" fill="#FFD36B" ${S}/><path d="M46 73 Q58 80 71 73" fill="none" stroke="#FF9F6B" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M52 96 A7 7 0 0 1 66 96 Z" fill="#FFD36B" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/><path d="M59 85 L59 82 M51 89 L48.5 87 M67 89 L69.5 87" stroke="#FFD36B" stroke-width="2.4" stroke-linecap="round"/>`,
+};
+
+/** Ala di farfalla (le due parti, sopra e sotto), aperta verso sinistra da (x, y); `k` = grandezza. */
+const butterflyWing = (x: number, y: number, k: number, flip: number, top: string, low: string, spot: string, rim = '') =>
+  `<g transform="translate(${x} ${y}) scale(${flip * k} ${k})">
+    <path d="M0 4 Q-22 2 -30 18 Q-34 34 -20 38 Q-6 36 0 12 Z" fill="${low}" ${S}/><circle cx="-18" cy="24" r="5.4" fill="${spot}" stroke="${LINE}" stroke-width="1.6"/>
+    <path d="M0 4 Q-8 -34 -32 -42 Q-50 -42 -46 -20 Q-40 2 0 8 Z" fill="${top}" ${S}/>${rim ? `<path d="M-9 -20 Q-20 -36 -33 -38 Q-45 -37 -42 -20 Q-38 -5 -20 1" fill="none" stroke="${rim}" stroke-width="3.2" stroke-linecap="round"/>` : ''}
+    <circle cx="-31" cy="-24" r="7" fill="${spot}" stroke="${LINE}" stroke-width="1.6"/><circle cx="-31" cy="-24" r="3" fill="#FFFFFF"/><circle cx="-18" cy="-12" r="3.6" fill="${spot}"/>
+  </g>`;
+const ANTENNAE = (color: string) =>
+  `<path d="M50 27 Q42 14 34 12 M64 27 Q72 14 80 12" fill="none" stroke="${LINE}" stroke-width="5" stroke-linecap="round"/><path d="M50 27 Q42 14 34 12 M64 27 Q72 14 80 12" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>
+   <circle cx="33" cy="11.5" r="4" fill="${color}" stroke="${LINE}" stroke-width="1.8"/><circle cx="81" cy="11.5" r="4" fill="${color}" stroke="${LINE}" stroke-width="1.8"/>`;
+
+SKIN_ART['skin-iside-farfalla'] = {
+  colors: {
+    '#CBA6F7': '#C8F7A6', '#9B5DE5': '#5CBF5A', '#542A8C': '#24713F', '#1E2236': '#7A3B1E', '#3A4060': '#B5683A',
+    '#2EC4B6': '#FFD23F', '#1F3A93': '#FF8FC0', '#E63946': '#FF6FA8',
+  },
+  back: butterflyWing(46, 80, 0.92, 1, '#FF9CC8', '#FFD23F', '#FFF0A8') + butterflyWing(70, 80, 0.78, -1, '#FF9CC8', '#FFD23F', '#FFF0A8'),
+  front: `${ANTENNAE('#FFD23F')}${flower(47, 33, '#FF9CC8')}`,
+};
+
+SKIN_ART['skin-iside-regina'] = {
+  colors: {
+    '#CBA6F7': '#9CF5FF', '#9B5DE5': '#1F8FD0', '#542A8C': '#173A8C', '#1E2236': '#2B1A5C', '#3A4060': '#7A5BD0',
+    '#2EC4B6': '#FFD75A', '#1F3A93': '#B04DE0', '#E63946': '#FF6FD0',
+  },
+  // ali grandi blu e viola con il bordo d'oro, e scia di pollini
+  back: `<defs><linearGradient id="alaRegina" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6FF5FF"/><stop offset="0.5" stop-color="#2F7FF0"/><stop offset="1" stop-color="#5A2BC0"/></linearGradient>
+    <linearGradient id="alaRegina2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A4BE8"/><stop offset="1" stop-color="#FF7AD0"/></linearGradient></defs>
+    ${butterflyWing(46, 82, 1, 1, 'url(#alaRegina)', 'url(#alaRegina2)', '#FFD75A', '#FFD75A')}${butterflyWing(70, 82, 0.9, -1, 'url(#alaRegina)', 'url(#alaRegina2)', '#FFD75A', '#FFD75A')}
+    ${star(14, 126, 4.5, '#FFE27A')}${star(27, 136, 3.4, '#FFFFFF')}${star(96, 130, 4, '#FFE27A')}`,
+  // corona con la gemma, antenne d'oro e spilla a farfalla
+  front: `${ANTENNAE('#FFD75A')}<path d="M43 33 L40 20 L48 25 L57 13 L66 24 L74 19 L72 32 Q57 24 43 33 Z" fill="#F2B632" ${S}/><circle cx="57" cy="23.5" r="3.4" fill="#FF6FD0" stroke="${LINE}" stroke-width="1.4"/>
+    <path d="M59 92 Q49 82 47 90 Q48 96 59 94 Q70 96 71 90 Q69 82 59 92 Z" fill="#FFD75A" stroke="${LINE}" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M37 128 L81 128" stroke="#FFD75A" stroke-width="3.4" stroke-linecap="round"/>`,
+  glow: { color: 0x5ab8ff, sparks: 0xffe27a },
+};
+
 /** Il disegno di una skin a partire da quello normale (`accessories` solo sul corpo, non su arma e gambe). */
 export function dressUp<T extends Drawing>(base: T, art: SkinArt, accessories: boolean): T {
   // tutti i colori in un colpo solo, così un colore nuovo non viene cambiato di nuovo
@@ -441,5 +520,12 @@ export function skinExtraArts(): SvgArt[] {
     { key: SKIN_TEX.rotoloOssidiana, width: 48, height: 48, body: glowBall('#16B3AE', '#16202F', '#6FF5E6') },
     { key: SKIN_TEX.mezzalunaReale, ...colorCrescentSvg('#0B6E74', '#2EE6D6', '#FFE27A', '#9C5F0A') },
     { key: SKIN_TEX.rotoloReale, width: 48, height: 48, body: glowBall('#F2B632', '#14A39B', '#FFF0B0') },
+    // geroglifici di luce viola con una cometa di stelline
+    ...([SKIN_TEX.geroglificoStelle0, SKIN_TEX.geroglificoStelle1, SKIN_TEX.geroglificoStelle2] as const).map((key, i) => ({
+      key,
+      width: 40,
+      height: 40,
+      body: `${star(20, 20, 20, '#8F6BFF')}${glyphSvg(i as 0 | 1 | 2).body.replace(/#FFE08A/g, '#FFF1B8')}${star(33, 7, 6, '#FFFFFF')}${star(6, 34, 5, '#FFC2F2')}`,
+    })),
   ];
 }

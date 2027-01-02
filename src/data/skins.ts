@@ -61,11 +61,15 @@ export const SKINS: SkinData[] = [
   { id: 'skin-khepri-galattico', characterId: 'khepri', name: 'Khepri Galattico', rarity: 'sole', text: 'Corazza di stelle: fa rotolare un pianeta intero!' },
   { id: 'skin-tefnut-tramonto', characterId: 'tefnut', name: 'Tefnut Tramonto', rarity: 'bronzo', text: 'I colori del cielo quando il sole scende sul Nilo.' },
   { id: 'skin-geb-giardiniere', characterId: 'geb', name: 'Geb Giardiniere', rarity: 'turchese', text: 'Grembiule, rastrello e un\'oca piena di fiori.' },
-  // esclusive del Pass: quella del Normale e, subito sotto, la versione più bella dell'Egizio
+  // esclusive del Pass, dalla più semplice (Gratis) alla migliore (Egizio)
   { id: 'skin-thoth-inventore', characterId: 'thoth', name: 'Thoth Inventore', rarity: 'lapislazzuli', text: 'Occhialoni, ingranaggi e una lampadina piena di idee.', pass: true },
   { id: 'skin-thoth-maestro', characterId: 'thoth', name: 'Thoth Maestro Inventore', rarity: 'oro', text: 'Ali meccaniche d\'ottone e ingranaggi che brillano.', pass: true },
+  { id: 'skin-thoth-stelle', characterId: 'thoth', name: 'Thoth Maestro delle Stelle', rarity: 'sole', text: 'Ali di cielo stellato e geroglifici che brillano come comete.', pass: true },
+  { id: 'skin-anubi-alba', characterId: 'anubi', name: 'Anubi dell\'Alba', rarity: 'turchese', text: 'I colori del mattino e una sciarpa al vento.', pass: true },
   { id: 'skin-anubi-sole', characterId: 'anubi', name: 'Anubi Re del Sole', rarity: 'sole', text: 'Il sole alle spalle e fendenti di luce infuocata.', pass: true },
   { id: 'skin-anubi-imperatore', characterId: 'anubi', name: 'Anubi Imperatore del Sole', rarity: 'sole', text: 'Un sole doppio, ali di fiamma e armatura d\'oro rosso.', pass: true },
+  { id: 'skin-iside-farfalla', characterId: 'iside', name: 'Iside Farfalla', rarity: 'turchese', text: 'Ali rosa e gialle come una farfalla di primavera.', pass: true },
+  { id: 'skin-iside-regina', characterId: 'iside', name: 'Iside Regina Farfalla', rarity: 'oro', text: 'Grandi ali blu bordate d\'oro e una corona che brilla.', pass: true },
   { id: 'skin-anubi-ossidiana', characterId: 'anubi', name: 'Anubi d\'Ossidiana', rarity: 'sole', text: 'Pietra nera, vene che brillano e ali di fuoco turchese.', pass: true },
   { id: 'skin-anubi-ossidiana-reale', characterId: 'anubi', name: 'Anubi d\'Ossidiana Reale', rarity: 'sole', text: 'Ali d\'oro e turchese, doppia corona e cristalli magici.', pass: true },
 ];
