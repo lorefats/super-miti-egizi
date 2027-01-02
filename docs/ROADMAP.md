@@ -188,6 +188,10 @@ Il piano con le scelte prese e lo stato del lavoro è in `docs/PIANO_MIGLIORAMEN
 - [x] **18. Pass Normale e Pass Egizio** (scelta del cugino): 35 soglie con gli XP, premi doppi nell'Egizio, passaggio pagando la
   differenza, nuova skin Anubi d'Ossidiana. Sostituisce il punto 16; dettagli in GAME_DESIGN.md, sezione 23
 
+**H — Pass, terza versione**
+- [x] **19. Pass Gratis, Normale ed Egizio** (scelta del cugino): il Gratis è di tutti, il Normale dà il doppio e l'Egizio quattro volte tanto;
+  tre file di premi allineate, 4 skin e 4 cornici nuove, Egizio a 12.000 scarabei. Cambia il punto 18; dettagli in GAME_DESIGN.md, sezione 23
+
 ## Fase 8 — Un giorno, forse
 In ordine di utilità (dal confronto con i giochi più famosi):
 - [ ] **Comandi spostabili e per mancini:** stick e pulsanti dove sono comodi per ognuno

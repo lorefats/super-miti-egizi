@@ -575,40 +575,66 @@ difficile. Due giorni di fila non sono mai le stesse. Esempi: "Gioca 3 partite",
 - Nomi e traguardi in `src/data/medals.ts`. Tutto fa parte del codice di backup.
 
 ## 23. Pass
-Un percorso di **35 soglie** con un premio ciascuna, in due versioni (Shop → riquadro grande in basso, sotto le skin).
+Un percorso di **35 soglie** con un premio ciascuna, in tre versioni (Shop → riquadro grande in basso, sotto le skin).
 
-| | Pass Normale | Pass Egizio |
-|---|---|---|
-| Prezzo | **6.000** scarabei d'oro | **10.000** scarabei d'oro |
-| Premi | quelli della tabella | quantità **doppie** (anche i sarcofagi); cornici e skin anche nella **versione più bella** |
+| | Pass Gratis | Pass Normale | Pass Egizio |
+|---|---|---|---|
+| Prezzo | niente: ce l'hanno **tutti** | **6.000** scarabei d'oro | **12.000** scarabei d'oro |
+| Scarabei e polvere | quelli della tabella | il **doppio** | **4 volte** il Gratis |
+| Sarcofago a sorpresa | 1 | 2 | 2 **più 1 d'Oro** (invece di 4: meno, ma più raro) |
+| Soglia 35 | 1 Sarcofago del Faraone | 2 | 4 |
+| Cornici e skin | semplice | più bella | la migliore |
 
-- **Si compra una volta sola**, mai con soldi veri. Prima si vedono tutti i premi e i prezzi, e si chiede conferma. Se gli scarabei non
-  bastano, una barra mostra quanti ne mancano.
-- **Dal Normale all'Egizio** si passa quando si vuole pagando la differenza (4.000): arriva subito la parte che manca dei premi già
-  ritirati. Alla fine si ha esattamente quello che ha chi compra subito l'Egizio (che riceve anche cornici e skin normali).
-- **XP:** 10 per una partita finita (anche con gli amici, non in Allenamento), altri 10 se si vince, 15 per ogni missione del giorno.
-  Uscendo prima si prendono solo gli XP delle missioni compiute. Una soglia ogni 100 XP: con 5 partite al giorno e le missioni si
-  arriva in fondo in circa 5 settimane.
-- Gli XP **contano anche prima di comprarlo** e si vedono **solo nella schermata del Pass**, mai nella Lobby. Non scade mai.
+- Le quantità sono **totali**: chi ha l'Egizio non prende anche quelle del Gratis e del Normale. Di cornici e skin riceve invece
+  pure le versioni più semplici.
+- Il Normale e l'Egizio **si comprano una volta sola**, mai con soldi veri. Si vedono sempre tutti i premi e i prezzi, e si chiede conferma.
+  Se gli scarabei non bastano, una barra mostra quanti ne mancano.
+- **Passando a un Pass superiore** si paga solo la differenza (dal Normale all'Egizio 6.000) e arriva subito, una volta sola, la parte
+  che manca dei premi già ritirati. Alla fine si ha esattamente quello che ha chi lo compra subito.
+- **XP** (uguali per i tre Pass): 10 per una partita finita (anche con gli amici, non in Allenamento), altri 10 se si vince, 15 per ogni
+  missione del giorno. Uscendo prima si prendono solo gli XP delle missioni compiute. Una soglia ogni 100 XP: con 5 partite al giorno e le
+  missioni si arriva in fondo in circa 5 settimane. Si vedono **solo nella schermata del Pass**, mai nella Lobby. Non scade mai.
 - **Chi giocava prima del Pass** parte con 10 XP per ogni partita fatta, al massimo 1.200.
 
-*Conto del prezzo:* chi vince 1 partita su 4 guadagna circa 210 scarabei al giorno con 5 partite e le missioni: 6.000 sono circa 4 settimane,
-10.000 circa 7. Nel Pass ne tornano indietro, sarcofagi compresi, circa 1.900 (Normale) o 3.900 (Egizio): molti meno del prezzo.
+*Conto dei prezzi:* chi vince 1 partita su 4 guadagna circa 210 scarabei al giorno con 5 partite e le missioni. Gli scarabei in più di un
+Pass (sarcofagi compresi) devono restare sempre meno del suo prezzo, anche con la massima fortuna:
 
-| Soglie | Premi del Normale |
+| Cosa si compra | Prezzo | Scarabei in più, in media | Al massimo |
+|---|---|---|---|
+| Normale | 6.000 | 1.940 | 3.550 |
+| Egizio, dal Gratis | 12.000 | 5.930 | 7.850 |
+| Dal Normale all'Egizio | 6.000 | 3.990 | 4.300 |
+
+Il Gratis dà circa 1.940 scarabei in tutto (sarcofagi compresi), una volta sola: comprare tutte le skin dello Shop (9.050) richiede circa 34 giorni invece di 43.
+
+| Soglie | Premi del Gratis |
 |---|---|
-| 1-10 | 40 scarabei · 30 polvere · **Cornice Papiro** · 50 scarabei · 40 polvere · Sarcofago a sorpresa · 60 scarabei · 50 polvere · 70 scarabei · **Skin Thoth Inventore** |
-| 11-20 | 60 polvere · 80 scarabei · **Cornice Scarabeo** · Sarcofago a sorpresa · 80 polvere · 100 scarabei · 90 polvere · 110 scarabei · **Cornice Occhio di Horus** · Sarcofago a sorpresa |
-| 21-30 | 110 polvere · **Skin Anubi Re del Sole** · 120 scarabei · 120 polvere · 130 scarabei · 140 polvere · Sarcofago a sorpresa · 150 scarabei · **Cornice del Faraone** · 160 polvere |
-| 31-35 | 180 scarabei · 180 polvere · 210 scarabei · **Skin Anubi d'Ossidiana** · **Sarcofago del Faraone** |
+| 1-10 | 40 scarabei · 30 polvere · **Cornice** · 50 scarabei · 40 polvere · Sarcofago a sorpresa · 60 scarabei · 50 polvere · 70 scarabei · **Skin** |
+| 11-20 | 60 polvere · 80 scarabei · **Cornice** · Sarcofago a sorpresa · 80 polvere · 100 scarabei · 90 polvere · 110 scarabei · **Cornice** · Sarcofago a sorpresa |
+| 21-30 | 110 polvere · **Skin** · 120 scarabei · 120 polvere · 130 scarabei · 140 polvere · Sarcofago a sorpresa · 150 scarabei · **Cornice** · 160 polvere |
+| 31-35 | 180 scarabei · 180 polvere · 210 scarabei · **Skin** · **Sarcofago del Faraone** |
 
-- **Versioni più belle (Egizio):** Thoth Maestro Inventore, Anubi Imperatore del Sole, **Anubi d'Ossidiana Reale**; cornici Papiro Reale,
-  Scarabeo Reale, Occhio Reale e Gran Faraone.
+| Soglia | Gratis | Normale | Egizio |
+|---|---|---|---|
+| 3 | Cornice Papiro | Papiro Reale | Papiro Divino |
+| 10 | Thoth Inventore | Thoth Maestro Inventore | Thoth Maestro delle Stelle |
+| 13 | Cornice Scarabeo | Scarabeo Reale | Scarabeo Divino |
+| 19 | Cornice Occhio di Horus | Occhio Reale | Occhio Divino |
+| 22 | Anubi dell'Alba | Anubi Re del Sole | Anubi Imperatore del Sole |
+| 29 | Cornice del Faraone | Gran Faraone | Faraone Eterno |
+| 34 | Iside Farfalla | Iside Regina Farfalla | **Anubi d'Ossidiana** e **Anubi d'Ossidiana Reale** |
+
+- **Schermata:** una tabella da scorrere col dito, tre file (verde Gratis, blu Normale, oro Egizio) allineate per soglia; i nomi delle file
+  restano fermi a sinistra. La fila del proprio Pass è accesa e dice "Ritira!", "Ritirato" o "Alla soglia N"; quelle da comprare sono
+  spente con il lucchetto. Toccando una casella si confrontano i tre premi. "Elenco premi" li mostra tutti.
 - **Skin esclusive:** nello Shop non si comprano. **Rà non c'è:** resta solo nel Cammino delle Coppe.
 - **"I miei oggetti"** (nella schermata del Pass): cornici, titoli ed effetti già presi, da usare o togliere. Se ne usa uno per tipo.
+- **Chi aveva già il Normale o l'Egizio** quando i premi sono raddoppiati li tiene, con XP, premi, skin e cornici, e la prima volta che
+  apre il Pass riceve la differenza delle soglie già ritirate.
 - **Il primo Pass** ("del Faraone", 30 livelli, una versione sola): chi l'aveva comprato ha il Normale, tiene tutto quello che aveva
   ritirato (anche titoli, effetti dei colpi e le cornici Loto e Piramide, che non si vincono più) e può ritirare anche i premi nuovi.
   Le sue skin Tefnut Tramonto e Geb Giardiniere ora si comprano nello Shop.
 - Con gli amici le skin si vedono su tutti i telefoni; cornici, titoli ed effetti per ora solo sul proprio.
-- Fa parte del salvataggio (versione 11) e del codice di backup; i codici fatti prima funzionano ancora.
+- Fa parte del salvataggio (versione 12) e del codice di backup; i codici fatti prima funzionano ancora.
 - Prezzi, XP e premi in `src/data/pass.ts`; disegni in `src/art/pass.ts` (cornici), `src/art/skins.ts` e `src/art/shotFx.ts` (effetti).
+
